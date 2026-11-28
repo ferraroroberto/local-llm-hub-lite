@@ -82,6 +82,7 @@ poll = { src = "app/webapp/static/_vendored/poll", sha = "f911e1c5adc679fee1522e
 request_budget_probe = { src = "tests/e2e/budget/_request_budget.py", sha = "ce2242f45e2f844d7806cd04c2a275d245f8dae5", dest = "tests/e2e/budget/_request_budget.py" }
 webkit_budget_check = { src = "scripts/tools/webkit_budget_check.py", sha = "48d235419a5f2d3c52ebc6de75a52c279acedab3", dest = "scripts/tools/webkit_budget_check.py" }
 windows_only_ratchet = { src = "scripts/windows_only_ratchet.py", sha = "48db2132dab2dfc38b6154948ca17fd1f4b9232f", dest = "scripts/windows_only_ratchet.py" }
+probe_fake_ratchet = { src = "scripts/probe_fake_ratchet.py", sha = "1dfb7afd31a2e7e536c91729c559438037b99ef0", dest = "scripts/probe_fake_ratchet.py", requires = ["ratchet_baseline"] }
 port_host_ratchet = { src = "scripts/port_host_ratchet.py", sha = "48db2132dab2dfc38b6154948ca17fd1f4b9232f", dest = "scripts/port_host_ratchet.py" }
 clean_tree_ratchet = { src = "scripts/clean_tree_ratchet.py", sha = "48db2132dab2dfc38b6154948ca17fd1f4b9232f", dest = "scripts/clean_tree_ratchet.py" }
 ratchet_baseline = { src = "scripts/ratchet_baseline.py", sha = "48db2132dab2dfc38b6154948ca17fd1f4b9232f", dest = "scripts/ratchet_baseline.py" }
@@ -525,6 +526,25 @@ paths    = ["app_web/static/**"]
 [windows_only_ratchet]
 enabled  = true
 baseline = ".ratchets/windows-only.json"
+
+# [probe_fake_ratchet] -- scripts/probe_fake_ratchet.py fails when a process, port or listener
+# probe module lacks a test that fakes each platform's probe output, beyond
+# .ratchets/probe-fake.json (empty), or when the branch changes a probe with no change to a test
+# reaching it. A probe-touching diff prints `MAC_NIGHTLY: unverified`. Exit 3 is "not confirmed",
+# never clean. Not listed: the vendored copies (self_restart, restart_check, installer_migrate,
+# the tray's single_instance), which the scaffold tests; modules that only consume a listed probe
+# (the tray, the models router, the ASR health route); the TCP connect checks (src/install.py,
+# the tray) and the benchmark's process-tree sampler (src/audio/bench/measure.py), whose calls
+# answer the same way on every OS; src/process/win_job.py, Windows-only and no probe.
+# Mechanism: project-scaffolding docs/probe-fake-ratchet.md.
+[probe_fake_ratchet]
+enabled   = true
+platforms = ["win32", "darwin", "linux"]
+probes    = [
+  "src/process/backend_process.py",
+  "src/process/server_process.py",
+  "src/health/probes.py",
+]
 
 # [port_host_ratchet] -- scripts/port_host_ratchet.py fails when a tracked script or code file
 # writes a port or a machine-local host literal outside the config resolver, beyond

@@ -71,6 +71,12 @@
 #      .windows-only-ratchet-baseline.json. Whole tree, never routed. Any non-zero
 #      exit fails, so exit 3 (a test module that cannot be read or parsed) is
 #      NOT CONFIRMED and never a pass.
+#   9f2. probe fake ratchet: no declared process, port or listener probe module without a
+#      test faking Windows, macOS and Linux beyond .ratchets/probe-fake.json, and no probe
+#      change without a change to a test reaching it (diff against origin/main, never
+#      baselined). A probe-touching diff prints `MAC_NIGHTLY: unverified`. Any non-zero
+#      exit fails, so exit 3 (no merge base, a file that cannot be read or parsed) is
+#      NOT CONFIRMED and never a pass.
 #   9g. port host ratchet: no port or machine-local host literal in a tracked script
 #      or code file outside the config resolver (src/host_profile.py), beyond
 #      .ratchets/port-host.json. Whole tree, never routed. Any non-zero exit fails,
@@ -278,6 +284,13 @@ Step "windows-only ratchet" {
     # exit, so exit 3 (a test module that cannot be read or parsed) stops the gate
     # like a finding does.
     & $Python scripts\windows_only_ratchet.py
+}
+
+Step "probe fake ratchet" {
+    # Called directly, like the windows-only ratchet: Step fails on any non-zero
+    # exit, so exit 3 (no merge base, a file that cannot be read or parsed) stops
+    # the gate like a finding does.
+    & $Python scripts\probe_fake_ratchet.py
 }
 
 Step "port host ratchet" {
