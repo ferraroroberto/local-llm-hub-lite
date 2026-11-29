@@ -15,6 +15,7 @@ Plus /admin/api/install/{status,fix-all} for the install flow.
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import os
 import time
@@ -107,34 +108,74 @@ async def errors_recent(limit: int = 50) -> Dict[str, Any]:
 
 # ----------------------------------------------------------------- stats
 
+# The sampler ticks every 2 s; a reading older than this means it stalled (a slow
+# nvidia-smi) or has not run yet, and is never served as current.
+_STATS_MAX_AGE_S = 10.0
+
+
 @router.get("/api/hub/stats")
 async def stats() -> Dict[str, Any]:
-    """gpu_stats() shells out to nvidia-smi (3s timeout). Keep it off the
-    event loop so the rest of /admin stays snappy."""
-    from src import system_stats
+    """The 2 s sampler's last reading from memory; a live read only when it is stale.
 
-    ram = system_stats.ram_stats()
-    cpu = system_stats.cpu_stats()
-    gpus = await run_in_pool(HOT_POLL, system_stats.gpu_stats)
-    history = OBS.stats_snapshot()
-    return {"ram": ram, "cpu": cpu, "gpus": gpus, "history": history}
+    The live read's gpu_stats() shells out to nvidia-smi (3s timeout), so it runs
+    off the event loop to keep the rest of /admin snappy."""
+    snapshot = OBS.latest_resources(_STATS_MAX_AGE_S)
+    if snapshot is None:
+        from src import system_stats
+
+        snapshot = {
+            "ram": system_stats.ram_stats(),
+            "cpu": system_stats.cpu_stats(),
+            "gpus": await run_in_pool(HOT_POLL, system_stats.gpu_stats),
+            "age_s": 0.0,
+        }
+    return {**snapshot, "history": OBS.stats_snapshot()}
 
 
 # ----------------------------------------------------------------- install
 
-@router.get("/api/install/status")
-async def install_status() -> Dict[str, Any]:
-    """Run every install check off the event loop — many shell out to
-    ``nvidia-smi`` / ``llama-server --version`` / ``whisper-server --version``
-    via blocking subprocess.run, which would otherwise pin the entire
-    uvicorn worker for seconds while other admin requests queue up."""
+# The install battery shells out for hundreds of ms, and what it checks (venv,
+# binaries, model files, ports) changes rarely: a report this old is still
+# served from memory, and older than the refresh age a read also re-runs it in
+# the background, so nothing is polled while nobody is reading.
+_INSTALL_MAX_AGE_S = 300.0
+_INSTALL_REFRESH_AFTER_S = 15.0
+_install_refresh: "asyncio.Future[Any] | None" = None
+
+
+def _refresh_install_in_background() -> None:
+    """Re-run the battery off the request path; one run in flight at a time."""
+    global _install_refresh
     from src import install
 
-    report = await run_in_pool(HEAVY_READ, install.run_all_checks)
+    if _install_refresh is not None and not _install_refresh.done():
+        return
+    _install_refresh = asyncio.ensure_future(run_in_pool(HEAVY_READ, install.run_all_checks))
+
+
+@router.get("/api/install/status")
+async def install_status(fresh: bool = False) -> Dict[str, Any]:
+    """The last install report from memory, or a battery run when it is too old.
+
+    ``fresh=1`` (the card's Refresh button) always runs the battery. The run is
+    off the event loop: many checks shell out to ``nvidia-smi`` /
+    ``llama-server --version`` via blocking subprocess.run, which would
+    otherwise pin the uvicorn worker while other admin requests queue up."""
+    from src import install
+
+    hit = None if fresh else install.cached_report(_INSTALL_MAX_AGE_S)
+    if hit is None:
+        report = await run_in_pool(HEAVY_READ, install.run_all_checks)
+        age_s = 0.0
+    else:
+        report, age_s = hit
+        if age_s > _INSTALL_REFRESH_AFTER_S:
+            _refresh_install_in_background()
     return {
         "worst_status": report.worst_status,
         "ok": report.ok,
         "checks": [asdict(c) for c in report.checks],
+        "age_s": round(age_s, 1),
     }
 
 
@@ -164,6 +205,8 @@ async def install_fix(request: Request) -> Dict[str, Any]:
         await run_in_pool(USER_ACTION, fn)
     except Exception as exc:  # noqa: BLE001 — surface the failure to the UI
         raise HTTPException(status_code=500, detail=f"fix {fix_id!r} failed: {exc}")
+    finally:
+        install.invalidate_cache()
     return {"ok": True, "fix_id": fix_id}
 
 
@@ -186,4 +229,6 @@ async def install_fix_all() -> Dict[str, Any]:
             ran.append({"fix_id": c.fix_id, "ok": True})
         except Exception as exc:  # noqa: BLE001
             ran.append({"fix_id": c.fix_id, "ok": False, "error": str(exc)})
+    if ran:
+        install.invalidate_cache()
     return {"ran": ran}

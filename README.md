@@ -95,7 +95,7 @@ All four are CORS-exposed to browser callers (`src/cors_policy.py`).
 
 ### Hub
 
-Status pill + uptime, the **install checks** card (with Fix buttons), **live requests** (SSE stream of every `/v1/*` call with latency and status), per-model **counters**, recent **errors**, the **hub log** tail, and **sparkline tiles for CPU, GPU utilization, RAM and VRAM** sampled every 2 s (`GET /admin/api/hub/stats`; GPU figures via `nvidia-smi` when present).
+Status pill + uptime, the **install checks** card (with Fix buttons; the last report is served for up to 5 min and re-run in the background, Refresh re-runs it now), **live requests** (SSE stream of every `/v1/*` call with latency and status), per-model **counters**, recent **errors**, the **hub log** tail, and **sparkline tiles for CPU, GPU utilization, RAM and VRAM** sampled every 2 s (`GET /admin/api/hub/stats`; GPU figures via `nvidia-smi` when present).
 
 The admin page's polls pause while the tab is hidden, and every `/admin/api/*` answer carries a `Server-Timing` header (`queue`, `worker`, `app`) naming the thread pool its blocking work ran on (`hot-poll`, `heavy-read`, `user-action`, `backend-lifecycle`, `backend-ready`, `sampler`, `health`; `src/request_pools.py`). A request slower than 3 s is logged with where its time went.
 

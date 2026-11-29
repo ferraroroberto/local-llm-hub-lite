@@ -139,9 +139,10 @@ export function stopHubStreams() {
 }
 
 // --------------------------------------------------------- install panel
-export async function fetchInstallStatus() {
+// `fresh` skips the server's in-memory report: the Refresh button asks for a new battery run.
+export async function fetchInstallStatus(fresh) {
   try {
-    const body = await jsonApi('/admin/api/install/status');
+    const body = await jsonApi('/admin/api/install/status' + (fresh ? '?fresh=1' : ''));
     state.installRows = body.checks || [];
     renderInstall(body);
   } catch (_) { /* ignore */ }
@@ -220,7 +221,7 @@ export function wireHub() {
     });
   }
   if (els.installRefreshBtn) {
-    els.installRefreshBtn.addEventListener('click', function () { fetchInstallStatus(); });
+    els.installRefreshBtn.addEventListener('click', function () { fetchInstallStatus(true); });
   }
 
   // Sparklines: lightweight inline-SVG renderer driven by /admin/api/hub/stats.
@@ -230,7 +231,8 @@ export function wireHub() {
   }, STATS_POLL_MS);
 }
 
-async function renderSparklines() {
+// Also called when the Hub tab activates, so the tiles fill at once instead of after one poll gap.
+export async function renderSparklines() {
   let stats;
   try {
     stats = await jsonApi('/admin/api/hub/stats');

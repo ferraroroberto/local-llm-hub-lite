@@ -2,16 +2,21 @@
 
 from __future__ import annotations
 
+import hashlib
 import re
 from functools import lru_cache
 from typing import Any, Dict
 
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import HTMLResponse
+from starlette.responses import Response
 
 from src.static_versioning import rewrite_index_html
 
 from ._helpers import STATIC_DIR
+from .version import IDENTITY
+
+_INDEX_CACHE_CONTROL = "no-cache, must-revalidate"
 
 router = APIRouter()
 
@@ -37,8 +42,34 @@ def _icon_sprite() -> str:
     return re.sub(r"<!--.*?-->", "", text, flags=re.S).strip()
 
 
+def index_etag(stamped_html: str, git_sha: str, asset_hashes: Dict[str, str]) -> str:
+    """Weak validator over the whole build, not the body alone.
+
+    The stamped page names only the assets it links directly, so a changed
+    transitive module leaves the HTML byte-identical; folding in the git sha and
+    every asset hash keeps a 304 from vouching for an out-of-date build. Weak,
+    because the wire bytes differ with ``Content-Encoding``.
+    """
+    digest = hashlib.sha256()
+    digest.update(stamped_html.encode("utf-8"))
+    digest.update(b"|" + git_sha.encode("utf-8"))
+    for name in sorted(asset_hashes):
+        digest.update(f"|{name}:{asset_hashes[name]}".encode("utf-8"))
+    return f'W/"{digest.hexdigest()[:16]}"'
+
+
+def _etag_matches(if_none_match: str, etag: str) -> bool:
+    """RFC 9110 weak comparison: ``*`` or any listed tag equal once ``W/`` is dropped."""
+    wanted = etag.removeprefix("W/")
+    for tag in if_none_match.split(","):
+        tag = tag.strip()
+        if tag == "*" or tag.removeprefix("W/") == wanted:
+            return True
+    return False
+
+
 @router.get("/", include_in_schema=False)
-async def index(request: Request) -> HTMLResponse:
+async def index(request: Request) -> Response:
     index_path = STATIC_DIR / "index.html"
     if not index_path.exists():
         raise HTTPException(status_code=500, detail="index.html missing")
@@ -50,13 +81,14 @@ async def index(request: Request) -> HTMLResponse:
         # Inject the inline Lucide sprite immediately after <body> so every
         # `<use href="#i-NAME">` resolves (in-document, iOS-safe).
         stamped = stamped.replace("<body>", "<body>\n" + sprite, 1)
-    # Force browsers (especially iOS Safari PWA) to revalidate the HTML
-    # on every load so a stale cached index.html doesn't keep pointing
-    # at a `?v=<old hash>` script that no longer exists after a deploy.
-    return HTMLResponse(
-        content=stamped,
-        headers={"Cache-Control": "no-cache, must-revalidate"},
-    )
+    # Browsers (especially the iOS Safari PWA) revalidate the HTML on every
+    # load so a stale index.html never points at a `?v=<old hash>` script; a
+    # matching ETag turns that revalidation into a body-less 304.
+    etag = index_etag(stamped, IDENTITY["git_sha"], asset_hashes)
+    headers = {"Cache-Control": _INDEX_CACHE_CONTROL, "ETag": etag}
+    if _etag_matches(request.headers.get("if-none-match", ""), etag):
+        return Response(status_code=304, headers=headers)
+    return HTMLResponse(content=stamped, headers=headers)
 
 
 @router.get("/api/healthz")

@@ -23,6 +23,7 @@ from typing import Dict
 
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
+from starlette.middleware.gzip import GZipMiddleware
 from starlette.responses import Response
 from starlette.types import Receive, Scope, Send
 
@@ -142,6 +143,10 @@ def create_app() -> FastAPI:
         openapi_url=None,
     )
 
+    # Registered first so it sits innermost, inside the bearer gate (a
+    # BaseHTTPMiddleware): outside it, gzip would see re-streamed chunks and
+    # ignore minimum_size. Starlette leaves text/event-stream uncompressed.
+    app.add_middleware(GZipMiddleware, minimum_size=1000)
     # The same token source as the parent hub (one auth boundary): re-read when
     # the config file changes, so a rotation reaches /admin without a restart.
     app.add_middleware(BearerTokenMiddleware, get_token=current_auth_token)

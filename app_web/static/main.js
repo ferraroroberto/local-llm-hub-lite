@@ -13,7 +13,7 @@ import { initBuildWatch } from './_vendored/build-watch/build-watch.js';
 import { startPoll } from './_vendored/poll/poll.js';
 import { wireTabs, onTabChange } from './tabs.js';
 import { wireUsageLog } from './usage.js';
-import { wireHub, fetchHubStatus, startHubStreams, stopHubStreams, fetchInstallStatus } from './hub.js';
+import { wireHub, fetchHubStatus, startHubStreams, stopHubStreams, fetchInstallStatus, renderSparklines } from './hub.js';
 import { wireModels, fetchModels } from './models.js';
 import { wireRolesCard } from './roles_card.js';
 import { wirePlayground, fetchPlaygroundModels } from './playground.js';
@@ -86,6 +86,7 @@ async function boot() {
   onTabChange(function (tab) {
     if (tab === 'hub') {
       startHubStreams();
+      renderSparklines();
     } else {
       stopHubStreams();
     }
@@ -105,10 +106,6 @@ async function boot() {
     endpoint: '/admin/api/restart', versionEndpoint: '/admin/api/version',
     checkEndpoint: '/admin/api/restart/check', pullEndpoint: '/admin/api/restart/pull',
   });
-
-  // The vendored nav already restored the persisted tab (and its streams)
-  // in wireTabs(); only (re)start the hub streams if that's where we are.
-  if (state.tab === 'hub') startHubStreams();
 
   // Poll loops — light, no SSE for these
   // Self-scheduling, single-flight, paused while the page is hidden.
