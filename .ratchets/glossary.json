@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "entries": [
+    {"key": "README.md", "counts": {"avoided-word": 1}},
+    {"key": "app_web/static/_vendored/icons/README.md", "counts": {"avoided-word": 1}},
+    {"key": "docs/install.md", "counts": {"avoided-word": 1}},
+    {"key": "scripts/verify-before-ship.ps1", "counts": {"avoided-word": 1}},
+    {"key": "tests/ratchets/test_comment_ratchet_gate.py", "counts": {"avoided-word": 1}},
+    {"key": "tests/ratchets/test_docs_ratchet_gate.py", "counts": {"avoided-word": 2}},
+    {"key": "tests/ratchets/test_gate_result.py", "counts": {"avoided-word": 1}},
+    {"key": "tests/ratchets/test_static_ratchet_gate.py", "counts": {"avoided-word": 2}}
+  ]
+}
