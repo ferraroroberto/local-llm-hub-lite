@@ -36,7 +36,7 @@ _FIXES = {
     "disk_load": "Stop or move the heavy disk work on this drive; Resource Monitor's Disk tab names the process",
 }
 # The top-level coverage key each probe fills (upstream's names: the port table is "tcp").
-COVERAGE_KEY = {"memory": "memory", "ports": "tcp", "disk": "disk"}
+COVERAGE_KEY = {"memory": "memory", "ports": "tcp", "disk": "disk", "processes": "processes"}
 _DISK_FINDING_LEVEL = {"alert": "act", "watch": "watch", "unknown": "unknown"}
 
 
@@ -163,8 +163,9 @@ def judge(sample: Dict[str, Any], disk_levels: Dict[str, List[Optional[str]]], i
     memory = readings["memory"]["value"] if readings["memory"]["state"] == "ok" else None
     ports = readings["ports"]["value"] if readings["ports"]["state"] == "ok" else None
     disk_rows = readings["disk"]["value"] if readings["disk"]["state"] == "ok" else []
+    top_memory = readings["processes"]["value"] if readings["processes"]["state"] == "ok" else None
     if stale_reason:
-        ports, disk_rows = None, []
+        ports, disk_rows, top_memory = None, [], None
         findings = [unknown_finding("sample", stale_reason)]
 
     system: Dict[str, Any] = dict(memory or {})
@@ -176,9 +177,13 @@ def judge(sample: Dict[str, Any], disk_levels: Dict[str, List[Optional[str]]], i
         findings += _system_findings(system) + (_port_findings(ports) if ports else []) + _disk_findings(disks)
 
     holders = ports["top_holders"] if ports else []
+    offenders: Dict[str, Any] = {"ports": holders}
+    # Left out when not measured: an empty list would read as "no process holds memory".
+    if top_memory is not None:
+        offenders["memory_mb"] = top_memory
     out = summarize(findings)
     out.update(
-        offenders={"ports": holders}, system=system, coverage=coverage,
+        offenders=offenders, system=system, coverage=coverage,
         sampled_at=sample["ts"], sample_ms=sample["sample_ms"],
         ports={"sampled_at": sample["ts"], "sample_ms": sample["sample_ms"], "cpu_ms": sample["cpu_ms"],
                "interval_s": interval_s, "samples": samples, "stale": ports is None,

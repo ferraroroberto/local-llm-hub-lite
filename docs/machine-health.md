@@ -4,17 +4,20 @@
 
 ## What it measures
 
-One tick every 30 s (`src/health/watch.py`), on its own `health` thread pool, reads three probes in-process (`src/health/probes.py`):
+One tick every 30 s (`src/health/watch.py`), on its own `health` thread pool, reads four probes in-process (`src/health/probes.py`):
 
 | Reading | Source | Rows |
 | --- | --- | --- |
 | `memory` | `GetPerformanceInfo` via ctypes | `system.commit_*`, `system.ram_available_*` |
 | `tcp` (the port table) | `psutil.net_connections` | `ports.tcp`, `ports.udp`, `ports.top_holders`, `system.tcp_time_wait`, `system.ephemeral_ports_*` |
 | `disk` | `\PhysicalDisk(*)` performance counters via PDH and ctypes (`src/health/pdh.py`) | `disks[]`: busy %, queue, ms per read and write |
+| `processes` | `NtQuerySystemInformation` via ctypes; psutil off Windows | `offenders.memory_mb`: the top 5 processes by memory |
+
+`offenders.memory_mb` rows are `{name, pid, value, rate_per_hour}`, largest first, the shape local-llm-hub serves. `value` is in MB: private bytes on Windows (the process's share of commit charge), resident memory elsewhere, where a process this user may not read is left out. `rate_per_hour` is always `null` (no history is kept), and the rows carry no app label because this hub labels no processes. The list ranks only; it adds no finding of its own.
 
 No probe spawns a process: no PowerShell, WMI, `netstat` or `netsh`. The computer this runs on is slow, so a timer-driven spawn is the cost this design avoids. One consequence: the dynamic port range is taken as Windows' default 49152-65535 (`ports.tcp.range`) because reading a changed range needs `netsh`.
 
-On a desktop with about 900 sockets open a tick takes about 10 ms and at most one 15.6 ms Windows CPU tick, about 0.05% of one core at the 30 s cadence (the first tick, which opens the PDH query, about 330 ms). The budget is 0.1% of one core: 30 ms of CPU per tick. `ports.cpu_ms` and `sample_ms` report each tick's actual cost.
+On a desktop with about 900 sockets and 1,000 processes a tick takes about 25 ms of CPU, under 0.1% of one core at the 30 s cadence (the first tick, which opens the PDH query, about 330 ms). Roughly 10-14 ms of it is the process table, most of that inside the one kernel call. The budget is 0.1% of one core: 30 ms of CPU per tick. `ports.cpu_ms` and `sample_ms` report each tick's actual cost.
 
 ## Verdict rules
 
@@ -22,6 +25,6 @@ Thresholds match local-llm-hub's defaults (`src/health/verdict.py`): commit char
 
 ## Unknown is its own state
 
-A reading that was not taken is never shown as healthy. Each probe reports one state in `coverage`: `ok`, `failed` (it raised; the reason carries the error), `unsupported` (no such counter on this platform: commit and disk off Windows), `warming` (the disk counters need a second tick) or `overrun` (it took longer than its 2,000 ms budget; its value is discarded). Any state but `ok` adds an `unknown` finding with that reason and leaves its rows empty (`ports.stale: true`, `ports.tcp: null`, no `disks`).
+A reading that was not taken is never shown as healthy. Each probe reports one state in `coverage`: `ok`, `failed` (it raised; the reason carries the error), `unsupported` (no such counter on this platform: commit and disk off Windows), `warming` (the disk counters need a second tick) or `overrun` (it took longer than its 2,000 ms budget; its value is discarded). Any state but `ok` adds an `unknown` finding with that reason and leaves its rows empty (`ports.stale: true`, `ports.tcp: null`, no `disks`, no `offenders.memory_mb` key rather than an empty list).
 
 The endpoint answers from memory only, so a slow probe can never stall a request. A tick is never started on top of a running one; once the last sample is older than three intervals the verdict turns `unknown`, saying the next tick is still running when it is.

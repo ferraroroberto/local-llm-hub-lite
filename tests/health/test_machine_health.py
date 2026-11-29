@@ -160,7 +160,7 @@ def test_sampler_spawns_no_subprocess(monkeypatch):
         watch.tick()
     payload = watch.current()
     assert payload["sampled_at"] is not None
-    assert set(payload["coverage"]) == {"memory", "tcp", "disk"}
+    assert set(payload["coverage"]) == {"memory", "tcp", "disk", "processes"}
 
 
 def _assert_same_shape(ours, theirs, path="body"):
@@ -200,5 +200,6 @@ def test_endpoint_has_upstream_shape(monkeypatch):
     _assert_same_shape(body, upstream)
     assert set(body["disks"][0]) == set(upstream["disks"][0])
     assert set(body["ports"]["top_holders"][0]) == set(upstream["ports"]["top_holders"][0])
+    assert set(body["offenders"]["memory_mb"][0]) == set(upstream["offenders"]["memory_mb"][0])
     assert body["verdict"] == "watch"
     assert body["host_id"] == "host-a"

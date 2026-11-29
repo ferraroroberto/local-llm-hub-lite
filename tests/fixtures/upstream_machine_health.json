@@ -24,6 +24,14 @@
     "udp": 10,
     "rate_per_hour": null
    }
+  ],
+  "memory_mb": [
+   {
+    "name": "app.exe",
+    "pid": 101,
+    "value": 2048.0,
+    "rate_per_hour": null
+   }
   ]
  },
  "system": {
