@@ -110,7 +110,7 @@ def test_inherit_records_identity_so_the_adopted_backend_stays_running(sleeper, 
     monkeypatch.setattr(bp, "_looks_like_backend_binary", lambda exe, m: True)
     import src.process.server_process as sp
 
-    monkeypatch.setattr(sp, "snapshot_listening_pids", lambda: {8123: [sleeper.pid]})
+    monkeypatch.setattr(sp, "snapshot_listening_pids", lambda *_ports: {8123: [sleeper.pid]})
 
     assert bp.inherit_running_backends() == 1
     assert bp.is_running("m") is True

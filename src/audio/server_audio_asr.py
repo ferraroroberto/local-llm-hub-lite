@@ -337,7 +337,7 @@ def audio_health() -> Response:
         target, refused = None, str(exc.detail)
     if target is not None:
         reachable = is_reachable(target, timeout=1.0)
-        listening = snapshot_listening_pids()
+        listening = snapshot_listening_pids([target.port] if target.port else [])
         verdict = serving(target, reachable, listening if snapshot_is_known(listening) else None)
         backends.append({
             "id": target.id,

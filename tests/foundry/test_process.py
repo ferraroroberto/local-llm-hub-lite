@@ -87,7 +87,7 @@ def test_inherit_adopts_the_worker_and_records_its_identity(worker_like, monkeyp
     import src.process.server_process as sp
 
     monkeypatch.setattr(bp, "enabled_models", lambda: [ASR_ROW])
-    monkeypatch.setattr(sp, "snapshot_listening_pids", lambda: {ASR_ROW.port: [worker_like.pid]})
+    monkeypatch.setattr(sp, "snapshot_listening_pids", lambda *_ports: {ASR_ROW.port: [worker_like.pid]})
 
     assert bp.inherit_running_backends() == 1
     state = bp._state_for(ASR_ROW.id)
@@ -99,7 +99,7 @@ def test_inherit_leaves_a_stranger_on_the_port_alone(stranger, monkeypatch) -> N
     import src.process.server_process as sp
 
     monkeypatch.setattr(bp, "enabled_models", lambda: [ASR_ROW])
-    monkeypatch.setattr(sp, "snapshot_listening_pids", lambda: {ASR_ROW.port: [stranger.pid]})
+    monkeypatch.setattr(sp, "snapshot_listening_pids", lambda *_ports: {ASR_ROW.port: [stranger.pid]})
 
     assert bp.inherit_running_backends() == 0
     assert bp.is_running(ASR_ROW.id) is False

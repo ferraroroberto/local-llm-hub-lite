@@ -124,20 +124,23 @@ def test_start_writes_a_launch_record(monkeypatch, tmp_path: Path):
     assert bp._state_for(MODEL_ID).launch is None
 
 
-def test_listening_snapshot_says_unknown_when_every_lookup_fails(monkeypatch):
-    def _denied(*a, **kw):
-        raise psutil.AccessDenied()
+@pytest.mark.parametrize(
+    ("pids", "message"),
+    [
+        pytest.param(None, "could not scan port", id="unknown"),
+        pytest.param([], "no external process", id="free"),
+    ],
+)
+def test_force_stop_tells_a_failed_scan_from_a_free_port(pids, message, monkeypatch):
+    killed: list = []
+    monkeypatch.setattr(bp, "find_port_pids", lambda port: pids)
+    monkeypatch.setattr(bp, "kill_pid", killed.append)
 
-    def _missing(*a, **kw):
-        raise FileNotFoundError("netstat")
+    ok, detail = bp.force_stop_external(MODEL_ID)
 
-    monkeypatch.setattr(psutil, "net_connections", _denied)
-    monkeypatch.setattr(server_process.subprocess, "run", _missing)
-
-    snapshot = server_process.snapshot_listening_pids()
-    assert dict(snapshot) == {}
-    assert server_process.snapshot_is_known(snapshot) is False
-    assert server_process.snapshot_is_known({}) is True
+    assert ok is False
+    assert message in detail
+    assert killed == []
 
 
 # What CPython 3.12.3 / 3.13.0 raise from ``os.kill(pid, CTRL_BREAK_EVENT)``

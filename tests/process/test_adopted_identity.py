@@ -69,7 +69,7 @@ def _stub_model(port: int) -> SimpleNamespace:
 
 def test_an_unrelated_listener_reads_unknown_not_adopted(stub_port):
     model = _stub_model(stub_port)
-    listening = snapshot_listening_pids()
+    listening = snapshot_listening_pids([stub_port])
     assert stub_port in listening, "the stub listener must be visible to the port snapshot"
 
     got = bp.serving(model, True, listening)  # type: ignore[arg-type]
@@ -83,7 +83,7 @@ def test_a_listener_whose_identity_cannot_be_read_reads_unknown(stub_port, monke
     model = _stub_model(stub_port)
     monkeypatch.setattr(psutil, "Process", lambda pid: (_ for _ in ()).throw(psutil.AccessDenied()))
 
-    got = bp.serving(model, True, snapshot_listening_pids())  # type: ignore[arg-type]
+    got = bp.serving(model, True, snapshot_listening_pids([stub_port]))  # type: ignore[arg-type]
 
     assert got.state is ServingState.UNKNOWN
     assert got.reason is not None and "could not be confirmed" in got.reason
@@ -93,7 +93,7 @@ def test_start_refuses_to_adopt_an_unrelated_listener(stub_port, monkeypatch):
     model = _stub_model(stub_port)
     monkeypatch.setattr(bp, "resolve_model_by_id", lambda mid: model)
     real_popen = subprocess.Popen
-    scan_tools = {"lsof", "netstat"}  # the port scan's own fallback spawns (psutil needs root on macOS)
+    scan_tools = {"lsof", "netstat", "ss"}  # the listener scan's own spawns
 
     def _trap(args, *a, **k):
         argv = args if isinstance(args, (list, tuple)) else [args]

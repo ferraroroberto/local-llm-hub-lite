@@ -34,7 +34,7 @@ def _row(body: dict, model_id: str) -> dict:
 
 
 def test_rows_carry_tile_fields_when_nothing_listens(monkeypatch):
-    monkeypatch.setattr(models_router, "snapshot_listening_pids", lambda: {})
+    monkeypatch.setattr(models_router, "snapshot_listening_pids", lambda *_ports: {})
 
     resp = _admin_client().get("/api/models")
     assert resp.status_code == 200
@@ -67,7 +67,7 @@ def test_rows_carry_tile_fields_when_nothing_listens(monkeypatch):
 def test_unbound_port_skips_http_probe(monkeypatch):
     """The netstat snapshot is a cheap reachability gate — no port bound
     means no HTTP probe is ever fired."""
-    monkeypatch.setattr(models_router, "snapshot_listening_pids", lambda: {})
+    monkeypatch.setattr(models_router, "snapshot_listening_pids", lambda *_ports: {})
     monkeypatch.setattr(bp, "is_reachable", lambda m, timeout=1.5: (_ for _ in ()).throw(
         AssertionError("is_reachable must not be called for an unbound port")
     ))
@@ -81,7 +81,7 @@ def test_bound_port_probes_and_reports_reachable(monkeypatch):
     whisper_port = _port("whisper")
     monkeypatch.setattr(
         models_router, "snapshot_listening_pids",
-        lambda: {qwen_port: [111], whisper_port: [222]},
+        lambda *_ports: {qwen_port: [111], whisper_port: [222]},
     )
     monkeypatch.setattr(bp, "is_reachable", lambda m, timeout=1.5: True)
     monkeypatch.setattr(bp, "is_running", lambda mid: False)
@@ -98,7 +98,7 @@ def test_bound_port_probes_and_reports_reachable(monkeypatch):
 
 
 def test_hub_owned_backend_reports_ours(monkeypatch):
-    monkeypatch.setattr(models_router, "snapshot_listening_pids", lambda: {_port("qwen35_4b"): [111]})
+    monkeypatch.setattr(models_router, "snapshot_listening_pids", lambda *_ports: {_port("qwen35_4b"): [111]})
     monkeypatch.setattr(bp, "is_reachable", lambda m, timeout=1.5: True)
     monkeypatch.setattr(bp, "is_running", lambda mid: mid == "qwen35_4b")
     monkeypatch.setattr(bp, "pid", lambda mid: 4242)
@@ -154,7 +154,7 @@ def _backend_state(monkeypatch, proc) -> None:
 def test_a_loading_backend_is_loading_not_running_or_idle(monkeypatch):
     """Disagreement 1: spawned, reading weights, port not bound yet."""
     _backend_state(monkeypatch, _LivePopen())
-    monkeypatch.setattr(models_router, "snapshot_listening_pids", lambda: {})
+    monkeypatch.setattr(models_router, "snapshot_listening_pids", lambda *_ports: {})
 
     qwen = _row(_admin_client().get("/api/models").json(), "qwen35_4b")
     assert qwen["state"] == "loading"
@@ -167,7 +167,7 @@ def test_a_loading_backend_is_loading_not_running_or_idle(monkeypatch):
 def test_a_crash_during_load_is_failed_with_its_exit_code(monkeypatch):
     """Disagreement 2: the child exited in the first second; the tile said stopped."""
     _backend_state(monkeypatch, _DeadPopen(returncode=3))
-    monkeypatch.setattr(models_router, "snapshot_listening_pids", lambda: {})
+    monkeypatch.setattr(models_router, "snapshot_listening_pids", lambda *_ports: {})
 
     qwen = _row(_admin_client().get("/api/models").json(), "qwen35_4b")
     assert qwen["state"] == "failed"
@@ -199,7 +199,7 @@ def test_a_failed_port_lookup_is_unknown_not_stopped(monkeypatch):
 
 
 def test_ready_and_adopted_rows_carry_state(monkeypatch):
-    monkeypatch.setattr(models_router, "snapshot_listening_pids", lambda: {_port("qwen35_4b"): [111], _port("whisper"): [222]})
+    monkeypatch.setattr(models_router, "snapshot_listening_pids", lambda *_ports: {_port("qwen35_4b"): [111], _port("whisper"): [222]})
     monkeypatch.setattr(bp, "is_reachable", lambda m, timeout=1.5: True)
     monkeypatch.setattr(bp, "is_running", lambda mid: mid == "qwen35_4b")
     monkeypatch.setattr(bp, "pid", lambda mid: 4242)

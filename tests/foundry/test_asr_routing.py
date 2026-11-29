@@ -87,7 +87,7 @@ def test_audio_health_reports_engine_and_exact_model(write_config, monkeypatch) 
     from src.process import server_process as sp
 
     monkeypatch.setattr(bp, "is_reachable", lambda m, timeout=1.0: True)
-    monkeypatch.setattr(sp, "snapshot_listening_pids", lambda: {})
+    monkeypatch.setattr(sp, "snapshot_listening_pids", lambda *_ports: {})
     monkeypatch.setattr(sp, "snapshot_is_known", lambda snap: False)
     resp = server_audio_asr.audio_health()
     body = json.loads(resp.body)

@@ -1,111 +1,192 @@
-"""The listener scan and force-kill, pinned on every platform with fake probes.
+"""The listener readers and force-kill, pinned on every platform with fake probes.
 
-``psutil.net_connections``, ``netstat``, ``lsof``, ``taskkill`` and ``os.kill``
-are all faked, so each platform's shape is checked wherever the tests run and no
-process is ever signalled.
+The scan is faked through the vendored scanner's ``runner`` and ``platform``
+seams, and ``taskkill`` and ``os.kill`` are faked too, so each platform's shape
+is checked wherever the tests run and no process is ever signalled.
 """
 
 from __future__ import annotations
 
+import subprocess
+import sys
+from functools import partial
 from types import SimpleNamespace
-from typing import List, Optional
+from typing import Dict, List, Sequence, Tuple
 
 import psutil
 import pytest
 
+from src.ports_scan import scan_listeners
 from src.process import server_process as sp
 
-# `netstat -ano -p TCP`: only LISTENING rows count, a TIME_WAIT row has PID 0.
+# `netstat -ano`: a listening row has an unconnected foreign address.
 WINDOWS_NETSTAT = """
 Active Connections
 
   Proto  Local Address          Foreign Address        State           PID
   TCP    0.0.0.0:8020           0.0.0.0:0              LISTENING       512
   TCP    127.0.0.1:8021         0.0.0.0:0              LISTENING       4242
+  TCP    [::1]:8021             [::]:0                 LISTENING       4242
   TCP    127.0.0.1:8021         127.0.0.1:50310        ESTABLISHED     4242
   TCP    127.0.0.1:50311        127.0.0.1:8022         TIME_WAIT       0
 """
+WINDOWS_IDLE = """
+Active Connections
 
-# `lsof -nP -iTCP -sTCP:LISTEN -FpPn`: one field per line, a pid row then its sockets.
-MACOS_LSOF = "p512\nf5\nPTCP\nn*:8020\np4242\nf3\nPTCP\nn127.0.0.1:8021\nf4\nPTCP\nn[::1]:8021\n"
-LINUX_LSOF = "p512\nf6\nPTCP\nn*:8020\np4242\nf3\nPTCP\nn127.0.0.1:8021\n"
+  Proto  Local Address          Foreign Address        State           PID
+  TCP    127.0.0.1:50311        127.0.0.1:8022         TIME_WAIT       0
+"""
+
+# The socket tables name no owner: `netstat -an -p tcp` on macOS, `ss -ltn` on Linux.
+MACOS_HEADER = (
+    "Active Internet connections (including servers)\n"
+    "Proto Recv-Q Send-Q  Local Address          Foreign Address        (state)\n"
+)
+MACOS_TABLE = MACOS_HEADER + (
+    "tcp4       0      0  *.8020                 *.*                    LISTEN\n"
+    "tcp4       0      0  127.0.0.1.8021         *.*                    LISTEN\n"
+)
+MACOS_SYSTEM_ROW = "tcp4       0      0  *.22                   *.*                    LISTEN\n"
+LINUX_HEADER = "State  Recv-Q Send-Q Local Address:Port  Peer Address:Port\n"
+LINUX_TABLE = LINUX_HEADER + (
+    "LISTEN 0      4096         0.0.0.0:8020       0.0.0.0:*\n"
+    "LISTEN 0      4096       127.0.0.1:8021       0.0.0.0:*\n"
+)
+LINUX_SYSTEM_ROW = "LISTEN 0      4096         0.0.0.0:22         0.0.0.0:*\n"
+# `lsof -F pn`: one field per line, a pid row then its sockets.
+LSOF = "p512\nf5\nn*:8020\np4242\nf3\nn127.0.0.1:8021\n"
 
 EXPECTED = {8020: [512], 8021: [4242]}
 
-
-def _listen(port: int, pid: Optional[int]) -> SimpleNamespace:
-    return SimpleNamespace(status=psutil.CONN_LISTEN, laddr=SimpleNamespace(port=port), pid=pid)
-
-
-def _refused(**_kwargs: object) -> None:
-    """What macOS answers ``net_connections`` without root."""
-    raise psutil.AccessDenied()
+POSIX = [
+    pytest.param("darwin", "netstat", MACOS_HEADER, MACOS_TABLE, MACOS_SYSTEM_ROW, id="macos"),
+    pytest.param("linux", "ss", LINUX_HEADER, LINUX_TABLE, LINUX_SYSTEM_ROW, id="linux"),
+]
 
 
-def _fake_run(monkeypatch, stdout: str = "", returncode: int = 0, stderr: str = "") -> List[list]:
+def _fake_scan(monkeypatch, platform: str, answers: Dict[str, Tuple[int, str]]) -> List[str]:
+    """Give the scanner ``(exit code, stdout)`` per command; returns the commands run."""
+    calls: List[str] = []
+
+    def runner(argv: Sequence[str], _timeout: float) -> subprocess.CompletedProcess:
+        calls.append(argv[0])
+        code, out = answers[argv[0]]
+        return subprocess.CompletedProcess(list(argv), code, out, "")
+
+    monkeypatch.setattr(sp, "scan_listeners", partial(scan_listeners, runner=runner, platform=platform))
+    return calls
+
+
+def _fake_run(monkeypatch, returncode: int = 0, stderr: str = "") -> List[list]:
     calls: List[list] = []
 
     def run(command, **_kwargs):
         calls.append(list(command))
-        return SimpleNamespace(stdout=stdout, stderr=stderr, returncode=returncode)
+        return SimpleNamespace(stdout="", stderr=stderr, returncode=returncode)
 
     monkeypatch.setattr(sp.subprocess, "run", run)
     return calls
 
 
-@pytest.mark.parametrize(
-    ("platform", "output", "tool"),
-    [
-        pytest.param("win32", WINDOWS_NETSTAT, "netstat", id="windows"),
-        pytest.param("darwin", MACOS_LSOF, "lsof", id="macos"),
-        pytest.param("linux", LINUX_LSOF, "lsof", id="linux"),
-    ],
-)
-def test_a_refused_psutil_scan_reads_the_platform_tool(platform, output, tool, monkeypatch):
-    monkeypatch.setattr(sp.sys, "platform", platform)
-    monkeypatch.setattr(psutil, "net_connections", _refused)
-    calls = _fake_run(monkeypatch, output)
-
-    snapshot = sp.snapshot_listening_pids()
-
-    assert snapshot == EXPECTED
-    assert sp.snapshot_is_known(snapshot)
-    assert [c[0] for c in calls] == [tool]
-
-
-@pytest.mark.parametrize("platform", ["win32", "darwin", "linux"])
-def test_a_missing_tool_is_unknown_never_nothing_listening(platform, monkeypatch):
-    def missing(*_args, **_kwargs):
-        raise FileNotFoundError("not installed")
-
-    monkeypatch.setattr(sp.sys, "platform", platform)
-    monkeypatch.setattr(psutil, "net_connections", _refused)
-    monkeypatch.setattr(sp.subprocess, "run", missing)
-
-    snapshot = sp.snapshot_listening_pids()
-
+def _assert_unknown(snapshot: dict) -> None:
     assert snapshot == {}
     assert not sp.snapshot_is_known(snapshot)
 
 
-@pytest.mark.parametrize("platform", ["win32", "linux"])
-def test_psutil_rows_answer_without_a_spawn(platform, monkeypatch):
-    """Linux hides the PID of another user's socket: that row names no holder."""
-    rows = [_listen(8020, 512), _listen(8021, 4242), _listen(8022, None)]
-    monkeypatch.setattr(sp.sys, "platform", platform)
-    monkeypatch.setattr(psutil, "net_connections", lambda **_k: rows)
-    calls = _fake_run(monkeypatch)
+def test_a_failed_netstat_is_unknown_never_nothing_listening(monkeypatch):
+    """Faked at the OS boundary: no in-process reading or spawn can answer."""
 
-    assert sp.snapshot_listening_pids() == EXPECTED
-    assert calls == []
+    def refused(**_kwargs: object) -> None:
+        raise psutil.AccessDenied()
+
+    def failed(command, **_kwargs):
+        return subprocess.CompletedProcess(command, 1, "", "")
+
+    monkeypatch.setattr(sys, "platform", "win32")
+    monkeypatch.setattr(psutil, "net_connections", refused)
+    monkeypatch.setattr(subprocess, "run", failed)
+
+    _assert_unknown(sp.snapshot_listening_pids())
 
 
-def test_a_linux_scan_with_every_pid_hidden_falls_back_to_lsof(monkeypatch):
-    monkeypatch.setattr(sp.sys, "platform", "linux")
-    monkeypatch.setattr(psutil, "net_connections", lambda **_k: [_listen(8021, None)])
-    _fake_run(monkeypatch, LINUX_LSOF)
+@pytest.mark.parametrize(
+    ("platform", "answers", "ran"),
+    [
+        pytest.param("win32", {"netstat": (0, WINDOWS_NETSTAT)}, ["netstat"], id="windows"),
+        pytest.param("darwin", {"netstat": (0, MACOS_TABLE), "lsof": (0, LSOF)}, ["netstat", "lsof"], id="macos"),
+        pytest.param("linux", {"ss": (0, LINUX_TABLE), "lsof": (0, LSOF)}, ["ss", "lsof"], id="linux"),
+    ],
+)
+def test_one_scan_answers_every_port(platform, answers, ran, monkeypatch):
+    calls = _fake_scan(monkeypatch, platform, answers)
 
-    assert sp.snapshot_listening_pids() == EXPECTED
+    snapshot = sp.snapshot_listening_pids([8020, 8021])
+
+    assert snapshot == EXPECTED
+    assert sp.snapshot_is_known(snapshot)
+    assert calls == ran
+
+
+def test_windows_with_nothing_listening_is_a_known_empty_answer(monkeypatch):
+    _fake_scan(monkeypatch, "win32", {"netstat": (0, WINDOWS_IDLE)})
+
+    snapshot = sp.snapshot_listening_pids([8021])
+
+    assert snapshot == {}
+    assert sp.snapshot_is_known(snapshot)
+    assert sp.find_port_pids(8021) == []
+
+
+@pytest.mark.parametrize(("platform", "table", "header", "_rows", "_system"), POSIX)
+def test_posix_with_nothing_listening_is_known_and_asks_no_lsof(
+    platform, table, header, _rows, _system, monkeypatch
+):
+    calls = _fake_scan(monkeypatch, platform, {table: (0, header)})
+
+    snapshot = sp.snapshot_listening_pids([8021])
+
+    assert snapshot == {}
+    assert sp.snapshot_is_known(snapshot)
+    assert calls == [table]
+
+
+@pytest.mark.parametrize(("platform", "table", "_header", "rows", "_system"), POSIX)
+def test_posix_lsof_exit_1_with_a_listening_port_is_unknown(
+    platform, table, _header, rows, _system, monkeypatch
+):
+    """lsof exits 1 for "nothing matched" too, so the socket table decides."""
+    _fake_scan(monkeypatch, platform, {table: (0, rows), "lsof": (1, "")})
+
+    _assert_unknown(sp.snapshot_listening_pids([8021]))
+    assert sp.find_port_pids(8021) is None
+
+
+@pytest.mark.parametrize(("platform", "table", "_header", "rows", "system"), POSIX)
+def test_posix_another_users_port_leaves_the_asked_ports_known(
+    platform, table, _header, rows, system, monkeypatch
+):
+    """The machine-wide scan is partial; each asked port is then read on its own."""
+    _fake_scan(monkeypatch, platform, {table: (0, rows + system), "lsof": (1, LSOF)})
+
+    snapshot = sp.snapshot_listening_pids([8020, 8021])
+
+    assert snapshot == EXPECTED
+    assert sp.snapshot_is_known(snapshot)
+    _assert_unknown(sp.snapshot_listening_pids())
+    _assert_unknown(sp.snapshot_listening_pids([8021, 22]))
+    assert sp.find_port_pids(8021) == [4242]
+    assert sp.find_port_pids(22) is None
+
+
+@pytest.mark.parametrize("platform", ["win32", "darwin", "linux"])
+def test_a_missing_tool_is_unknown_never_nothing_listening(platform, monkeypatch):
+    def missing(_argv: Sequence[str], _timeout: float) -> subprocess.CompletedProcess:
+        raise FileNotFoundError("not installed")
+
+    monkeypatch.setattr(sp, "scan_listeners", partial(scan_listeners, runner=missing, platform=platform))
+
+    _assert_unknown(sp.snapshot_listening_pids([8021]))
+    assert sp.find_port_pids(8021) is None
 
 
 def test_windows_kills_with_taskkill_and_reports_its_refusal(monkeypatch):
