@@ -6,7 +6,7 @@ An optional model roster for a PC that opts in: **Nemotron 3 Nano 4B** for chat 
 
 ```powershell
 .\.venv\Scripts\python.exe -m src.foundry setup
-.\.venv\Scripts\python.exe -m src.restart_check restart --port 8020 --version-path /admin/api/version
+./.venv/Scripts/python.exe -m scripts.restart_hub
 ```
 
 `setup` does, in order:
