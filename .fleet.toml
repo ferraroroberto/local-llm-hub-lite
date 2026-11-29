@@ -275,7 +275,7 @@ visible_requests_per_minute = 60
 path       = "src/server_lifecycle.py"
 function   = "_resource_sampler"
 interval_s = 2
-why        = "records the RAM, CPU and GPU history the Hub tab charts on open, so the history exists before anyone looks"
+why        = "records the RAM, CPU and GPU history the Hub tab charts on open, so the history exists before anyone looks, and the current reading the stats read serves from memory"
 
 [[request_budget.loops]]
 path       = "tray/tray.py"
@@ -607,3 +607,8 @@ ignore_refs = [
 [glossary_ratchet]
 enabled  = true
 baseline = ".ratchets/glossary.json"
+
+# /perf-review: "ready" is the Hub tab's first live-data tiles on the landing view, not the
+# painted shell's first contentful paint.
+[perf.review]
+ready_selector = "#hubSparklines .sparkline"

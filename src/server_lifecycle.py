@@ -165,6 +165,7 @@ async def _resource_sampler() -> None:
     while True:
         try:
             ram, cpu, gpus = await run_in_pool(SAMPLER, _sample_sync)
+            OBS.record_resources(ram, cpu, gpus)
             gpu0_vram = None
             gpu0_util = None
             if gpus:

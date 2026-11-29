@@ -24,7 +24,7 @@ import sys
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Callable, List, Optional
+from typing import Callable, List, Optional, Tuple
 
 log = logging.getLogger(__name__)
 
@@ -329,6 +329,27 @@ def _check_ports() -> List[Check]:
 _CACHE_TTL_S = 5.0
 _cached_report: Optional[Report] = None
 _cached_at: float = 0.0
+# Bumped by invalidate_cache(): a battery that started before a fix finished
+# must not store its pre-fix report over the invalidation.
+_cache_generation: int = 0
+
+
+def cached_report(max_age_s: float) -> Optional[Tuple[Report, float]]:
+    """The last battery's report and its age in seconds, or None when none is that fresh."""
+    report, at = _cached_report, _cached_at
+    if report is None:
+        return None
+    age_s = time.monotonic() - at
+    if age_s > max_age_s:
+        return None
+    return report, age_s
+
+
+def invalidate_cache() -> None:
+    """Drop the stored report after a fix, so the next read runs the battery."""
+    global _cached_report, _cache_generation
+    _cache_generation += 1
+    _cached_report = None
 
 
 def run_all_checks(*, use_cache: bool = False) -> Report:
@@ -338,8 +359,11 @@ def run_all_checks(*, use_cache: bool = False) -> Report:
     forcing a fresh (expensive) battery run.
     """
     global _cached_report, _cached_at
-    if use_cache and _cached_report is not None and (time.monotonic() - _cached_at) < _CACHE_TTL_S:
-        return _cached_report
+    if use_cache:
+        hit = cached_report(_CACHE_TTL_S)
+        if hit is not None:
+            return hit[0]
+    generation = _cache_generation
 
     checks: List[Check] = [
         _check_python_venv(),
@@ -355,8 +379,9 @@ def run_all_checks(*, use_cache: bool = False) -> Report:
     checks.extend(_check_models())
     checks.extend(_check_ports())
     report = Report(checks=checks)
-    _cached_report = report
-    _cached_at = time.monotonic()
+    if generation == _cache_generation:
+        _cached_report = report
+        _cached_at = time.monotonic()
     return report
 
 

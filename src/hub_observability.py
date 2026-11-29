@@ -19,7 +19,7 @@ import threading
 import time
 from collections import deque
 from dataclasses import dataclass, field
-from typing import Any, Deque, Dict, List, Optional
+from typing import Any, Deque, Dict, List, Optional, Tuple
 
 from .async_fanout import AsyncFanout
 
@@ -115,6 +115,9 @@ class Observatory:
         self._errors: Deque[RequestRecord] = deque(maxlen=ERROR_RING_MAX)
         self._counters: Dict[str, BackendCounters] = {}
         self._stats: Deque[StatSample] = deque(maxlen=STATS_RING_MAX)
+        # The sampler's last full reading (ram, cpu, every GPU) with its monotonic
+        # time, so the stats read answers from memory instead of re-running nvidia-smi.
+        self._latest_resources: Optional[Tuple[float, Dict[str, Any]]] = None
         self._pubsub: AsyncFanout[RequestRecord] = AsyncFanout(maxsize=200)
         self._started_at = time.time()
 
@@ -149,6 +152,21 @@ class Observatory:
     def record_stat(self, sample: StatSample) -> None:
         with self._lock:
             self._stats.append(sample)
+
+    def record_resources(self, ram: Dict[str, Any], cpu: Dict[str, Any], gpus: List[Dict[str, Any]]) -> None:
+        with self._lock:
+            self._latest_resources = (time.monotonic(), {"ram": ram, "cpu": cpu, "gpus": gpus})
+
+    def latest_resources(self, max_age_s: float) -> Optional[Dict[str, Any]]:
+        """The sampler's last reading plus its ``age_s``, or None when none is that fresh."""
+        with self._lock:
+            latest = self._latest_resources
+        if latest is None:
+            return None
+        age_s = time.monotonic() - latest[0]
+        if age_s > max_age_s:
+            return None
+        return {**latest[1], "age_s": round(age_s, 1)}
 
     # ------------------------------------------------------------ reads
     def recent_requests(self, limit: int = 50) -> List[Dict[str, Any]]:
