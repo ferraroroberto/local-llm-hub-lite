@@ -22,8 +22,8 @@ from pathlib import Path
 from typing import Dict
 
 from fastapi import FastAPI
-from starlette.middleware.gzip import GZipMiddleware
 from fastapi.staticfiles import StaticFiles
+from starlette.middleware.gzip import GZipMiddleware
 from starlette.responses import Response
 from starlette.types import Receive, Scope, Send
 
