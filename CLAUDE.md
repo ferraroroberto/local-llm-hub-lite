@@ -39,3 +39,7 @@
 ## CI expectations
 
 - Workflow `.github/workflows/e2e.yml` on every PR and push to `main`: byte-compile, unit pytest, Chromium e2e. **Advisory, not required** — the local gate is the contract.
+
+## Naming
+
+Before naming anything, read the fleet glossary (`docs/fleet-glossary.md`) and this repo's `GLOSSARY.md`. The glossary ratchet (`scripts/glossary_ratchet.py`) in the gate fails a new use of a word either lists under _Avoid_.
