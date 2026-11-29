@@ -114,7 +114,7 @@ def test_a_foundry_worker_is_known_by_its_cmdline_not_its_image(platform, monkey
 def test_a_listening_backend_is_inherited(platform, monkeypatch):
     monkeypatch.setattr(bp.sys, "platform", platform)
     monkeypatch.setattr(bp, "enabled_models", lambda: [_model()])
-    monkeypatch.setattr(sp, "snapshot_listening_pids", lambda: {8123: [PID]})
+    monkeypatch.setattr(sp, "snapshot_listening_pids", lambda *_ports: {8123: [PID]})
     _fake_process(monkeypatch, exe=LLAMA_EXE[platform])
 
     assert bp.inherit_running_backends() == 1

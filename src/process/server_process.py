@@ -21,16 +21,17 @@ from __future__ import annotations
 
 import logging
 import os
-import re
 import signal
 import socket
 import subprocess
 import sys
+from collections.abc import Iterable
 from typing import Optional
 
 from ..host_profile import hub_port
 from ..http_client import get_sync_client
 from ..no_window import NO_WINDOW
+from ..ports_scan import Reason, ScanResult, ScanUnknown, scan_listeners
 
 logger = logging.getLogger(__name__)
 
@@ -80,11 +81,11 @@ def is_reachable(timeout: float = 1.5) -> bool:
 
 
 class ListeningSnapshot(dict):
-    """Port → PIDs map that also says whether the lookup worked.
+    """Port → PIDs map that also says whether the scan worked.
 
-    ``known`` is False when every lookup path failed: the map is then empty
-    because nothing could be read, not because nothing listens. A plain
-    ``dict`` (a test double, an older caller) counts as known; use
+    ``known`` is False when the scan did not establish who listens: the map is
+    then empty because nothing could be read, not because nothing listens. A
+    plain ``dict`` (a test double, an older caller) counts as known; use
     :func:`snapshot_is_known` to read the flag.
     """
 
@@ -92,101 +93,55 @@ class ListeningSnapshot(dict):
 
 
 def snapshot_is_known(snapshot: dict) -> bool:
-    """False only for a :class:`ListeningSnapshot` whose lookup failed."""
+    """False only for a :class:`ListeningSnapshot` whose scan failed."""
     return getattr(snapshot, "known", True)
 
 
-def snapshot_listening_pids() -> dict[int, list[int]]:
-    """One-shot map of every listening TCP port → PID list.
+def _port_map(results: Iterable[ScanResult]) -> ListeningSnapshot:
+    """Fold scan results into one snapshot; any unknown result makes it unknown."""
+    snapshot = ListeningSnapshot()
+    pids: dict[int, set[int]] = {}
+    for result in results:
+        if isinstance(result, ScanUnknown):
+            snapshot.known = False
+            return snapshot
+        for listener in result:
+            pids.setdefault(listener.port, set()).add(listener.pid)
+    snapshot.update({port: sorted(found) for port, found in pids.items()})
+    return snapshot
 
-    The admin webapp's Models tab queries ownership + pid for every
-    backend on every poll, so the lookup is one in-process call via
-    :func:`psutil.net_connections` (~2 ms for ~70 sockets) rather than
-    one ``netstat`` per port (~1 s each). netstat / lsof is the fallback
-    if psutil refuses (Windows sometimes denies access without admin for
-    system-wide queries).
 
-    When all paths fail the result is an empty :class:`ListeningSnapshot`
-    with ``known = False``: callers that act on ownership must read that as
-    "no information", never as "nothing listens".
+def snapshot_listening_pids(ports: Iterable[int] = ()) -> ListeningSnapshot:
+    """Every listening TCP port → PID list, from one scan.
+
+    ``ports`` are the ports the caller will look up. macOS and Linux hide the
+    owner of another user's socket, so a machine-wide scan there is ``partial``
+    whenever any such service listens; each of ``ports`` is then asked on its
+    own.
+
+    A scan that could not establish the answer gives an empty snapshot with
+    ``known = False``: callers that act on ownership must read that as "no
+    information", never as "nothing listens".
     """
-    try:
-        import psutil
-
-        result: dict[int, set[int]] = {}
-        for conn in psutil.net_connections(kind="tcp"):
-            if conn.status != psutil.CONN_LISTEN:
-                continue
-            if conn.laddr is None or not conn.pid:
-                continue
-            result.setdefault(conn.laddr.port, set()).add(conn.pid)
-        if result:
-            return {p: sorted(pids) for p, pids in result.items()}
-    except ImportError:
-        pass
-    except (psutil.AccessDenied, RuntimeError):
-        pass
-    except Exception:  # noqa: BLE001 — never let observability poison the hub
-        pass
-
-    # Fallback: shell out. ~1 s on Windows; only triggered if psutil
-    # refused (admin denial on a locked-down box) or hit an OS error.
-    result_fb: dict[int, set[int]] = {}
-    try:
-        if sys.platform == "win32":
-            out = subprocess.run(
-                ["netstat", "-ano", "-p", "TCP"],
-                capture_output=True, text=True, timeout=5,
-                creationflags=NO_WINDOW,
-            ).stdout
-            line_re = re.compile(
-                r"\s*TCP\s+\S+:(\d+)\s+\S+\s+LISTENING\s+(\d+)"
-            )
-            for line in out.splitlines():
-                m = line_re.match(line)
-                if not m:
-                    continue
-                result_fb.setdefault(int(m.group(1)), set()).add(int(m.group(2)))
-        else:
-            out = subprocess.run(
-                ["lsof", "-nP", "-iTCP", "-sTCP:LISTEN", "-FpPn"],
-                capture_output=True, text=True, timeout=5,
-            ).stdout
-            pid: int | None = None
-            for line in out.splitlines():
-                if line.startswith("p"):
-                    try:
-                        pid = int(line[1:])
-                    except ValueError:
-                        pid = None
-                elif line.startswith("n") and pid is not None:
-                    tail = line[1:]
-                    if ":" in tail:
-                        try:
-                            port = int(tail.rsplit(":", 1)[-1])
-                        except ValueError:
-                            continue
-                        result_fb.setdefault(port, set()).add(pid)
-    except (FileNotFoundError, subprocess.TimeoutExpired, OSError):
-        failed = ListeningSnapshot()
-        failed.known = False
-        logger.warning("⚠️ listening-port snapshot failed on every path; ownership is unknown")
-        return failed
-    return {p: sorted(pids) for p, pids in result_fb.items()}
+    result = scan_listeners()
+    wanted = sorted(set(ports))
+    if wanted and isinstance(result, ScanUnknown) and result.reason is Reason.PARTIAL:
+        return _port_map(scan_listeners(port=port) for port in wanted)
+    return _port_map([result])
 
 
-def find_port_pids(port: int) -> list[int]:
-    """Return PIDs of processes listening on `port`, if any.
-
-    A single-port view over :func:`snapshot_listening_pids`, so one parser
-    owns the netstat / lsof output format. Returns [] if nothing is
-    listening or no lookup path is available.
-    """
-    return snapshot_listening_pids().get(port, [])
+def find_port_pids(port: int) -> Optional[list[int]]:
+    """PIDs listening on ``port``: ``[]`` when nothing does, ``None`` when the scan could not tell."""
+    snapshot = _port_map([scan_listeners(port=port)])
+    return snapshot.get(port, []) if snapshot_is_known(snapshot) else None
 
 
 def resolve_external_pid(running: bool, port: int) -> Optional[int]:
-    """PID of the process holding *port* when it isn't ours (``running`` is False)."""
+    """PID of the process holding *port* when it isn't ours (``running`` is False).
+
+    ``None`` means no holder is established: the port is free or the scan could
+    not tell. A caller that has to tell those apart reads :func:`find_port_pids`.
+    """
     if running:
         return None
     pids = find_port_pids(port)
@@ -194,7 +149,7 @@ def resolve_external_pid(running: bool, port: int) -> Optional[int]:
 
 
 def external_pid() -> Optional[int]:
-    """PID listening on the hub port, or ``None`` if the port is free.
+    """PID listening on the hub port, or ``None`` if none is established.
 
     The hub is never a child of the caller, so any listener is external.
     """

@@ -97,10 +97,12 @@ async def list_models_for_admin() -> Dict[str, Any]:
     """
     local_models = list(enabled_models())
 
-    # psutil gives us every listening port in ~2 ms — use it both for
-    # ownership *and* as a cheap reachability gate so we never fire an
-    # HTTP probe at a port that isn't bound.
-    listening = await run_in_pool(HOT_POLL, snapshot_listening_pids)
+    # One scan answers every port — use it both for ownership *and* as a
+    # cheap reachability gate so we never fire an HTTP probe at a port that
+    # isn't bound.
+    listening = await run_in_pool(
+        HOT_POLL, snapshot_listening_pids, [m.port for m in local_models if m.port]
+    )
     listening_known = snapshot_is_known(listening)
 
     async def _probe_reach(m: Model) -> Optional[bool]:
