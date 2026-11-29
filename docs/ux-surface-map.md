@@ -202,7 +202,7 @@ flowchart LR
 - **Holds:**
   - a summary line, "N checks · overall" followed by the worst status
   - one row per check with a status glyph, its label and its detail
-  - a Fix button on a row whose check is missing or failed
+  - a Fix button on its own line under the detail, on a row whose check is missing or failed
   - the Text size choice
   - Fix all and Re-check
 - **Does:**

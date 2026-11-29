@@ -847,7 +847,7 @@ h2 { display: flex; align-items: center; gap: 8px; }
 /* ---------- install panel rows ---------- */
 .install-row {
   display: grid;
-  grid-template-columns: auto 1fr auto;
+  grid-template-columns: auto 1fr;
   gap: 8px 12px;
   align-items: center;
   padding: 8px 0;
@@ -855,7 +855,10 @@ h2 { display: flex; align-items: center; gap: 8px; }
   font-size: var(--font-caption);
 }
 .install-row:last-of-type { border-bottom: 0; }
-.install-row .install-detail { grid-column: 2 / -1; font-size: var(--font-caption); }
+.install-row .install-detail { grid-column: 2; font-size: var(--font-caption); }
+/* Placed in the text column: auto-placement would drop it under the glyph and
+ * widen that column to the length of the Fix label. */
+.install-row > button { grid-column: 2; justify-self: start; }
 /* Status glyph (Lucide) inherits currentColor — tint it per check status. */
 .install-glyph .icon { font-size: 16px; }
 .install-ok .install-glyph { color: var(--on); }
