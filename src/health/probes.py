@@ -1,10 +1,11 @@
-"""The three machine readings, each one in-process call per tick.
+"""The four machine readings, each taken in-process once per tick.
 
 The machine this runs on is slow, so no reading spawns a tool (no PowerShell,
 WMI, ``netstat`` or ``netsh``): commit charge is one ``GetPerformanceInfo``
 call, the port table one ``psutil.net_connections`` call (the OS's own
-endpoint tables), and disk load one collection of the Windows performance
-counters (PDH) over a query kept open between ticks.
+endpoint tables), disk load one collection of the Windows performance
+counters (PDH) over a query kept open between ticks, and per-process memory
+one ``NtQuerySystemInformation`` call (psutil elsewhere).
 
 A probe that cannot read raises: :class:`Unsupported` when the platform has no
 such counter, :class:`Warming` when it needs a second tick, any other
@@ -17,6 +18,7 @@ from __future__ import annotations
 import ctypes
 import logging
 import socket
+import struct
 import sys
 from typing import Any, Callable, Dict, Iterable, List, Optional, Tuple
 
@@ -29,6 +31,15 @@ _GIB = 1024 ** 3
 # ``netsh`` (a spawn per read), so the default stands in and the block says so.
 DEFAULT_PORT_RANGE = (49152, 65535)
 _TOP_HOLDERS = 5
+_MB = 1024 ** 2
+_TOP_MEMORY = 5
+_SYSTEM_PROCESS_INFORMATION = 5
+_STATUS_INFO_LENGTH_MISMATCH = 0xC0000004
+# The fields read from one 64-bit SYSTEM_PROCESS_INFORMATION record (winternl.h):
+# NextEntryOffset @0, ImageName.Length @56 and .Buffer @64, UniqueProcessId @80,
+# PrivatePageCount @200 (bytes, despite the name). One unpack per record keeps
+# a 1,000-process table cheap.
+_PROCESS_RECORD = struct.Struct("<I52xH6xQ8xQ112xQ")
 
 
 class Unsupported(Exception):
@@ -159,6 +170,64 @@ class DiskProbe:
         return rows
 
 
+ProcessTable = Callable[[], Iterable[Tuple[int, str, int]]]
+
+
+def _windows_process_table() -> List[Tuple[int, str, int]]:
+    """Every process as ``(pid, name, private bytes)``, from one kernel call.
+
+    psutil reads private bytes by opening one process at a time, which takes
+    seconds on a busy desktop and is refused for another user's processes."""
+    if ctypes.sizeof(ctypes.c_void_p) != 8:
+        raise Unsupported("private bytes are read from the 64-bit process table; this Python is 32-bit")
+    query = ctypes.WinDLL("ntdll").NtQuerySystemInformation
+    needed = ctypes.c_ulong(0)
+    # About 1.6 MB at 1,000 processes: starting above that avoids a second call.
+    buf = ctypes.create_string_buffer(1 << 21)
+    for _ in range(5):
+        status = query(_SYSTEM_PROCESS_INFORMATION, buf, len(buf), ctypes.byref(needed)) & 0xFFFFFFFF
+        if status != _STATUS_INFO_LENGTH_MISMATCH:
+            break
+        # Processes start between calls, so leave headroom.
+        buf = ctypes.create_string_buffer(needed.value + (1 << 16))
+    if status:
+        raise OSError(f"NtQuerySystemInformation failed: 0x{status:08X}")
+    view = memoryview(buf)
+    rows: List[Tuple[int, str, int]] = []
+    offset = 0
+    while True:
+        next_offset, name_bytes, name_at, pid, private = _PROCESS_RECORD.unpack_from(view, offset)
+        # Only the idle process carries no image name.
+        name = ctypes.wstring_at(name_at, name_bytes // 2) if name_at else "System Idle Process"
+        rows.append((pid, name, private))
+        if not next_offset:
+            return rows
+        offset += next_offset
+
+
+def _psutil_process_table() -> List[Tuple[int, str, int]]:
+    """Every readable process as ``(pid, name, resident bytes)``; one this user
+    may not read is left out."""
+    rows = []
+    for proc in psutil.process_iter(["pid", "name", "memory_info"]):
+        info = proc.info
+        if info["memory_info"] is not None:
+            rows.append((info["pid"], info["name"] or f"pid {info['pid']}", info["memory_info"].rss))
+    return rows
+
+
+def top_memory(table: Optional[ProcessTable] = None) -> List[Dict[str, Any]]:
+    """The processes holding the most memory, largest first, ``value`` in MB:
+    private bytes (the process's share of commit charge) on Windows, RSS
+    elsewhere. A table with no process raises: it is a failed read."""
+    rows = list((table or (_windows_process_table if _windows() else _psutil_process_table))())
+    if not rows:
+        raise OSError("the process table came back with no readable process")
+    top = sorted(rows, key=lambda row: row[2], reverse=True)[:_TOP_MEMORY]
+    return [{"name": name, "pid": pid, "value": round(size / _MB, 1), "rate_per_hour": None}
+            for pid, name, size in top]
+
+
 def default_probes() -> Dict[str, Callable[[], Any]]:
     """The live probes, keyed by the reading they feed."""
-    return {"memory": memory, "ports": PortProbe(), "disk": DiskProbe()}
+    return {"memory": memory, "ports": PortProbe(), "disk": DiskProbe(), "processes": top_memory}

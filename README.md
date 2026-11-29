@@ -74,7 +74,7 @@ curl -F file=@clip.wav http://127.0.0.1:8020/v1/audio/transcriptions
 
 `GET /v1/models` lists every enabled model. Local requests never leave the machine.
 
-`GET /admin/api/machines/health` is this machine's health verdict (`ok` / `watch` / `act` / `unknown`) with rows for ports in use, commit charge and per-disk load, in the same shape as local-llm-hub's endpoint; a cheap 30 s in-process tick fills it and the endpoint answers from memory. What it measures and how an unmeasured reading shows: [docs/machine-health.md](docs/machine-health.md).
+`GET /admin/api/machines/health` is this machine's health verdict (`ok` / `watch` / `act` / `unknown`) with rows for ports in use, commit charge, per-disk load and the processes holding the most memory, in the same shape as local-llm-hub's endpoint; a cheap 30 s in-process tick fills it and the endpoint answers from memory. What it measures and how an unmeasured reading shows: [docs/machine-health.md](docs/machine-health.md).
 
 **Limitations (by design of the lite fork):** local backends are text-only — image/document content blocks are rejected with a 400; no `stream=true` on `/v1/messages` (use the OpenAI shape for streaming); Anthropic-shape tool-use is not implemented for llama backends (OpenAI-shape tool calling works via llama.cpp's `--jinja`).
 
