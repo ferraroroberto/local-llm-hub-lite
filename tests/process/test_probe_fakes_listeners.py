@@ -16,7 +16,7 @@ from typing import Dict, List, Sequence, Tuple
 import psutil
 import pytest
 
-from src.ports_scan import scan_listeners
+from src.ports_scan import Reason, ScanUnknown, scan_listeners
 from src.process import backend_process as bp
 from src.process import server_process as sp
 from src.process.serving_state import ServingState
@@ -217,6 +217,19 @@ def test_macos_unreadable_row_still_fails_the_snapshot(monkeypatch):
 
     _assert_unknown(sp.snapshot_listening_pids([8021]))
     assert sp.find_port_pids(8021) is None
+
+
+@pytest.mark.parametrize(("platform", "tool"), [("win32", "netstat"), ("darwin", "netstat"), ("linux", "ss")])
+def test_an_answer_with_no_listing_says_what_the_command_gave(platform, tool):
+    """On a host only CI reaches, the detail is the evidence of why no listener was seen."""
+
+    def runner(argv: Sequence[str], _timeout: float) -> subprocess.CompletedProcess:
+        return subprocess.CompletedProcess(list(argv), 0, "", "a warning\nsecond line\n")
+
+    result = scan_listeners(runner=runner, platform=platform)
+
+    assert isinstance(result, ScanUnknown) and result.reason is Reason.UNPARSEABLE
+    assert result.detail == f"{tool} printed no socket listing (exit 0, 0 line(s), stderr: a warning)"
 
 
 @pytest.mark.parametrize("platform", ["win32", "darwin", "linux"])
