@@ -91,6 +91,11 @@
 #      the work tree beyond .ratchets/clean-tree.json. Whole tree, never routed. Any
 #      non-zero exit fails, so exit 3 (the smoke failed to start, git unusable) is NOT
 #      CONFIRMED and never a pass.
+#   9j. personal data ratchet: no absolute local path, personal email address,
+#      owner handle used as a value or term from the machine-local list beyond
+#      .ratchets/personal-data.json (empty). Whole tree, never routed. Any non-zero
+#      exit fails, so exit 3 (a rule with no term list to read, a file that cannot be
+#      read) is NOT CONFIRMED and never a pass.
 #  10. `pytest -q` (unit tests, no GPU / no real CLIs); stages 10-11 run inside
 #      the runtime write probe (--snapshot before, --probe after), which fails on
 #      any untracked or ignored file they leave under a code folder.
@@ -312,6 +317,13 @@ Step "clean tree ratchet" {
     # exit, so exit 3 (the smoke hub did not start, git unusable) stops the gate
     # like a finding does. It boots a scratch hub; the live :8020 hub is untouched.
     & $Python scripts\clean_tree_ratchet.py
+}
+
+Step "personal data ratchet" {
+    # Called directly, like the clean tree ratchet: Step fails on any non-zero
+    # exit, so exit 3 (no term list, a file that cannot be read) stops the gate
+    # like a finding does.
+    & $Python scripts\personal_data_ratchet.py
 }
 
 Step "glossary ratchet" {

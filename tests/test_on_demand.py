@@ -38,7 +38,7 @@ def _clean_state():
 # ensure_ready
 # --------------------------------------------------------------------------- #
 class _Profile:
-    def __init__(self, vram_mb, host_id="tower"):
+    def __init__(self, vram_mb, host_id="this-pc"):
         self.vram_mb = vram_mb
         self.id = host_id
 
