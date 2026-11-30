@@ -197,7 +197,9 @@ def test_migration_declaration_carries_this_apps_local_files_and_nothing_tracked
 def test_setup_bat_adds_its_banner_to_a_plain_run_only(
     tmp_path: Path, args: list[str], exit_code: int, banner: bool
 ) -> None:
-    shutil.copyfile(REPO_ROOT / "setup.bat", tmp_path / "setup.bat")
+    (tmp_path / "scripts").mkdir()
+    for name in ("setup.bat", "scripts/setup_after.bat"):
+        shutil.copyfile(REPO_ROOT / name, tmp_path / name)
     (tmp_path / "src").mkdir()
     (tmp_path / "src" / "installer.py").write_text(f"raise SystemExit({exit_code})\n", encoding="utf-8")
     done = subprocess.run(["cmd.exe", "/d", "/c", str(tmp_path / "setup.bat"), *args], cwd=tmp_path, timeout=60,
@@ -205,6 +207,8 @@ def test_setup_bat_adds_its_banner_to_a_plain_run_only(
                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     assert done.returncode == exit_code
     assert ("Next steps" in done.stdout) is banner
+    # setup.bat sends the step's output to stderr under -Json, so a stray banner would land there.
+    assert "Next steps" not in done.stderr
 
 
 def test_playbook_names_what_the_migration_copies_and_the_readme_links_it() -> None:
