@@ -17,7 +17,9 @@ import psutil
 import pytest
 
 from src.ports_scan import scan_listeners
+from src.process import backend_process as bp
 from src.process import server_process as sp
+from src.process.serving_state import ServingState
 
 # `netstat -ano`: a listening row has an unconnected foreign address.
 WINDOWS_NETSTAT = """
@@ -55,6 +57,10 @@ LINUX_TABLE = LINUX_HEADER + (
 LINUX_SYSTEM_ROW = "LISTEN 0      4096         0.0.0.0:22         0.0.0.0:*\n"
 # `lsof -F pn`: one field per line, a pid row then its sockets.
 LSOF = "p512\nf5\nn*:8020\np4242\nf3\nn127.0.0.1:8021\n"
+# A socket with no port, as each macOS tool prints it. Built from the tools' output
+# format, not recorded from a machine.
+MACOS_NO_PORT_ROW = "tcp4       0      0  *.*                    *.*                    LISTEN\n"
+LSOF_NO_PORT = "f7\nn*:*\n"
 
 EXPECTED = {8020: [512], 8021: [4242]}
 
@@ -176,6 +182,41 @@ def test_posix_another_users_port_leaves_the_asked_ports_known(
     _assert_unknown(sp.snapshot_listening_pids([8021, 22]))
     assert sp.find_port_pids(8021) == [4242]
     assert sp.find_port_pids(22) is None
+
+
+@pytest.mark.parametrize(
+    ("table", "owners"),
+    [
+        pytest.param(MACOS_TABLE + MACOS_NO_PORT_ROW, LSOF, id="netstat"),
+        pytest.param(MACOS_TABLE, LSOF + LSOF_NO_PORT, id="lsof"),
+    ],
+)
+def test_macos_socket_with_no_port_leaves_the_listeners_readable(table, owners, monkeypatch):
+    """It listens on no port, so it must not turn every other port unknown."""
+    _fake_scan(monkeypatch, "darwin", {"netstat": (0, table), "lsof": (0, owners)})
+    model = SimpleNamespace(id="stub-macos", engine="llama-server", port=8021, virtual=False)
+
+    snapshot = sp.snapshot_listening_pids([8021])
+    assert snapshot == EXPECTED
+    assert sp.find_port_pids(8021) == [4242]
+
+    monkeypatch.setattr(bp, "holder_confirmed", lambda _model, _pid: False)
+    stranger = bp.serving(model, True, snapshot)  # type: ignore[arg-type]
+    assert stranger.state is ServingState.UNKNOWN
+    assert stranger.reason == "port holder is not this model's server binary"
+
+    monkeypatch.setattr(bp, "holder_confirmed", lambda _model, _pid: None)
+    unreadable = bp.serving(model, True, snapshot)  # type: ignore[arg-type]
+    assert unreadable.state is ServingState.UNKNOWN
+    assert unreadable.reason == "port holder's identity could not be confirmed"
+
+
+def test_macos_unreadable_row_still_fails_the_snapshot(monkeypatch):
+    broken = MACOS_TABLE + "tcp4       0      0  garbled                *.*                    LISTEN\n"
+    _fake_scan(monkeypatch, "darwin", {"netstat": (0, broken), "lsof": (0, LSOF)})
+
+    _assert_unknown(sp.snapshot_listening_pids([8021]))
+    assert sp.find_port_pids(8021) is None
 
 
 @pytest.mark.parametrize("platform", ["win32", "darwin", "linux"])
