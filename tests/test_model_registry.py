@@ -108,7 +108,7 @@ def test_resolve_by_alias(monkeypatch, write_config):
 def test_resolve_ignores_rows_the_host_does_not_enable(write_config):
     write_config({
         "hub": {"port": 8000},
-        "hosts": {"tower": {"enabled": ["qwen", "gemma4_e4b"]}},
+        "hosts": {"this-pc": {"enabled": ["qwen", "gemma4_e4b"]}},
         "models": {
             "qwen":       {"display_name": "qwen3.5-9b",        "backend": "openai", "port": 8081},
             "gemma4_e4b": {"display_name": "gemma4-e4b-it",     "backend": "openai", "port": 8086},
@@ -126,7 +126,7 @@ def test_whisper_entry(monkeypatch, write_config):
     """Whisper is a distinct backend that runs on 8090."""
     write_config({
         "hub": {"port": 8000},
-        "hosts": {"tower": {"enabled": ["qwen", "whisper"]}},
+        "hosts": {"this-pc": {"enabled": ["qwen", "whisper"]}},
         "models": {
             "qwen":    {"display_name": "qwen3.5-9b",    "backend": "openai",  "port": 8081},
             "whisper": {
