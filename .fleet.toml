@@ -468,6 +468,10 @@ path = "docs/ux-surfaces.yaml"
 [[e2e.rule]]
 tier = "none"
 path = ".gitignore"
+# .ignore only tunes search tools (ripgrep and friends); nothing in the app reads it.
+[[e2e.rule]]
+tier = "none"
+path = ".ignore"
 [[e2e.rule]]
 tier = "none"
 path = "LICENSE"

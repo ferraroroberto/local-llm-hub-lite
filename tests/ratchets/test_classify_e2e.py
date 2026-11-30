@@ -172,6 +172,8 @@ def test_real_rules_route_representative_paths() -> None:
     assert tier("launchers/openai_console.py") == "skip"
     assert tier("README.md") == "skip"
     assert tier(".fleet.toml") == "skip"
+    # Search-tool tuning, rewritten by every re-vendor; the app never reads it.
+    assert tier(".ignore") == "skip"
     assert tier(".ratchets/static.json") == "skip"
     assert tier(".ratchets/docs.json") == "skip"
     assert tier(".ratchets/instruction.json") == "skip"
