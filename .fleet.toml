@@ -624,3 +624,6 @@ ready_selector = "#hubSparklines .sparkline"
 [personal_data_ratchet]
 enabled  = true
 baseline = ".ratchets/personal-data.json"
+# LICENSE keeps its copyright holder's name by owner decision, and the team-repo publish
+# leaves the file out, so the licence never reaches the copy this ratchet protects.
+exclude  = ["LICENSE"]
