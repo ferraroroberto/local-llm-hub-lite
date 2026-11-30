@@ -15,7 +15,8 @@ returns a ``list`` only when the whole answer was read; anything else is a
 Windows reads ``netstat -ano``. macOS and Linux read the machine-wide socket
 table (``netstat`` / ``ss``), which shows every user's listeners but no owner,
 then ``lsof`` for the owners, which skips other users' processes: a port in the
-table with no ``lsof`` owner makes the answer partial.
+table with no ``lsof`` owner makes the answer partial. A socket either tool
+prints with ``*`` for its port has none, so it listens on no port.
 
 Vendor-verbatim: adopters copy this file byte-identical into their own
 ``src/`` (like ``src/pooled_http.py``). Stdlib only, so it derives the no-window
@@ -25,6 +26,7 @@ flag locally.
 from __future__ import annotations
 
 import logging
+import re
 import subprocess
 import sys
 from collections.abc import Callable, Sequence
@@ -131,10 +133,17 @@ def _exit_error(name: str, proc: subprocess.CompletedProcess[str], rows: int) ->
     return _ScanError(Reason.FAILED, detail)
 
 
-def _check_rows(name: str, good: int, bad: int, header: bool) -> None:
+def _shape(text: str) -> str:
+    """A row with its digits and letters masked: its layout is diagnosable, its addresses are not logged."""
+    return re.sub(r"[A-Za-z]", "a", re.sub(r"\d", "9", " ".join(text.split())))[:80]
+
+
+def _check_rows(name: str, good: int, bad: list[str], header: bool) -> None:
+    """``bad`` holds the shape of each row that could not be read."""
     if bad:
         reason = Reason.PARTIAL if good else Reason.UNPARSEABLE
-        raise _ScanError(reason, f"{name}: {bad} row(s) could not be read, {good} could")
+        detail = f"{name}: {len(bad)} row(s) could not be read, {good} could; first unreadable: {bad[0]}"
+        raise _ScanError(reason, detail)
     if not good and not header:
         raise _ScanError(Reason.UNPARSEABLE, f"{name} printed no socket listing")
 
@@ -149,7 +158,8 @@ def _split_port(local: str, separator: str) -> tuple[str, int] | None:
 def _scan_windows(runner: Runner, timeout: float, port: int | None) -> list[Listener]:
     proc = _run(runner, _WINDOWS_COMMAND, timeout)
     found: list[Listener] = []
-    good = bad = 0
+    bad: list[str] = []
+    good = 0
     header = False
     for line in (proc.stdout or "").splitlines():
         parts = line.split()
@@ -160,7 +170,7 @@ def _scan_windows(runner: Runner, timeout: float, port: int | None) -> list[List
             continue
         local = _split_port(parts[1], ":") if len(parts) >= 4 else None
         if local is None or not parts[-1].isdigit():
-            bad += 1
+            bad.append(_shape(line))
             continue
         good += 1
         if parts[2] in _UNCONNECTED:
@@ -177,7 +187,8 @@ def _table_ports(runner: Runner, platform: str, timeout: float) -> set[int]:
     proc = _run(runner, argv, timeout)
     separator = "." if platform == "darwin" else ":"
     ports: set[int] = set()
-    good = bad = 0
+    bad: list[str] = []
+    good = 0
     header = False
     for line in (proc.stdout or "").splitlines():
         parts = line.split()
@@ -186,9 +197,11 @@ def _table_ports(runner: Runner, platform: str, timeout: float) -> set[int]:
         header = header or parts[0] in ("Proto", "State")
         if "LISTEN" not in parts:
             continue
+        if len(parts) >= 5 and parts[3].endswith(f"{separator}*"):
+            continue  # no port, so it listens on none
         local = _split_port(parts[3], separator) if len(parts) >= 5 else None
         if local is None:
-            bad += 1
+            bad.append(_shape(line))
             continue
         good += 1
         ports.add(local[1])
@@ -202,7 +215,7 @@ def _owned_listeners(runner: Runner, timeout: float) -> list[Listener]:
     """The listeners ``lsof`` can name an owner for; completeness is the caller's check."""
     proc = _run(runner, _OWNER_COMMAND, timeout)
     found: list[Listener] = []
-    bad = 0
+    bad: list[str] = []
     pid: int | None = None
     for line in (proc.stdout or "").splitlines():
         tag, value = line[:1], line[1:]
@@ -210,8 +223,10 @@ def _owned_listeners(runner: Runner, timeout: float) -> list[Listener]:
             pid = int(value)
         elif tag == "n" and pid is not None and (local := _split_port(value, ":")) is not None:
             found.append(Listener(local[0], local[1], pid))
+        elif tag == "n" and pid is not None and value.endswith(":*"):
+            continue  # no port, so it listens on none
         elif tag != "f":
-            bad += 1
+            bad.append(tag + _shape(value))
     # lsof exits 1 both when nothing matches and when it could not read some
     # processes, so 1 passes here and the socket table decides what is missing.
     if proc.returncode not in (0, 1):

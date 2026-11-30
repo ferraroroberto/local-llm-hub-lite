@@ -19,6 +19,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from src import model_registry, on_demand, server_lifecycle
+from src.ports_scan import scan_listeners
 from src.process import backend_process as bp
 from src.process.outcomes import Outcome, Result
 from src.process.server_process import snapshot_listening_pids
@@ -67,10 +68,15 @@ def _stub_model(port: int) -> SimpleNamespace:
 # --- 1. an unrelated listener is never adopted -------------------------------
 
 
+def _scan_said(port: int) -> str:
+    """The scanner's own account of ``port``, for a failure on a host only CI reaches."""
+    return f"port scan said: {scan_listeners(port=port)}"
+
+
 def test_an_unrelated_listener_reads_unknown_not_adopted(stub_port):
     model = _stub_model(stub_port)
     listening = snapshot_listening_pids([stub_port])
-    assert stub_port in listening, "the stub listener must be visible to the port snapshot"
+    assert stub_port in listening, f"the stub listener must be visible to the port snapshot; {_scan_said(stub_port)}"
 
     got = bp.serving(model, True, listening)  # type: ignore[arg-type]
 
@@ -86,7 +92,7 @@ def test_a_listener_whose_identity_cannot_be_read_reads_unknown(stub_port, monke
     got = bp.serving(model, True, snapshot_listening_pids([stub_port]))  # type: ignore[arg-type]
 
     assert got.state is ServingState.UNKNOWN
-    assert got.reason is not None and "could not be confirmed" in got.reason
+    assert got.reason is not None and "could not be confirmed" in got.reason, _scan_said(stub_port)
 
 
 def test_start_refuses_to_adopt_an_unrelated_listener(stub_port, monkeypatch):
