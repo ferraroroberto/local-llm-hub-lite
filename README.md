@@ -198,7 +198,7 @@ Before shipping a change, run the local gate:
 powershell -File scripts\verify-before-ship.ps1   # byte-compile + static ratchet + pytest + routed e2e (chromium)
 ```
 
-The gate also needs this computer's privacy term list, `~/.config/personal-data/terms.toml` (or the file `PERSONAL_DATA_TERMS` names; never committed): the personal-data ratchet fails a tracked file that holds a listed word, and without a list it reports NOT CONFIRMED and the gate fails.
+The gate also needs this computer's privacy term list, `~/.config/personal-data/terms.toml` (or the file `PERSONAL_DATA_TERMS` names; never committed): the personal-data ratchet fails a tracked file that holds a listed word (`LICENSE` excepted), and without a list it reports NOT CONFIRMED and the gate fails.
 
 The e2e stage asks `scripts/classify_e2e.py` what the diff needs (rules in the `[e2e]` table of `.fleet.toml`): a docs/backend-only diff skips the browser suite, inert assets run the smoke test, anything touching `app_web/` or `tray/` runs the full suite. An unclassified path, an empty diff or a router failure runs the full suite and prints why. `-RouteOnly` prints the decision without running any stage.
 
