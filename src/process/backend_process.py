@@ -41,6 +41,7 @@ from ..model_registry import (
     ENGINE_WHISPER,
     Model,
     enabled_models,
+    is_launchable,
     is_spawnable,
 )
 from ..runtime_files import checked_write_path
@@ -425,6 +426,8 @@ def start(model_id: str) -> Result:
     model = resolve_model_by_id(model_id)
     if model is None:
         return Result(Outcome.UNKNOWN_MODEL, model_id)
+    if model.virtual:
+        return Result(Outcome.NOT_LAUNCHABLE, f"{model_id} is an alias of another backend")
     if is_running(model_id):
         return Result(Outcome.ALREADY_RUNNING)
 
@@ -551,14 +554,14 @@ def inherit_running_backends() -> int:
         return 0
 
     listening = snapshot_listening_pids(
-        m.port for m in enabled_models() if is_spawnable(m) and m.port
+        m.port for m in enabled_models() if is_launchable(m) and m.port
     )
     if not snapshot_is_known(listening):
         logger.warning("⚠️ listening ports unknown; backends left running are not inherited")
         return 0
     count = 0
     for m in enabled_models():
-        if not is_spawnable(m):
+        if not is_launchable(m):
             continue
         if not m.port:
             continue
@@ -642,7 +645,8 @@ def force_stop_external(model_id: str) -> tuple[bool, str]:
     """Force-kill whoever currently holds *model_id*'s port, if it's not us."""
     model = resolve_model_by_id(model_id)
     nobody = False, "no external process on this model's port"
-    if model is None or model.port is None or is_running(model_id):
+    # An alias's port is held by the backend it points at: never its to kill.
+    if model is None or model.virtual or model.port is None or is_running(model_id):
         return nobody
     pids = find_port_pids(model.port)
     if pids is None:

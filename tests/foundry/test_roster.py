@@ -16,18 +16,20 @@ from tests.foundry._fake_sdk import ASR_VARIANT, OFFLINE_VARIANT
 
 CONFIG_DIR = Path(__file__).resolve().parents[2] / "config"
 
-# What the other PC's working install served, as the issue records it.
+# What the other PC's working install served, plus the shipped no-think alias.
 MIGRATED = {
-    "enabled": ["qwen35_4b", "nemotron4b", "nemotron_asr", "whisper"],
+    "enabled": ["qwen35_4b", "qwen35_4b_nothink", "nemotron4b", "nemotron_asr", "whisper"],
     "transcribe_role": "nemotron_asr",
     "aliases": {
         "qwen35_4b": ["agentic_light", "agentic_heavy"],
+        "qwen35_4b_nothink": [],
         "nemotron4b": [],
         "nemotron_asr": ["audio_transcribe"],
         "whisper": [],
     },
     "engines": {
         "qwen35_4b": "llama-server",
+        "qwen35_4b_nothink": None,
         "nemotron4b": "llama-server",
         "nemotron_asr": ENGINE_FOUNDRY,
         "whisper": "whisper-server",
@@ -59,7 +61,7 @@ def _roster() -> dict:
 
 
 def test_shipped_defaults_stay_qwen_and_whisper(scratch_config) -> None:
-    assert host_profile.resolve().enabled == ["qwen35_4b", "whisper"]
+    assert host_profile.resolve().enabled == ["qwen35_4b", "qwen35_4b_nothink", "whisper"]
     assert model_registry.transcribe_role_target() == "whisper"
     assert model_registry.registry_problems() == {}
 
@@ -93,7 +95,7 @@ def test_shipped_parakeet_row_is_an_exact_offline_variant(scratch_config) -> Non
     rows = {m.id: m for m in model_registry.all_models()}
     assert (rows["parakeet_asr"].runtime_model, rows["parakeet_asr"].asr_mode) == (OFFLINE_VARIANT, ASR_OFFLINE)
     assert rows["nemotron_asr"].asr_mode == ASR_STREAMING
-    ports = [m.port for m in rows.values()]
+    ports = [m.port for m in rows.values() if not m.virtual]  # an alias shares one
     assert len(ports) == len(set(ports))
 
 

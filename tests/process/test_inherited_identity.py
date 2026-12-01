@@ -104,7 +104,7 @@ def test_stop_never_kills_a_reused_pid(sleeper, monkeypatch):
 
 def test_inherit_records_identity_so_the_adopted_backend_stays_running(sleeper, monkeypatch):
     model = SimpleNamespace(
-        id="m", backend="openai", port=8123, engine="llama-server", url=None
+        id="m", backend="openai", port=8123, engine="llama-server", url=None, virtual=False
     )
     monkeypatch.setattr(bp, "enabled_models", lambda: [model])
     monkeypatch.setattr(bp, "_looks_like_backend_binary", lambda exe, m: True)

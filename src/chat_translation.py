@@ -121,6 +121,7 @@ def _run_openai_backend(model: Model, req: MessagesRequest) -> Dict[str, Any]:
                 messages=messages,
                 max_tokens=req.max_tokens,
                 temperature=req.temperature,
+                extra=model.inject_extra,
             )
     except UpstreamError as e:
         raise HTTPException(status_code=502, detail=str(e))
