@@ -153,7 +153,7 @@ surfaces:
       - the Hub status card
       - Health and install
       - Live requests, Counters, Errors and Log, each folded
-      - Data structure, folded
+      - Copilot usage and Data structure, folded
     why: the cards under the status are folded by default so the tab opens on status and nothing scrolls past noise
     links:
       - to: hub.status
@@ -168,6 +168,8 @@ surfaces:
         via: Errors
       - to: hub.log
         via: Log
+      - to: hub.copilot-usage
+        via: Copilot usage
       - to: settings.data-structure
         via: Data structure
 
@@ -308,6 +310,23 @@ surfaces:
       - the live tail of the hub's own log, 800 lines at most
     does:
       - Pause stops appending lines and Resume starts again, without closing the stream
+
+  - id: hub.copilot-usage
+    area: hub
+    title: Copilot usage
+    root: data-surface
+    reach:
+      - the Hub tab's seventh card, folded
+    holds:
+      - a table with Sessions and Requests over 7 and 30 days, for Copilot CLI and for VS Code chat
+      - a line saying the numbers come from this computer's Copilot session files, with the date and time they were read
+    does:
+      - the files are read each time the card opens, never on a poll and never over the network
+    states:
+      - Reading… until the answer arrives
+      - "a number that cannot be established reads unknown, never 0, with the reason under the table"
+      - a note when a session file could not be read in full, or a session has no request total yet
+      - "usage unknown, one line, when the hub cannot be asked"
 
   - id: settings.theme
     area: settings

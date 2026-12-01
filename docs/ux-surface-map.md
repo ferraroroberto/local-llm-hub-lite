@@ -13,7 +13,7 @@ Walked 2026-11-18 against build `03ee6f3`, at widths 390, 1280, themes light, da
 | Area | Surfaces |
 |---|---|
 | [Chrome](#chrome) | 6 |
-| [Hub tab](#hub-tab) | 10 |
+| [Hub tab](#hub-tab) | 11 |
 | [Models tab](#models-tab) | 6 |
 | [Play tab](#play-tab) | 5 |
 | [Settings](#settings) | 4 |
@@ -32,18 +32,18 @@ flowchart LR
   s4["Sign-in sheet"]
   s5["Token in the address"]
   s6(["Hub tab · Hub tab"])
-  s20(["Models tab · Models tab"])
-  s26(["Play tab · Play tab"])
+  s21(["Models tab · Models tab"])
+  s27(["Play tab · Play tab"])
   s9(["Health and install · Hub tab"])
-  s22(["Backend tile · Models tab"])
-  s27(["Playground · Play tab"])
+  s23(["Backend tile · Models tab"])
+  s28(["Playground · Play tab"])
   s0 -->|"Hub"| s6
-  s0 -->|"Models"| s20
-  s0 -->|"Play"| s26
+  s0 -->|"Models"| s21
+  s0 -->|"Play"| s27
   s4 -->|"Signed in."| s1
   s9 -->|"Fix, Fix all"| s1
-  s22 -->|"Start, Stop, Ping"| s1
-  s27 -->|"validation or failure"| s1
+  s23 -->|"Start, Stop, Ping"| s1
+  s28 -->|"validation or failure"| s1
 ```
 
 ### `chrome.nav` Nav
@@ -128,10 +128,11 @@ flowchart LR
   s13["Errors"]
   s14["No errors"]
   s15["Log"]
+  s16["Copilot usage"]
   s0(["Nav · Chrome"])
-  s18(["Data structure card · Settings"])
-  s16(["Theme toggle · Settings"])
-  s17(["Text size · Settings"])
+  s19(["Data structure card · Settings"])
+  s17(["Theme toggle · Settings"])
+  s18(["Text size · Settings"])
   s1(["Toast · Chrome"])
   s0 -->|"Hub"| s6
   s6 -->|"top card"| s7
@@ -140,10 +141,11 @@ flowchart LR
   s6 -->|"Counters"| s12
   s6 -->|"Errors"| s13
   s6 -->|"Log"| s15
-  s6 -->|"Data structure"| s18
+  s6 -->|"Copilot usage"| s16
+  s6 -->|"Data structure"| s19
   s7 -->|"tiles"| s8
-  s7 -->|"moon or sun button"| s16
-  s9 -->|"Text size"| s17
+  s7 -->|"moon or sun button"| s17
+  s9 -->|"Text size"| s18
   s9 -->|"Fix, Fix all"| s1
   s10 -->|"no requests"| s11
   s13 -->|"none recorded"| s14
@@ -157,7 +159,7 @@ flowchart LR
   - the Hub status card
   - Health and install
   - Live requests, Counters, Errors and Log, each folded
-  - Data structure, folded
+  - Copilot usage and Data structure, folded
 - **Why:** the cards under the status are folded by default so the tab opens on status and nothing scrolls past noise
 - **Leads to:**
   - [Hub status card](#hubstatus-hub-status-card) (top card)
@@ -166,6 +168,7 @@ flowchart LR
   - [Counters](#hubcounters-counters) (Counters)
   - [Errors](#huberrors-errors) (Errors)
   - [Log](#hublog-log) (Log)
+  - [Copilot usage](#hubcopilot-usage-copilot-usage) (Copilot usage)
   - [Data structure card](#settingsdata-structure-data-structure-card) (Data structure)
 
 ### `hub.status` Hub status card
@@ -273,27 +276,41 @@ flowchart LR
   - the live tail of the hub's own log, 800 lines at most
 - **Does:** Pause stops appending lines and Resume starts again, without closing the stream
 
+### `hub.copilot-usage` Copilot usage
+
+- **Root:** `data-surface`
+- **Reach:** the Hub tab's seventh card, folded
+- **Holds:**
+  - a table with Sessions and Requests over 7 and 30 days, for Copilot CLI and for VS Code chat
+  - a line saying the numbers come from this computer's Copilot session files, with the date and time they were read
+- **Does:** the files are read each time the card opens, never on a poll and never over the network
+- **States:**
+  - Reading… until the answer arrives
+  - a number that cannot be established reads unknown, never 0, with the reason under the table
+  - a note when a session file could not be read in full, or a session has no request total yet
+  - usage unknown, one line, when the hub cannot be asked
+
 ## Models tab
 
 One tile per backend the registry enables on this machine, and the role assignments.
 
 ```mermaid
 flowchart LR
-  s20["Models tab"]
-  s21["Models card"]
-  s22["Backend tile"]
-  s23["Force stop confirmation"]
-  s24["No models"]
-  s25["Model decisions"]
+  s21["Models tab"]
+  s22["Models card"]
+  s23["Backend tile"]
+  s24["Force stop confirmation"]
+  s25["No models"]
+  s26["Model decisions"]
   s0(["Nav · Chrome"])
   s1(["Toast · Chrome"])
-  s0 -->|"Models"| s20
-  s20 -->|"Models"| s21
-  s20 -->|"Model decisions"| s25
-  s21 -->|"each backend"| s22
-  s21 -->|"nothing to show"| s24
-  s22 -->|"Force stop"| s23
-  s22 -->|"Start, Stop, Ping"| s1
+  s0 -->|"Models"| s21
+  s21 -->|"Models"| s22
+  s21 -->|"Model decisions"| s26
+  s22 -->|"each backend"| s23
+  s22 -->|"nothing to show"| s25
+  s23 -->|"Force stop"| s24
+  s23 -->|"Start, Stop, Ping"| s1
 ```
 
 ### `models.screen` Models tab
@@ -379,19 +396,19 @@ One-off requests through the admin API (never counted as client traffic in the h
 
 ```mermaid
 flowchart LR
-  s26["Play tab"]
-  s27["Playground"]
-  s28["More options"]
-  s29["Transcribe"]
-  s30["File picker"]
+  s27["Play tab"]
+  s28["Playground"]
+  s29["More options"]
+  s30["Transcribe"]
+  s31["File picker"]
   s0(["Nav · Chrome"])
   s1(["Toast · Chrome"])
-  s0 -->|"Play"| s26
-  s26 -->|"Playground"| s27
-  s26 -->|"Transcribe"| s29
-  s27 -->|"More options"| s28
-  s27 -->|"validation or failure"| s1
-  s29 -->|"Choose file"| s30
+  s0 -->|"Play"| s27
+  s27 -->|"Playground"| s28
+  s27 -->|"Transcribe"| s30
+  s28 -->|"More options"| s29
+  s28 -->|"validation or failure"| s1
+  s30 -->|"Choose file"| s31
 ```
 
 ### `playground.screen` Play tab
@@ -454,17 +471,17 @@ The two display choices, both persisted in the browser, and the Data structure c
 
 ```mermaid
 flowchart LR
-  s16["Theme toggle"]
-  s17["Text size"]
-  s18["Data structure card"]
-  s19["Data structure sheet"]
+  s17["Theme toggle"]
+  s18["Text size"]
+  s19["Data structure card"]
+  s20["Data structure sheet"]
   s6(["Hub tab · Hub tab"])
   s7(["Hub status card · Hub tab"])
   s9(["Health and install · Hub tab"])
-  s6 -->|"Data structure"| s18
-  s7 -->|"moon or sun button"| s16
-  s9 -->|"Text size"| s17
-  s18 -->|"a database row"| s19
+  s6 -->|"Data structure"| s19
+  s7 -->|"moon or sun button"| s17
+  s9 -->|"Text size"| s18
+  s19 -->|"a database row"| s20
 ```
 
 ### `settings.theme` Theme toggle
@@ -516,7 +533,7 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-  s31["Nav keys"]
+  s32["Nav keys"]
 ```
 
 ### `keys.nav-arrows` Nav keys
@@ -539,6 +556,7 @@ flowchart LR
 | [Hub tab](#hubscreen-hub-tab) | Counters | [Counters](#hubcounters-counters) |
 | [Hub tab](#hubscreen-hub-tab) | Errors | [Errors](#huberrors-errors) |
 | [Hub tab](#hubscreen-hub-tab) | Log | [Log](#hublog-log) |
+| [Hub tab](#hubscreen-hub-tab) | Copilot usage | [Copilot usage](#hubcopilot-usage-copilot-usage) |
 | [Hub tab](#hubscreen-hub-tab) | Data structure | [Data structure card](#settingsdata-structure-data-structure-card) |
 | [Hub status card](#hubstatus-hub-status-card) | tiles | [Resource tiles](#hubsparklines-resource-tiles) |
 | [Hub status card](#hubstatus-hub-status-card) | moon or sun button | [Theme toggle](#settingstheme-theme-toggle) |
