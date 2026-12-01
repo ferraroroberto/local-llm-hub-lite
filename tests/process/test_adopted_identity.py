@@ -99,7 +99,7 @@ def test_start_refuses_to_adopt_an_unrelated_listener(stub_port, monkeypatch):
     model = _stub_model(stub_port)
     monkeypatch.setattr(bp, "resolve_model_by_id", lambda mid: model)
     real_popen = subprocess.Popen
-    scan_tools = {"lsof", "netstat", "ss"}  # the listener scan's own spawns
+    scan_tools = {"lsof", "netstat", "nettop", "ss"}  # the listener scan's own spawns
 
     def _trap(args, *a, **k):
         argv = args if isinstance(args, (list, tuple)) else [args]
