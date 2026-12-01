@@ -20,7 +20,7 @@ notes: >
   floating nav pill (a left rail from 1100 px on a fine pointer). Every card is a native details
   disclosure, so Enter and Space on its summary open and close it. Loopback callers are trusted and
   never see the sign-in sheet; a caller from another address sees it on the first 401. Settings has no
-  tab of its own. The two choices it holds (theme, text size) sit on the Hub tab. The text-size and
+  tab of its own. What it holds (theme, text size, Data structure) sits on the Hub tab. The text-size and
   theme choices are stored in the browser (localStorage), the open tab too, and the Models tab's
   Active only filter. A ?token= query parameter on the page URL is stored as the bearer token and then
   stripped from the address bar.
@@ -46,7 +46,7 @@ areas:
     notes: One-off requests through the admin API (never counted as client traffic in the hub's own request ring).
   - id: settings
     title: Settings
-    notes: The two display choices, both persisted in the browser.
+    notes: The two display choices, both persisted in the browser, and the Data structure card.
   - id: keys
     title: Keys and gestures
 
@@ -153,7 +153,8 @@ surfaces:
       - the Hub status card
       - Health and install
       - Live requests, Counters, Errors and Log, each folded
-    why: the five diagnostics are folded by default so the tab opens on status and nothing scrolls past noise
+      - Data structure, folded
+    why: the cards under the status are folded by default so the tab opens on status and nothing scrolls past noise
     links:
       - to: hub.status
         via: top card
@@ -167,6 +168,8 @@ surfaces:
         via: Errors
       - to: hub.log
         via: Log
+      - to: settings.data-structure
+        via: Data structure
 
   - id: hub.status
     area: hub
@@ -299,7 +302,7 @@ surfaces:
     title: Log
     root: data-surface
     reach:
-      - the Hub tab's last card, folded
+      - the Hub tab's sixth card, folded
     holds:
       - a Pause button that turns into Resume
       - the live tail of the hub's own log, 800 lines at most
@@ -328,6 +331,43 @@ surfaces:
       - a three-way control, Small, Default and Large
     does:
       - rescales the type on every tab and remembers the step
+
+  - id: settings.data-structure
+    area: settings
+    title: Data structure card
+    root: data-surface
+    reach:
+      - the Hub tab's last card, folded
+    holds:
+      - "one row for the usage log: how many tables it has, or Unknown"
+    does:
+      - the database is read each time the card opens, never on a poll
+      - a tap on the row opens that database's sheet
+    states:
+      - Checking… while an answer is awaited, when the row opens nothing
+      - Unknown when the database could not be read; never an empty one
+    links:
+      - to: settings.data-structure-sheet
+        via: a database row
+
+  - id: settings.data-structure-sheet
+    area: settings
+    title: Data structure sheet
+    root: data-surface
+    reach:
+      - Hub tab › Data structure › a database
+    holds:
+      - the tables as a list or a diagram of their links
+      - one table with its neighbours, columns, links and indexes
+      - Copy Mermaid, and Try again when the database could not be read
+      - Done
+    does:
+      - a tap on a table opens it with the tables it links to; the back arrow returns to all tables
+      - Copy Mermaid copies the diagram as text, over plain http too, and says so in the sheet
+      - structure only, never a row of data
+    states:
+      - a declared link is solid; one inferred from a column name is dashed and says so
+      - a database that could not be read says why
 
   - id: models.screen
     area: models

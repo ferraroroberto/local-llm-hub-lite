@@ -73,7 +73,11 @@
   /* row heights + wide-layout geometry read by the vendored nav
      (hit-target.min, rows.lg, layout.measure, layout.rail) */
   --row-sm: 44px;
+  --row-md: 52px;
   --row-lg: 60px;
+  /* the pressed row of the vendored settings-group: the control fill, never the
+     dark theme's true-black well */
+  --card-2: var(--input-bg);
   --layout-measure: 772px;
   --layout-rail: 80px;
   /* canonical icon-size steps (icons.size.* — consumed by the vendored
@@ -865,6 +869,11 @@ h2 { display: flex; align-items: center; gap: 8px; }
 .install-warn .install-glyph { color: var(--attention); }
 .install-missing .install-glyph { color: var(--muted); }
 .install-error .install-glyph { color: var(--danger); }
+
+/* ---------- data structure ----------
+ * Its rows are the vendored settings-group's, inside a card body that already
+ * insets them, so the row's own side padding is zeroed. */
+.data-structure-rows { --settings-pad: 0; }
 
 /* ---------- empty state ----------
  * The canonical zero-items block is the vendored component

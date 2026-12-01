@@ -31,6 +31,7 @@ from src.auth_middleware import BearerTokenMiddleware, require_authenticated
 from src.login_lockout import LoginLockout
 from src.request_timing import RequestTimingMiddleware
 from src.runtime_data import runtime_data_dir, runtime_db_path
+from src.schema_routes import SchemaDatabase, schema_router
 from src.self_restart import TRAY_RESTART, RestartTarget, restart_router
 from src.static_versioning import (
     compute_asset_hashes,
@@ -188,6 +189,13 @@ def create_app() -> FastAPI:
     # static/usage.js hands the vendored client the bearer header.
     app.include_router(usage_router(
         runtime_db_path("local-llm-hub-lite", "usage.sqlite3", create=True),
+    ))
+    # Data structure card: the tables and links of each SQLite database this app keeps,
+    # structure only, never a row. The path is resolved without create=True, so a file that
+    # is not there reads Unknown instead of being made.
+    app.include_router(schema_router(
+        [SchemaDatabase("usage", "Usage log", runtime_db_path("local-llm-hub-lite", "usage.sqlite3"))],
+        guard=require_authenticated,
     ))
     # The build readout's restart sheet runs this repo's own `tray.bat --restart`
     # (it restarts the hub too), behind the same bearer gate as the sub-app's other routes.
