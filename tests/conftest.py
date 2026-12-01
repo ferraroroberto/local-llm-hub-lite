@@ -3,11 +3,18 @@
 from __future__ import annotations
 
 import os
+import socket
 import tempfile
 from pathlib import Path
 
 import pytest
 import yaml
+
+from tests.loop_pipe.retry import retrying_socketpair
+
+# asyncio looks socketpair up at each loop's start, so this covers every
+# TestClient request and asyncio.run in the suite (tests/loop_pipe/retry.py).
+socket.socketpair = retrying_socketpair(socket.socketpair)
 
 # The login password hash (src/password.py) is read on every login, so a run
 # must never see the live config/app_password.json: point it at a file that
