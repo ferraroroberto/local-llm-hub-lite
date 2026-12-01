@@ -1,11 +1,12 @@
-/* Hub tab — status card, install panel, live request stream,
+/* Hub tab — header line, load tiles, live request stream,
  * counters, errors, log tail. The four diagnostic surfaces are vendored
  * disclosure cards, folded by default.
  */
 
 import { els, state, STATS_POLL_MS } from './state.js';
-import { jsonApi, postJson, eventStream, toast, escapeHtml, fmtClock, renderCounterTable, shortGpu, modelLabel } from './api.js';
+import { jsonApi, eventStream, escapeHtml, fmtClock, renderCounterTable, shortGpu, modelLabel } from './api.js';
 import { icon } from './_vendored/icons/icons.js';
+import { renderHeadStatus } from './_vendored/home-head/home-head.js';
 import { startPoll } from './_vendored/poll/poll.js';
 
 // --------------------------------------------------------- status / urls
@@ -15,20 +16,30 @@ export async function fetchHubStatus() {
     state.status = body;
     state.counters = body.counters || [];
     renderCounters();
-    if (els.hubPid) els.hubPid.textContent = body.pid || '—';
+    if (els.aboutPid) els.aboutPid.textContent = body.pid || '—';
     if (els.hubUptime) els.hubUptime.textContent = fmtUptime(body.uptime_s);
-    setHubLive('good', 'up');
+    state.hubStatusOk = true;
   } catch (exc) {
     if (String(exc.message) === 'auth required') return;
-    setHubLive('danger', 'unreachable');
+    state.hubStatusOk = false;
   }
+  renderHeadLine();
 }
 
-function setHubLive(kind, text) {
-  if (!els.hubLiveStatus) return;
-  els.hubLiveStatus.classList.remove('good', 'warn', 'danger');
-  if (kind) els.hubLiveStatus.classList.add(kind);
-  if (els.hubLiveStatusText) els.hubLiveStatusText.textContent = text;
+/* The header line: what is wrong now (an unreachable hub, the errors in the
+ * feed, a failing install check), else the uptime. */
+export function renderHeadLine() {
+  const el = els.hubHeadLine;
+  if (state.hubStatusOk === null) { renderHeadStatus(el, [], 'Reading hub…'); return; }
+  const parts = [];
+  if (state.hubStatusOk === false) parts.push({ text: 'Hub unreachable', tone: 'danger' });
+  const errs = state.recentErrors.length;
+  if (errs) parts.push({ text: errs + (errs === 1 ? ' error' : ' errors'), tone: 'attention' });
+  const failing = state.installChecks.filter(function (c) {
+    return c.status === 'missing' || c.status === 'error';
+  }).length;
+  if (failing) parts.push({ text: failing + (failing === 1 ? ' install check failing' : ' install checks failing'), tone: 'attention' });
+  renderHeadStatus(el, parts, 'Up ' + fmtUptime(state.status && state.status.uptime_s));
 }
 
 function fmtUptime(seconds) {
@@ -64,6 +75,7 @@ function prependRequest(rec) {
   if (rec.status >= 400 && !isDup(state.recentErrors)) {
     state.recentErrors = [rec].concat(state.recentErrors).slice(0, 50);
     renderErrors();
+    renderHeadLine();
   }
 }
 
@@ -138,59 +150,6 @@ export function stopHubStreams() {
   if (state.hubLogStreamCtl) { try { state.hubLogStreamCtl.close(); } catch (_) {} state.hubLogStreamCtl = null; }
 }
 
-// --------------------------------------------------------- install panel
-// `fresh` skips the server's in-memory report: the Refresh button asks for a new battery run.
-export async function fetchInstallStatus(fresh) {
-  try {
-    const body = await jsonApi('/admin/api/install/status' + (fresh ? '?fresh=1' : ''));
-    state.installRows = body.checks || [];
-    renderInstall(body);
-  } catch (_) { /* ignore */ }
-}
-
-function renderInstall(body) {
-  if (!els.installRows || !els.installSummary) return;
-  const checks = body.checks || [];
-  const overall = body.worst_status || 'ok';
-  els.installSummary.textContent = checks.length + ' checks · overall ' + overall;
-  els.installSummary.className = 'collapse-count overall-' + overall;
-  els.installRows.innerHTML = '';
-  checks.forEach(function (c) {
-    const row = document.createElement('div');
-    row.className = 'install-row install-' + c.status;
-    const glyph = c.status === 'ok' ? icon('circle-check')
-      : c.status === 'warn' ? icon('triangle-alert')
-      : c.status === 'missing' ? icon('circle-help')
-      : icon('circle-x');
-    row.innerHTML =
-      '<span class="install-glyph">' + glyph + '</span>' +
-      '<span class="install-label">' + escapeHtml(c.label) + '</span>' +
-      '<span class="install-detail muted small">' + escapeHtml(c.detail || '') + '</span>';
-    if (c.fix_id && (c.status === 'missing' || c.status === 'error')) {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'ghost-btn';
-      btn.setAttribute('data-track', 'install-fix-item');
-      btn.innerHTML = icon('wrench') + escapeHtml(c.fix_label || 'Fix');
-      btn.addEventListener('click', async function () {
-        btn.disabled = true;
-        btn.textContent = 'Running…';
-        try {
-          await postJson('/admin/api/install/fix', { fix_id: c.fix_id });
-          toast('Fixed ' + c.id, 'good');
-          await fetchInstallStatus();
-        } catch (exc) {
-          toast(String(exc.message || exc), 'error');
-          btn.disabled = false;
-          btn.innerHTML = icon('wrench') + 'Retry';
-        }
-      });
-      row.appendChild(btn);
-    }
-    els.installRows.appendChild(row);
-  });
-}
-
 // --------------------------------------------------------- wire buttons
 export function wireHub() {
   function togglePause() {
@@ -202,27 +161,6 @@ export function wireHub() {
     }
   }
   if (els.hubLogPauseBtn) els.hubLogPauseBtn.addEventListener('click', togglePause);
-
-  if (els.installFixAllBtn) {
-    els.installFixAllBtn.addEventListener('click', async function () {
-      els.installFixAllBtn.disabled = true;
-      const original = els.installFixAllBtn.textContent;
-      els.installFixAllBtn.textContent = 'Running…';
-      try {
-        await postJson('/admin/api/install/fix-all', {});
-        toast('Fix-all complete.', 'good');
-        await fetchInstallStatus();
-      } catch (exc) {
-        toast(String(exc.message || exc), 'error');
-      } finally {
-        els.installFixAllBtn.disabled = false;
-        els.installFixAllBtn.textContent = original;
-      }
-    });
-  }
-  if (els.installRefreshBtn) {
-    els.installRefreshBtn.addEventListener('click', function () { fetchInstallStatus(true); });
-  }
 
   // Sparklines: lightweight inline-SVG renderer driven by /admin/api/hub/stats.
   // STATS_POLL_MS matches the 2 s sample cadence the README documents.

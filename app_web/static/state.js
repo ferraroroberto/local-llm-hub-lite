@@ -29,7 +29,9 @@ export const state = {
   recentErrors: [],
   logLines: [],
   logPaused: false,
-  installRows: [],
+  installChecks: [],      // rows of /admin/api/install/status; empty until read
+  hubStatusOk: null,      // null = not read yet, else whether the last status read answered
+  workerPools: null,      // /admin/api/worker-pools payload
   version: null,
   hubStreamCtl: null,     // EventSource abort handles
   hubLogStreamCtl: null,
@@ -43,16 +45,27 @@ export const els = {
   // Tab buttons + panes are owned by the vendored nav (_vendored/nav) —
   // it discovers them from the markup; no element handles needed here.
 
-  // Hub card — live status indicator lives inside the card header.
-  hubLiveStatus: document.getElementById('hubLiveStatus'),
-  hubLiveStatusText: document.getElementById('hubLiveStatusText'),
-  themeToggleBtn: document.getElementById('themeToggleBtn'),
-  hubPid: document.getElementById('hubPid'),
+  // Pane headers (vendored home-head): one per tab
+  themeToggleBtns: document.querySelectorAll('.theme-toggle'),
+  hubHeadLine: document.getElementById('hubHeadLine'),
+  modelsHeadLine: document.getElementById('modelsHeadLine'),
+  playHeadLine: document.getElementById('playHeadLine'),
+
+  // Hub — load card
   hubUptime: document.getElementById('hubUptime'),
   hubSparklines: document.getElementById('hubSparklines'),
 
-  // Health & install
-  installCard: document.getElementById('installCard'),
+  // Settings
+  settingsDialog: document.getElementById('settingsDialog'),
+  settingsCloseBtn: document.getElementById('settingsCloseBtn'),
+  textSizeControl: document.getElementById('textSizeControl'),
+  themeSeg: document.getElementById('themeSeg'),
+  poolsSummary: document.getElementById('poolsSummary'),
+  poolsList: document.getElementById('poolsList'),
+  poolsPending: document.getElementById('poolsPending'),
+  poolsSaveBtn: document.getElementById('poolsSaveBtn'),
+  aboutBuild: document.getElementById('aboutBuild'),
+  aboutPid: document.getElementById('aboutPid'),
   installSummary: document.getElementById('installSummary'),
   installRows: document.getElementById('installRows'),
   installFixAllBtn: document.getElementById('installFixAllBtn'),

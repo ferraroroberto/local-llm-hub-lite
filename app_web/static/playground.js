@@ -5,6 +5,7 @@
 
 import { els } from './state.js';
 import { api, jsonApi, toast } from './api.js';
+import { renderHeadStatus } from './_vendored/home-head/home-head.js';
 
 export async function fetchPlaygroundModels() {
   try {
@@ -19,7 +20,12 @@ export async function fetchPlaygroundModels() {
       opt.dataset.backend = m.backend;
       els.playgroundModel.appendChild(opt);
     });
-  } catch (_) { /* ignore */ }
+    renderHeadStatus(els.playHeadLine, models.length ? [] : [{ text: 'No chat models', tone: 'attention' }],
+      models.length + (models.length === 1 ? ' chat model' : ' chat models'));
+  } catch (exc) {
+    if (String(exc.message) === 'auth required') return;
+    renderHeadStatus(els.playHeadLine, [{ text: 'Not confirmed', tone: 'attention' }]);
+  }
 }
 
 /* Hidden-input file picker: a ghost "Choose file" button proxies the

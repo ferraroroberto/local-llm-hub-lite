@@ -15,6 +15,7 @@
   <link rel="stylesheet" href="/admin/static/_vendored/select-native/select-native.css">
   <link rel="stylesheet" href="/admin/static/_vendored/button/button.css">
   <link rel="stylesheet" href="/admin/static/_vendored/card/card.css">
+  <link rel="stylesheet" href="/admin/static/_vendored/home-head/home-head.css">
   <link rel="stylesheet" href="/admin/static/_vendored/disclosure/disclosure.css">
   <link rel="stylesheet" href="/admin/static/_vendored/switch/switch.css">
   <link rel="stylesheet" href="/admin/static/_vendored/empty-state/empty-state.css">
@@ -72,58 +73,26 @@
 
   <main class="app">
     <section id="paneHub" data-surface="hub.screen" class="pane" role="tabpanel" aria-labelledby="tabHub">
-      <!-- Hub card: title + inline live status, PID + Uptime (one line),
-           sparklines. Theme toggle sits alone in the header, right-aligned. -->
+      <!-- Page header: the vendored home-head (_vendored/home-head): title, the live
+           header line (what is wrong, else one plain fact), theme toggle and gear. -->
+      <div class="card home-head" data-surface="chrome.header">
+        <span class="home-title"><svg class="icon" aria-hidden="true"><use href="#i-house"></use></svg>Hub</span>
+        <span id="hubHeadLine" class="status head-line" role="status" aria-live="polite">Reading hub…</span>
+        <button type="button" class="icon-button home-toggle theme-toggle" data-track="theme-toggle" aria-label="Toggle dark mode" title="Toggle theme"><svg class="icon" aria-hidden="true"><use href="#i-moon"></use></svg></button>
+        <button type="button" class="icon-button home-toggle home-settings" data-track="settings-open" aria-label="Settings" title="Settings"><svg class="icon" aria-hidden="true"><use href="#i-settings"></use></svg></button>
+      </div>
+
+      <!-- Load card: the resource tiles, and how long the hub has been up. -->
       <section class="card" data-surface="hub.status">
         <div class="card-header">
-          <div class="hub-title-block">
-            <h2><svg class="icon" aria-hidden="true"><use href="#i-house"></use></svg>Hub</h2>
-            <span id="hubLiveStatus" class="hub-live-status" aria-live="polite">
-              <span class="dot"></span>
-              <span id="hubLiveStatusText">checking…</span>
-            </span>
-          </div>
-          <div class="card-header-actions">
-            <button data-track="theme-toggle" data-surface="settings.theme" id="themeToggleBtn" type="button" class="icon-header-btn" aria-label="Toggle dark mode" title="Toggle theme"><svg class="icon" aria-hidden="true"><use href="#i-moon"></use></svg></button>
-          </div>
-        </div>
-        <div class="hub-meta-row">
-          <span><span>PID</span><code id="hubPid">—</code></span>
-          <span><span>Uptime</span><span id="hubUptime">—</span></span>
+          <h2><svg class="icon" aria-hidden="true"><use href="#i-activity"></use></svg>Load</h2>
+          <span class="muted hub-up">Up <span id="hubUptime">—</span></span>
         </div>
         <div class="sparklines" id="hubSparklines" data-surface="hub.sparklines"></div>
       </section>
 
-      <!-- Health & install — vendored disclosure card (_vendored/disclosure) -->
-      <details class="card card--collapsible" id="installCard" data-surface="hub.install">
-        <summary data-track="hub-health-install" class="collapse-summary">
-          <span class="collapse-main">
-            <svg class="icon" aria-hidden="true"><use href="#i-stethoscope"></use></svg>
-            <h3 class="collapse-title">Health &amp; install</h3>
-            <span id="installSummary" class="collapse-count">checking…</span>
-          </span>
-          <span class="collapse-chevron" aria-hidden="true">›</span>
-        </summary>
-        <div class="collapse-body">
-          <div id="installRows"></div>
-          <div class="setting-row" data-surface="settings.text-size">
-            <span class="setting-label">Text size</span>
-            <div class="segmented" id="textSizeControl" role="group" aria-label="Text size">
-              <button data-track="text-size-small" type="button" class="segmented-item" aria-pressed="false" data-textsize="small">Small</button>
-              <button data-track="text-size-default" type="button" class="segmented-item" aria-pressed="true" data-textsize="default">Default</button>
-              <button data-track="text-size-large" type="button" class="segmented-item" aria-pressed="false" data-textsize="large">Large</button>
-            </div>
-          </div>
-          <div class="card-actions">
-            <button data-track="install-fix-all" id="installFixAllBtn" type="button" class="button-primary launch-btn"><svg class="icon" aria-hidden="true"><use href="#i-wrench"></use></svg>Fix all</button>
-            <button data-track="install-recheck" id="installRefreshBtn" type="button" class="ghost-btn"><svg class="icon" aria-hidden="true"><use href="#i-refresh-cw"></use></svg>Re-check</button>
-          </div>
-        </div>
-      </details>
-
       <!-- Diagnostic surfaces: four vendored disclosure cards
-           (_vendored/disclosure), folded by default — same pattern as
-           Health & install. The density toggle + compact tabbed pane are gone. -->
+           (_vendored/disclosure), folded by default. -->
       <details class="card card--collapsible" data-surface="hub.live-requests">
         <summary data-track="hub-live-requests" class="collapse-summary">
           <span class="collapse-main">
@@ -205,25 +174,18 @@
           <div id="copilotUsage" aria-live="polite"></div>
         </div>
       </details>
-
-      <!-- Data structure: the app's own SQLite databases, one row each. The vendored
-           data-structure component builds the rows and their sheet; data_structure.js
-           reads them when the card opens. -->
-      <details class="card card--collapsible" id="dataStructureCard" data-surface="settings.data-structure">
-        <summary data-track="hub-data-structure" class="collapse-summary">
-          <span class="collapse-main">
-            <svg class="icon" aria-hidden="true"><use href="#i-layout-grid"></use></svg>
-            <h3 class="collapse-title">Data structure</h3>
-          </span>
-          <span class="collapse-chevron" aria-hidden="true">›</span>
-        </summary>
-        <div class="collapse-body">
-          <div id="dataStructure" class="data-structure-rows"></div>
-        </div>
-      </details>
     </section>
 
     <section id="paneModels" data-surface="models.screen" class="pane" hidden role="tabpanel">
+      <!-- Page header: the vendored home-head (_vendored/home-head): title, the live
+           header line (what is wrong, else one plain fact), theme toggle and gear. -->
+      <div class="card home-head">
+        <span class="home-title"><svg class="icon" aria-hidden="true"><use href="#i-boxes"></use></svg>Models</span>
+        <span id="modelsHeadLine" class="status head-line" role="status" aria-live="polite">Reading models…</span>
+        <button type="button" class="icon-button home-toggle theme-toggle" data-track="theme-toggle" aria-label="Toggle dark mode" title="Toggle theme"><svg class="icon" aria-hidden="true"><use href="#i-moon"></use></svg></button>
+        <button type="button" class="icon-button home-toggle home-settings" data-track="settings-open" aria-label="Settings" title="Settings"><svg class="icon" aria-hidden="true"><use href="#i-settings"></use></svg></button>
+      </div>
+
       <!-- Vendored disclosure card (_vendored/disclosure), open by default —
            the inventory is what you came to this tab to see. -->
       <details class="card card--collapsible" id="modelsCard" data-surface="models.list" open>
@@ -267,6 +229,15 @@
     </section>
 
     <section id="panePlayground" data-surface="playground.screen" class="pane" hidden role="tabpanel">
+      <!-- Page header: the vendored home-head (_vendored/home-head): title, the live
+           header line (what is wrong, else one plain fact), theme toggle and gear. -->
+      <div class="card home-head">
+        <span class="home-title"><svg class="icon" aria-hidden="true"><use href="#i-flask-conical"></use></svg>Playground</span>
+        <span id="playHeadLine" class="status head-line" role="status" aria-live="polite">Reading models…</span>
+        <button type="button" class="icon-button home-toggle theme-toggle" data-track="theme-toggle" aria-label="Toggle dark mode" title="Toggle theme"><svg class="icon" aria-hidden="true"><use href="#i-moon"></use></svg></button>
+        <button type="button" class="icon-button home-toggle home-settings" data-track="settings-open" aria-label="Settings" title="Settings"><svg class="icon" aria-hidden="true"><use href="#i-settings"></use></svg></button>
+      </div>
+
       <!-- The testers are vendored disclosure cards, folded by default,
            so one opens at a time by choice. -->
       <details class="card card--collapsible" data-surface="playground.tester">
@@ -366,6 +337,96 @@
        standalone-PWA shell makes .app a fixed-inset element scroller —
        fixed descendants of a scroller are an iOS capture hazard). -->
   <div id="toast" class="toast" data-surface="chrome.toast" hidden role="status" aria-live="polite"></div>
+
+  <!-- Settings: the vendored full page (settings-group), opened by the
+       home-head gear on every pane. It holds the vendored text-size control
+       (_vendored/text-size) and the groups (Display, Performance, Health,
+       Data structure, About). A row with a body opens it as a fitted sheet. -->
+  <dialog data-surface="settings.dialog" data-track-view="settings-dialog" class="settings-page" id="settingsDialog" aria-labelledby="settingsTitle">
+    <header class="settings-page-head">
+      <h2 class="settings-page-title" id="settingsTitle">Settings</h2>
+      <button data-track="settings-close" type="button" class="icon-button settings-page-close" id="settingsCloseBtn" aria-label="Close settings">
+        <svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg>
+      </button>
+    </header>
+    <div class="settings-page-body">
+      <h3 class="settings-group-label" id="settingsGroupDisplay">Display</h3>
+      <section class="card settings-group" data-surface="settings.display" aria-labelledby="settingsGroupDisplay">
+        <div class="settings-row">
+          <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-monitor"></use></svg>
+          <span class="settings-row-label">Text size</span>
+          <div class="segmented" id="textSizeControl" role="group" aria-label="Text size">
+            <button type="button" class="segmented-item" aria-pressed="false" data-textsize="small" data-track="text-size-small">Small</button>
+            <button type="button" class="segmented-item" aria-pressed="true" data-textsize="default" data-track="text-size-default">Default</button>
+            <button type="button" class="segmented-item" aria-pressed="false" data-textsize="large" data-track="text-size-large">Large</button>
+          </div>
+        </div>
+        <div class="settings-row">
+          <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-sun"></use></svg>
+          <span class="settings-row-label">Theme</span>
+          <div class="segmented" id="themeSeg" role="group" aria-label="Theme">
+            <button type="button" class="segmented-item" data-theme-pref="system" aria-pressed="false" data-track="theme-system">System</button>
+            <button type="button" class="segmented-item" data-theme-pref="light" aria-pressed="false" data-track="theme-light">Light</button>
+            <button type="button" class="segmented-item" data-theme-pref="dark" aria-pressed="false" data-track="theme-dark">Dark</button>
+          </div>
+        </div>
+      </section>
+      <h3 class="settings-group-label" id="settingsGroupPerformance">Performance</h3>
+      <section class="card settings-group" data-surface="settings.performance" aria-labelledby="settingsGroupPerformance">
+        <button type="button" class="settings-row settings-link" data-settings="pools" aria-haspopup="dialog" data-track="settings-pools"><svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-cpu"></use></svg><span class="settings-row-label">Worker pools</span><span class="settings-row-value" id="poolsSummary">—</span><svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-right"></use></svg></button>
+      </section>
+      <h3 class="settings-group-label" id="settingsGroupHealth">Health</h3>
+      <section class="card settings-group" data-surface="settings.health" aria-labelledby="settingsGroupHealth">
+        <button type="button" class="settings-row settings-link" data-settings="health" aria-haspopup="dialog" data-track="settings-health"><svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-stethoscope"></use></svg><span class="settings-row-label">Health &amp; install</span><span class="settings-row-value" id="installSummary">checking…</span><svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-right"></use></svg></button>
+      </section>
+      <h3 class="settings-group-label" id="settingsGroupDataStructure">Data structure</h3>
+      <section class="card settings-group" id="dataStructure" data-surface="settings.data-structure" aria-labelledby="settingsGroupDataStructure"></section>
+      <h3 class="settings-group-label" id="settingsGroupAbout">About</h3>
+      <section class="card settings-group" data-surface="settings.about" aria-labelledby="settingsGroupAbout">
+        <div class="settings-row"><svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-tag"></use></svg><span class="settings-row-label">Build</span><span class="settings-row-value settings-row-value-whole" id="aboutBuild">—</span></div>
+        <div class="settings-row"><svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-cpu"></use></svg><span class="settings-row-label">Process</span><span class="settings-row-value" id="aboutPid">—</span></div>
+      </section>
+    </div>
+  </dialog>
+
+  <!-- Settings › Worker pools: one number field per thread pool. -->
+  <dialog data-surface="settings.pools-page" data-track-view="settings-pools" class="detail-dialog settings-sheet" id="settingsPage-pools" aria-labelledby="settingsPoolsTitle">
+    <div class="detail-card">
+      <div class="detail-header">
+        <h2 id="settingsPoolsTitle" tabindex="-1" autofocus>Worker pools</h2>
+        <button data-track="settings-pools-close" type="button" class="icon-button detail-close" data-sheet-close aria-label="Close">
+          <svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg>
+        </button>
+      </div>
+      <div class="settings-sheet-body">
+        <p class="settings-note muted">How many threads each kind of blocking work may use at once. A size is a ceiling, not a reservation. Sizes are saved to <code>config/worker_pools.json</code> and apply at the next hub restart.</p>
+        <p class="settings-note pool-pending" id="poolsPending" hidden>A saved size differs from the one running now; restart the hub to apply it.</p>
+        <ul id="poolsList" class="startup-list"></ul>
+      </div>
+      <div class="detail-actions">
+        <button data-track="settings-pools-save" id="poolsSaveBtn" type="button" class="button-primary detail-save-btn">Save</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog data-surface="settings.health-page" data-track-view="settings-health" class="detail-dialog settings-sheet" id="settingsPage-health" aria-labelledby="settingsHealthTitle">
+    <div class="detail-card">
+      <div class="detail-header">
+        <h2 id="settingsHealthTitle" tabindex="-1" autofocus>Health &amp; install</h2>
+        <button data-track="settings-health-close" type="button" class="icon-button detail-close" data-sheet-close aria-label="Close">
+          <svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg>
+        </button>
+      </div>
+      <div class="settings-sheet-body">
+        <div id="installRows"><p class="settings-note muted">Checking…</p></div>
+        <div class="card-actions">
+          <button data-track="install-fix-all" id="installFixAllBtn" type="button" class="button-primary launch-btn" hidden><svg class="icon" aria-hidden="true"><use href="#i-wrench"></use></svg>Fix all</button>
+          <button data-track="install-recheck" id="installRefreshBtn" type="button" class="button-surface"><svg class="icon" aria-hidden="true"><use href="#i-refresh-cw"></use></svg>Re-check</button>
+        </div>
+      </div>
+      <div class="detail-actions"><button data-track="settings-health-done" type="button" class="button-primary detail-save-btn" data-sheet-close>Done</button></div>
+    </div>
+  </dialog>
 
   <script type="module" src="/admin/static/main.js"></script>
 </body>

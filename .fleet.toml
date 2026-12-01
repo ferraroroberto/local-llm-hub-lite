@@ -75,6 +75,7 @@ select-native = { src = "app/webapp/static/_vendored/select-native", sha = "f911
 sign-in     = { src = "app/webapp/static/_vendored/sign-in", sha = "a43dfb7c90ac6b2d30b70f925bc6d5545a364e34", dest = "app_web/static/_vendored/sign-in" }
 toast = { src = "app/webapp/static/_vendored/toast", sha = "f911e1c5adc679fee1522e748d9f4fc4c140561d", dest = "app_web/static/_vendored/toast" }
 build-watch = { src = "app/webapp/static/_vendored/build-watch", sha = "a43dfb7c90ac6b2d30b70f925bc6d5545a364e34", dest = "app_web/static/_vendored/build-watch" }
+home-head = { src = "app/webapp/static/_vendored/home-head", sha = "a43dfb7c90ac6b2d30b70f925bc6d5545a364e34", dest = "app_web/static/_vendored/home-head" }
 icon-button = { src = "app/webapp/static/_vendored/icon-button", sha = "a43dfb7c90ac6b2d30b70f925bc6d5545a364e34", dest = "app_web/static/_vendored/icon-button" }
 request_budget_ratchet = { src = "scripts/request_budget_ratchet.py", sha = "48db2132dab2dfc38b6154948ca17fd1f4b9232f", dest = "scripts/request_budget_ratchet.py", requires = ["request_budget_scan"] }
 request_budget_scan = { src = "scripts/request_budget_scan.py", sha = "2e2a4cca9d3180980db6f8cd7f03a6f12737b7db", dest = "scripts/request_budget_scan.py" }
@@ -127,12 +128,12 @@ scheme       = "http"
 version_path = "/admin/api/version"
 self_signed  = false
 
-# `copy` is this PC's own ignored files: the two configs, the model overlay, and the downloaded
+# `copy` is this PC's own ignored files: the two configs, the model overlay, the pool sizes, and the downloaded
 # backend binaries and weights, which would otherwise be a multi-GB download. Logs stay behind.
 # config/models.yaml is tracked, so the clone brings its own. The usage database lives under
 # `shared` and is never copied.
 [install.migrate]
-copy    = ["config/webapp_config.json", "config/app_password.json", "config/models.local.yaml", "vendor", "models"]
+copy    = ["config/webapp_config.json", "config/app_password.json", "config/models.local.yaml", "config/worker_pools.json", "vendor", "models"]
 secrets = ["config/webapp_config.json", "config/app_password.json"]
 shared  = ["local-llm-hub-lite"]
 

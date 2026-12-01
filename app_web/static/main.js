@@ -3,50 +3,22 @@
  * background event streams.
  */
 
-import { state, els, THEME_KEY, STATUS_POLL_MS, MODELS_POLL_MS } from './state.js';
+import { state, els, STATUS_POLL_MS, MODELS_POLL_MS } from './state.js';
 import { api, jsonApi, tokenFromUrl, writeToken, setSignInHandler, toast } from './api.js';
 import { initRestartSheet } from './_vendored/page-foot/restart-sheet.js';
-import { icon } from './_vendored/icons/icons.js';
-import { bindTextSize } from './_vendored/text-size/text-size.js';
 import { buildReadoutText } from './_vendored/page-foot/page-foot.js';
 import { initBuildWatch } from './_vendored/build-watch/build-watch.js';
 import { startPoll } from './_vendored/poll/poll.js';
 import { wireTabs, onTabChange } from './tabs.js';
 import { wireUsageLog } from './usage.js';
-import { wireHub, fetchHubStatus, startHubStreams, stopHubStreams, fetchInstallStatus, renderSparklines } from './hub.js';
+import { wireHub, fetchHubStatus, startHubStreams, stopHubStreams, renderSparklines } from './hub.js';
 import { wireModels, fetchModels } from './models.js';
 import { wireRolesCard } from './roles_card.js';
-import { wireDataStructure } from './data_structure.js';
+import { wireTheme } from './theme.js';
+import { wireWorkerPools } from './pools.js';
+import { wireSettings, fetchInstallStatus } from './settings.js';
 import { wireCopilotUsage } from './copilot_usage.js';
 import { wirePlayground, fetchPlaygroundModels } from './playground.js';
-
-// --------------------------------------------------------------- theme toggle
-// The pre-paint boot script in index.html already stamped html[data-theme]
-// (localStorage override, prefers-color-scheme fallback); this block owns the
-// Hub-card sun/moon button.
-function applyTheme(dark) {
-  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-  // Show the glyph for the action: sun to switch to light, moon to switch to dark.
-  if (els.themeToggleBtn) els.themeToggleBtn.innerHTML = icon(dark ? 'sun' : 'moon');
-  localStorage.setItem(THEME_KEY, dark ? 'dark' : 'light');
-}
-
-function toggleTheme() {
-  applyTheme(document.documentElement.dataset.theme !== 'dark');
-}
-
-(function initTheme() {
-  const stored = localStorage.getItem(THEME_KEY);
-  const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-  applyTheme(stored ? stored === 'dark' : prefersDark);
-})();
-
-if (els.themeToggleBtn) els.themeToggleBtn.addEventListener('click', toggleTheme);
-
-// Text size: the pre-paint script stamped html[data-textsize]; this paints the
-// stored step on the Health & install card control and persists clicks.
-const textSizeControl = document.getElementById('textSizeControl');
-if (textSizeControl) bindTextSize(textSizeControl, 'llmhub');
 
 // The sheet's POST reads the status itself (a refusal is an answer, not an error).
 async function postRestart(url, body) {
@@ -77,12 +49,14 @@ async function boot() {
   if (fromUrl) writeToken(fromUrl);
 
   setSignInHandler(function () { return resumeAfterLogin(); });
+  wireTheme();
   wireHub();
   wireModels();
   wireRolesCard();
-  wireDataStructure();
   wireCopilotUsage();
   wirePlayground();
+  wireWorkerPools();
+  wireSettings();
 
   // Register the tab-change hook BEFORE wiring the nav: the vendored
   // component restores the persisted tab during wireTabs() and fires

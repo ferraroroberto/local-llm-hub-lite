@@ -33,6 +33,8 @@ models/
 
 # This PC's model-registry overlay (config/models.yaml documents it)
 config/models.local.yaml
+# Owner-chosen worker pool sizes (Settings); absent means the defaults
+config/worker_pools.json
 
 # Env
 .env
