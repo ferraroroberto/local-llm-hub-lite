@@ -2,8 +2,8 @@
 bridge shared by the ``/v1/messages`` route in ``server.py``.
 
 Holds the Pydantic schemas for the Anthropic ``/v1/messages`` shape,
-``prepare_openai_call`` — the translation of an Anthropic-shape request into an
-OpenAI-shape call against a local llama-server backend — and
+``prepare_openai_call`` — the translation of an Anthropic-shape request (tools
+included) into an OpenAI-shape call against a local llama-server backend — and
 ``_run_openai_backend``, which makes that call and shapes the buffered
 response back. The streamed reply is ``routes/anthropic_messages.py``.
 
@@ -23,6 +23,7 @@ from .model_registry import Model
 from .openai_upstream import (
     UpstreamError,
     anthropic_to_openai_messages,
+    anthropic_tool_params,
     call_openai_chat,
     openai_to_anthropic_message,
 )
@@ -36,6 +37,14 @@ class ContentBlock(BaseModel):
     # "media_type": "image/png", "data": "<b64>"}} or {"type": "url",
     # "url": "https://..."}. Kept loose so the 400 below can name the block.
     source: Optional[Dict[str, Any]] = None
+    # tool_use block (assistant turn).
+    id: Optional[str] = None
+    name: Optional[str] = None
+    input: Optional[Dict[str, Any]] = None
+    # tool_result block (user turn).
+    tool_use_id: Optional[str] = None
+    content: Optional[Union[str, List[Dict[str, Any]]]] = None
+    is_error: Optional[bool] = None
 
 
 class Message(BaseModel):
@@ -51,6 +60,8 @@ class MessagesRequest(BaseModel):
     stream: bool = False
     temperature: Optional[float] = None
     metadata: Optional[Dict[str, Any]] = None
+    tools: Optional[List[Dict[str, Any]]] = None
+    tool_choice: Optional[Dict[str, Any]] = None
 
 
 def _content_to_text(content: Union[str, List[ContentBlock]]) -> str:
@@ -73,10 +84,24 @@ def _system_to_text(system: Optional[Union[str, List[ContentBlock]]]) -> Optiona
 
 # ---- routing ----
 
+def _has_media(message: Message) -> bool:
+    """True when a turn carries an image or document, tool results included."""
+    if not isinstance(message.content, list):
+        return False
+    types = [block.type for block in message.content]
+    for block in message.content:
+        if isinstance(block.content, list):
+            types.extend(inner.get("type") for inner in block.content)
+    return any(t in ("image", "document") for t in types)
+
+
 def prepare_openai_call(
     model: Model, req: MessagesRequest
-) -> Tuple[str, List[Dict[str, Any]]]:
-    """The upstream base URL and OpenAI-shape messages for ``req``.
+) -> Tuple[str, List[Dict[str, Any]], Dict[str, Any]]:
+    """The upstream base URL, OpenAI-shape messages and extra parameters.
+
+    The extra parameters are the model row's ``inject_extra`` plus the
+    request's tools.
 
     Shared by the buffered and streaming replies and by the token count
     (``routes/token_counting.py``), so all load the backend and reject a
@@ -90,11 +115,7 @@ def prepare_openai_call(
     base_url = model.url
     if not base_url:
         raise HTTPException(status_code=500, detail=f"model {model.id} has no url")
-    if any(
-        isinstance(m.content, list)
-        and any(b.type in ("image", "document") for b in m.content)
-        for m in req.messages
-    ):
+    if any(_has_media(m) for m in req.messages):
         raise HTTPException(
             status_code=400,
             detail=(
@@ -103,15 +124,19 @@ def prepare_openai_call(
                 "image/document requests elsewhere."
             ),
         )
-    messages = anthropic_to_openai_messages(
-        [m.model_dump() for m in req.messages],
-        _system_to_text(req.system),
-    )
-    return base_url, messages
+    try:
+        messages = anthropic_to_openai_messages(
+            [m.model_dump() for m in req.messages],
+            _system_to_text(req.system),
+        )
+        tool_params = anthropic_tool_params(req.tools, req.tool_choice)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    return base_url, messages, {**(model.inject_extra or {}), **tool_params}
 
 
 def _run_openai_backend(model: Model, req: MessagesRequest) -> Dict[str, Any]:
-    base_url, messages = prepare_openai_call(model, req)
+    base_url, messages, extra = prepare_openai_call(model, req)
     from . import on_demand as _on_demand
     try:
         with _on_demand.tracking(model):
@@ -121,8 +146,8 @@ def _run_openai_backend(model: Model, req: MessagesRequest) -> Dict[str, Any]:
                 messages=messages,
                 max_tokens=req.max_tokens,
                 temperature=req.temperature,
-                extra=model.inject_extra,
+                extra=extra,
             )
+        return openai_to_anthropic_message(raw, req.model)
     except UpstreamError as e:
         raise HTTPException(status_code=502, detail=str(e))
-    return openai_to_anthropic_message(raw, req.model)

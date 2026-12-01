@@ -6,8 +6,11 @@ Used by the hub when routing to a local llama-server backend. Helpers:
 - ``call_openai_chat_stream()``: POST with ``stream: true``, yield raw
   SSE byte chunks from the upstream (used to proxy SSE through the hub
   without translating shapes).
+- ``anthropic_to_openai_messages()`` / ``anthropic_tool_params()``: the
+  request half of the Anthropic bridge, tool blocks and definitions included.
 - ``openai_to_anthropic_message()``: shape the response into an Anthropic
-  ``/v1/messages`` response body.
+  ``/v1/messages`` response body; ``anthropic_tool_use_block()`` turns one
+  upstream tool call into a ``tool_use`` block.
 - ``strip_think_blocks()`` / ``ThinkStripper``: scrub ``<think>...``
   ``</think>`` segments from text or from streamed deltas, with carry
   over so a tag split across SSE chunks is still cleaned correctly.
@@ -34,15 +37,36 @@ class UpstreamError(RuntimeError):
     pass
 
 
+def _tool_result_text(block: Dict[str, Any]) -> str:
+    """A ``tool_result`` as the string an OpenAI ``tool`` message takes.
+
+    OpenAI has no ``is_error`` flag, so a failed call says so in the text.
+    Raises ``ValueError`` on a nested block that is not text.
+    """
+    content = block.get("content") or ""
+    if not isinstance(content, str):
+        other = sorted({str(b.get("type")) for b in content if b.get("type") != "text"})
+        if other:
+            raise ValueError(
+                f"tool_result content blocks of type {', '.join(other)} are "
+                "not supported: send text"
+            )
+        content = "\n".join(str(b.get("text") or "") for b in content)
+    return f"Error: {content}" if block.get("is_error") else content
+
+
 def anthropic_to_openai_messages(
     messages: List[Dict[str, Any]],
     system: Optional[str],
 ) -> List[Dict[str, Any]]:
-    """Flatten Anthropic message blocks into OpenAI-shape messages.
+    """Translate Anthropic message blocks into OpenAI-shape messages.
 
-    Anthropic allows `content` to be a list of content blocks; OpenAI
-    expects a string for text-only messages. This only handles text
-    blocks; images/tool_use are dropped in phase 1.
+    ``tool_use`` blocks become their turn's ``tool_calls``. Each
+    ``tool_result`` block becomes its own ``tool`` message, placed before any
+    text of the same turn so it still follows the call it answers. Images and
+    documents are refused by the caller before this runs.
+
+    Raises ``ValueError`` on a tool block that cannot be translated.
     """
     out: List[Dict[str, Any]] = []
     if system:
@@ -50,16 +74,83 @@ def anthropic_to_openai_messages(
     for m in messages:
         role = m.get("role", "user")
         content = m.get("content", "")
-        if isinstance(content, list):
-            parts: List[str] = []
-            for block in content:
-                btype = (block.get("type") if isinstance(block, dict) else getattr(block, "type", None))
-                btext = (block.get("text") if isinstance(block, dict) else getattr(block, "text", None))
-                if btype == "text" and btext:
-                    parts.append(btext)
-            content = "\n".join(parts)
-        out.append({"role": role, "content": content or ""})
+        if not isinstance(content, list):
+            out.append({"role": role, "content": content or ""})
+            continue
+        parts: List[str] = []
+        calls: List[Dict[str, Any]] = []
+        results: List[Dict[str, Any]] = []
+        for block in content:
+            btype = block.get("type")
+            if btype == "text" and block.get("text"):
+                parts.append(block["text"])
+            elif btype == "tool_use":
+                if not block.get("id") or not block.get("name"):
+                    raise ValueError("a tool_use block needs an 'id' and a 'name'")
+                arguments = json.dumps(block.get("input") or {}, ensure_ascii=False)
+                calls.append({
+                    "id": block["id"],
+                    "type": "function",
+                    "function": {"name": block["name"], "arguments": arguments},
+                })
+            elif btype == "tool_result":
+                if not block.get("tool_use_id"):
+                    raise ValueError("a tool_result block needs a 'tool_use_id'")
+                results.append({
+                    "role": "tool",
+                    "tool_call_id": block["tool_use_id"],
+                    "content": _tool_result_text(block),
+                })
+        out.extend(results)
+        text = "\n".join(parts)
+        if calls:
+            out.append({"role": role, "content": text, "tool_calls": calls})
+        elif text or not results:
+            # An empty user turn after tool results reads as a new prompt.
+            out.append({"role": role, "content": text})
     return out
+
+
+def anthropic_tool_params(
+    tools: Optional[List[Dict[str, Any]]],
+    tool_choice: Optional[Dict[str, Any]],
+) -> Dict[str, Any]:
+    """llama-server parameters for a request's ``tools`` and ``tool_choice``.
+
+    llama-server does not enforce a forced call (``required`` or a named
+    function can come back as prose), so those choices raise ``ValueError``
+    rather than being accepted and ignored. ``none`` sends no definitions:
+    with them in the prompt and call parsing off, the model writes a tool
+    call out as text.
+    """
+    choice = tool_choice or {"type": "auto"}
+    kind = choice.get("type")
+    if kind in ("any", "tool"):
+        raise ValueError(
+            f"tool_choice type {kind!r} is not supported: the local backend "
+            'cannot force a tool call. Send {"type": "auto"} or {"type": "none"}.'
+        )
+    if kind not in ("auto", "none"):
+        raise ValueError(f"unsupported tool_choice type {kind!r}")
+    if kind == "none" or not tools:
+        return {}
+    functions: List[Dict[str, Any]] = []
+    for tool in tools:
+        name = tool.get("name")
+        schema = tool.get("input_schema")
+        if not name or not isinstance(schema, dict):
+            raise ValueError(
+                f"tool {name!r} needs a 'name' and an 'input_schema' object: "
+                "Anthropic's built-in tools have no local equivalent"
+            )
+        function: Dict[str, Any] = {"name": name, "parameters": schema}
+        if tool.get("description"):
+            function["description"] = tool["description"]
+        functions.append({"type": "function", "function": function})
+    params: Dict[str, Any] = {"tools": functions}
+    if choice.get("disable_parallel_tool_use"):
+        params["parallel_tool_calls"] = False
+    return params
 
 
 def call_openai_chat(
@@ -443,6 +534,45 @@ STOP_MAP = {
 }
 
 
+def anthropic_tool_use_block(
+    call_id: Optional[str], name: Optional[str], arguments: Any, finish: str
+) -> Dict[str, Any]:
+    """One upstream tool call as an Anthropic ``tool_use`` block.
+
+    Raises :class:`UpstreamError` on a call with no name or unreadable
+    arguments: an empty ``input`` in their place is a call the client would run.
+    """
+    if not name:
+        raise UpstreamError("upstream tool call carries no function name")
+    cut = " (the reply hit max_tokens)" if finish == "length" else ""
+    try:
+        parsed = json.loads(arguments or "{}")
+    except (TypeError, ValueError) as e:
+        raise UpstreamError(
+            f"upstream tool call {name!r} has unparseable arguments{cut}: {e}"
+        ) from e
+    if not isinstance(parsed, dict):
+        raise UpstreamError(
+            f"upstream tool call {name!r} arguments are not a JSON object{cut}"
+        )
+    return {
+        "type": "tool_use",
+        "id": call_id or f"toolu_{uuid.uuid4().hex[:24]}",
+        "name": name,
+        "input": parsed,
+    }
+
+
+def anthropic_stop_reason(finish: str, called_tool: bool) -> str:
+    """Anthropic's ``stop_reason``. The calls themselves decide ``tool_use``:
+    a client told ``tool_use`` with no block waits for a call that is not there.
+    """
+    if called_tool:
+        return "tool_use"
+    reason = STOP_MAP.get(finish, "end_turn")
+    return "end_turn" if reason == "tool_use" else reason
+
+
 def openai_to_anthropic_message(
     resp: Dict[str, Any], requested_model: str
 ) -> Dict[str, Any]:
@@ -451,16 +581,33 @@ def openai_to_anthropic_message(
     llama-server reports no prompt-cache accounting, so the two cache usage
     fields are always zero; they stay on the wire because the real API
     always sends them.
+
+    Raises :class:`UpstreamError` on a tool call that cannot be translated.
     """
     usage = resp.get("usage") or {}
-    finish = (resp.get("choices") or [{}])[0].get("finish_reason") or "stop"
+    choice = (resp.get("choices") or [{}])[0]
+    finish = choice.get("finish_reason") or "stop"
+    message = choice.get("message") or {}
+    calls = []
+    for call in message.get("tool_calls") or []:
+        function = call.get("function") or {}
+        calls.append(anthropic_tool_use_block(
+            call.get("id"), function.get("name"), function.get("arguments"), finish
+        ))
+    if calls:
+        # Beside a call, empty content is normal: no reasoning fallback, and
+        # the blank lines a stripped think block leaves are not a text block.
+        text = strip_think_blocks(message.get("content") or "")
+        content = [{"type": "text", "text": text}] if text.strip() else []
+    else:
+        content = [{"type": "text", "text": openai_response_text(resp)}]
     return {
         "id": f"msg_{uuid.uuid4().hex[:24]}",
         "type": "message",
         "role": "assistant",
-        "content": [{"type": "text", "text": openai_response_text(resp)}],
+        "content": content + calls,
         "model": requested_model,
-        "stop_reason": STOP_MAP.get(finish, "end_turn"),
+        "stop_reason": anthropic_stop_reason(finish, bool(calls)),
         "stop_sequence": None,
         "usage": {
             "input_tokens": int(usage.get("prompt_tokens", 0) or 0),
