@@ -15,13 +15,13 @@ from typing import Any, Dict, Iterator, List
 
 import httpx
 import pytest
-import uvicorn
 from fastapi.testclient import TestClient
 
 from src import on_demand
 from src import server as server_mod
 from src.hub_observability import OBS
 from src.openai_upstream import UpstreamError
+from tests.chat._disconnect import assert_disconnect_released_the_backend, wait_for
 
 _MODEL = "qwen3.5-4b"
 _REQUEST = {
@@ -98,31 +98,6 @@ def test_complete_stream_is_recorded_as_a_success(monkeypatch):
 
 # ---- a client that disconnects ----
 
-def _wait_for(predicate, timeout: float = 10.0) -> bool:
-    deadline = time.monotonic() + timeout
-    while time.monotonic() < deadline:
-        if predicate():
-            return True
-        time.sleep(0.02)
-    return False
-
-
-@pytest.fixture
-def served_app():
-    """The hub app on a free loopback port. ``lifespan="off"`` keeps the
-    startup handlers from launching any backend."""
-    server = uvicorn.Server(uvicorn.Config(
-        server_mod.app, host="127.0.0.1", port=0, lifespan="off", log_config=None,
-    ))
-    thread = threading.Thread(target=server.run, daemon=True)
-    thread.start()
-    assert _wait_for(lambda: server.started)
-    port = server.servers[0].sockets[0].getsockname()[1]
-    yield f"http://127.0.0.1:{port}"
-    server.should_exit = True
-    thread.join(timeout=10)
-
-
 def test_client_leaving_after_the_whole_reply_is_not_a_failure(monkeypatch, served_app):
     """Some clients close on ``[DONE]``, before the backend has closed its end."""
     upstream_closed = threading.Event()
@@ -150,23 +125,14 @@ def test_client_leaving_after_the_whole_reply_is_not_a_failure(monkeypatch, serv
         return [r for r in OBS.recent_requests(limit=5)
                 if r["path"] == "/v1/chat/completions" and r["ts"] >= before]
 
-    assert _wait_for(lambda: bool(recorded())), "the request never reached the ring"
+    assert wait_for(lambda: bool(recorded())), "the request never reached the ring"
     assert recorded()[0]["error_detail"] == ""
 
 
 @pytest.mark.parametrize("token", ["word ", "<think>"], ids=["mid-answer", "while-thinking"])
 def test_client_disconnect_closes_the_backend_stream(
-    monkeypatch, write_config, served_app, token,
+    monkeypatch, lazy_model, served_app, token,
 ):
-    write_config({
-        "hub": {"port": 8000},
-        "hosts": {"pc": {"platform": "win32", "default": True, "enabled": ["lazy"]}},
-        "models": {"lazy": {
-            "display_name": "lazy-model", "backend": "openai",
-            "port": 8088, "startup": "on_demand",
-        }},
-    })
-    monkeypatch.setattr(on_demand, "ensure_ready", lambda model: None)
     upstream_closed = threading.Event()
 
     def endless(base_url, model, messages, **kwargs) -> Iterator[str]:
@@ -180,19 +146,11 @@ def test_client_disconnect_closes_the_backend_stream(
     monkeypatch.setattr(server_mod, "call_openai_chat_stream", endless)
     before = time.time()
 
-    body = {**_REQUEST, "model": "lazy-model"}
+    body = {**_REQUEST, "model": lazy_model}
     with httpx.stream("POST", f"{served_app}/v1/chat/completions", json=body, timeout=10) as r:
         for line in r.iter_lines():
             if line.startswith("data:"):
                 break
         assert on_demand._IN_FLIGHT["lazy"] == 1
 
-    assert upstream_closed.wait(timeout=10), "the llama-server stream was left open"
-    assert _wait_for(lambda: on_demand._IN_FLIGHT["lazy"] == 0)
-
-    def recorded() -> List[Dict[str, Any]]:
-        return [r for r in OBS.recent_errors(limit=5)
-                if r["model"] == "lazy-model" and r["ts"] >= before]
-
-    assert _wait_for(lambda: bool(recorded())), "the disconnect never reached the ring"
-    assert recorded()[0]["error_detail"] == "client disconnected mid-stream"
+    assert_disconnect_released_the_backend(upstream_closed, before)

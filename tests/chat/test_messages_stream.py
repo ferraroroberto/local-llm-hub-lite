@@ -16,7 +16,6 @@ from typing import Any, Dict, Iterator, List
 import anthropic
 import httpx
 import pytest
-import uvicorn
 from fastapi.testclient import TestClient
 
 from src import on_demand
@@ -25,6 +24,7 @@ from src.hub_observability import OBS
 from src.openai_upstream import UpstreamError
 from src.routes import anthropic_messages
 from src.translation import anthropic_sse
+from tests.chat._disconnect import assert_disconnect_released_the_backend
 
 _MODEL = "qwen3.5-4b"
 _REQUEST = {
@@ -207,48 +207,14 @@ def test_request_rejected_before_the_stream_keeps_its_status(monkeypatch):
 
 # ---- a client that disconnects ----
 
-def _wait_for(predicate, timeout: float = 10.0) -> bool:
-    deadline = time.monotonic() + timeout
-    while time.monotonic() < deadline:
-        if predicate():
-            return True
-        time.sleep(0.02)
-    return False
-
-
-@pytest.fixture
-def served_app():
-    """The hub app on a free loopback port. ``lifespan="off"`` keeps the
-    startup handlers from launching any backend."""
-    server = uvicorn.Server(uvicorn.Config(
-        server_mod.app, host="127.0.0.1", port=0, lifespan="off", log_config=None,
-    ))
-    thread = threading.Thread(target=server.run, daemon=True)
-    thread.start()
-    assert _wait_for(lambda: server.started)
-    port = server.servers[0].sockets[0].getsockname()[1]
-    yield f"http://127.0.0.1:{port}"
-    server.should_exit = True
-    thread.join(timeout=10)
-
-
 @pytest.mark.parametrize(
     "token,seen",
     [("word ", "content_block_delta"), ("<think>", "ping")],
     ids=["mid-answer", "while-thinking"],
 )
 def test_client_disconnect_closes_the_backend_stream(
-    monkeypatch, write_config, served_app, token, seen,
+    monkeypatch, lazy_model, served_app, token, seen,
 ):
-    write_config({
-        "hub": {"port": 8000},
-        "hosts": {"pc": {"platform": "win32", "default": True, "enabled": ["lazy"]}},
-        "models": {"lazy": {
-            "display_name": "lazy-model", "backend": "openai",
-            "port": 8088, "startup": "on_demand",
-        }},
-    })
-    monkeypatch.setattr(on_demand, "ensure_ready", lambda model: None)
     monkeypatch.setattr(anthropic_sse, "PING_INTERVAL_S", 0.05)
     upstream_closed = threading.Event()
 
@@ -263,19 +229,11 @@ def test_client_disconnect_closes_the_backend_stream(
     monkeypatch.setattr(anthropic_messages, "call_openai_chat_stream", endless)
     before = time.time()
 
-    body = {**_REQUEST, "model": "lazy-model", "stream": True}
+    body = {**_REQUEST, "model": lazy_model, "stream": True}
     with httpx.stream("POST", f"{served_app}/v1/messages", json=body, timeout=10) as r:
         for line in r.iter_lines():
             if seen in line:
                 break
         assert on_demand._IN_FLIGHT["lazy"] == 1
 
-    assert upstream_closed.wait(timeout=10), "the llama-server stream was left open"
-    assert _wait_for(lambda: on_demand._IN_FLIGHT["lazy"] == 0)
-
-    def recorded() -> List[Dict[str, Any]]:
-        return [r for r in OBS.recent_errors(limit=5)
-                if r["model"] == "lazy-model" and r["ts"] >= before]
-
-    assert _wait_for(lambda: bool(recorded())), "the disconnect never reached the ring"
-    assert recorded()[0]["error_detail"] == "client disconnected mid-stream"
+    assert_disconnect_released_the_backend(upstream_closed, before)
