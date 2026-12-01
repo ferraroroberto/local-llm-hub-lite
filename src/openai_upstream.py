@@ -163,13 +163,20 @@ _THINK_OPEN_RE = re.compile(r"<think\b[^>]*>", re.IGNORECASE)
 def strip_think_blocks(text: str) -> str:
     """Remove ``<think>...</think>`` segments from a complete string.
 
+    A block that never closes (``max_tokens`` ran out mid-thinking) is
+    dropped from its opening tag to the end, as
+    :meth:`ThinkStripper.flush` does, so a reply does not depend on
+    ``stream``.
+
     Used for non-streaming responses where we have the full content in
     one shot. For streaming, use :class:`ThinkStripper` instead — it
     keeps a buffer so a tag split across SSE chunks still gets stripped.
     """
     if not text:
         return text
-    return _THINK_RE.sub("", text)
+    text = _THINK_RE.sub("", text)
+    unterminated = _THINK_OPEN_RE.search(text)
+    return text[: unterminated.start()] if unterminated else text
 
 
 class ThinkStripper:
