@@ -42,7 +42,17 @@ from src.usage_log import usage_router
 from src.webapp_config import current_auth_token, load_webapp_config
 
 from .login_alert import make_alert_owner
-from .routers import auth, copilot, hub, machines, misc, models, playground, roles, version
+from .routers import (
+    auth,
+    copilot,
+    hub,
+    machines,
+    misc,
+    models,
+    playground,
+    roles,
+    version,
+)
 from .routers._helpers import STATIC_DIR
 
 _log = logging.getLogger(__name__)
