@@ -63,6 +63,7 @@ def _event_stream(
     req: MessagesRequest,
     base_url: str,
     messages: List[Dict[str, Any]],
+    extra: Dict[str, Any],
     ctx: Any,
 ) -> Iterator[str]:
     state = AnthropicStreamState(req.model)
@@ -74,7 +75,7 @@ def _event_stream(
                 messages=messages,
                 max_tokens=req.max_tokens,
                 temperature=req.temperature,
-                extra={**(model.inject_extra or {}), "stream_options": {"include_usage": True}},
+                extra={**extra, "stream_options": {"include_usage": True}},
             )) as raw, closing(iter_cleaned_sse(raw)) as cleaned:
                 yield from iter_openai_anthropic_sse(cleaned, state)
     except UpstreamError as e:
@@ -105,9 +106,9 @@ def stream_messages(model: Model, req: MessagesRequest, ctx: Any) -> StreamingRe
         raise HTTPException(status_code=400, detail="messages must not be empty")
     # Before the response starts, so a bad request or a model that will not
     # load is a real HTTP status rather than an event on a 200.
-    base_url, messages = prepare_openai_call(model, req)
+    base_url, messages, extra = prepare_openai_call(model, req)
     return ClosingStreamingResponse(
-        _event_stream(model, req, base_url, messages, ctx),
+        _event_stream(model, req, base_url, messages, extra, ctx),
         media_type="text/event-stream",
         headers=dict(_SSE_HEADERS),
     )

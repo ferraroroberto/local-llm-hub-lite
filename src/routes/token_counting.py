@@ -2,13 +2,13 @@
 
 llama-server owns the tokenizer, so the hub asks it: ``POST /apply-template``
 renders the messages through the model's own chat template and
-``POST /tokenize`` counts the rendered prompt. The messages come from
-``prepare_openai_call``, the translation ``/v1/messages`` sends, so the count
-is the ``usage.input_tokens`` that request would report. Whatever the
-translation drops (tool definitions, tool blocks) is not counted either.
+``POST /tokenize`` counts the rendered prompt. The messages and tool
+definitions come from ``prepare_openai_call``, the translation ``/v1/messages``
+sends, so the count is the ``usage.input_tokens`` that request would report.
 
 A llama-server without ``/apply-template`` can only count the bare message
-text; that answer carries ``exact: false`` and a ``warning``.
+text, without tool definitions or calls; that answer carries ``exact: false``
+and a ``warning``.
 """
 
 from __future__ import annotations
@@ -115,11 +115,11 @@ def count_tokens(model: Model, req: MessagesRequest) -> Dict[str, Any]:
     """
     if not req.messages:
         raise HTTPException(status_code=400, detail="messages must not be empty")
-    base_url, messages = prepare_openai_call(model, req)
+    base_url, messages, extra = prepare_openai_call(model, req)
     # /apply-template and /tokenize hang off the server root, not off /v1.
     root = base_url.rstrip("/").removesuffix("/v1")
     with _on_demand.tracking(model):
-        result = _count(root, messages, model.inject_extra or {})
+        result = _count(root, messages, extra)
     logger.info(
         "/v1/messages/count_tokens model=%s -> input_tokens=%d exact=%s",
         req.model, result["input_tokens"], result["exact"],

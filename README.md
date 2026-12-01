@@ -76,9 +76,9 @@ print(out.choices[0].message.content)
 curl -F file=@clip.wav http://127.0.0.1:8020/v1/audio/transcriptions
 ```
 
-Both chat shapes stream with `stream=true`. On `/v1/messages` the reply is the Anthropic event sequence (`message_start`, text deltas, `message_delta`, `message_stop`), so `client.messages.stream(...)` works; the prompt token count arrives on `message_delta`, and `ping` events cover a model's thinking time. A backend that fails after the stream has started ends it with an `error` event instead of `message_stop`.
+Both chat shapes stream with `stream=true`. On `/v1/messages` the reply is the Anthropic event sequence (`message_start`, content block deltas, `message_delta`, `message_stop`), so `client.messages.stream(...)` works; the prompt token count arrives on `message_delta`, and `ping` events cover a model's thinking time. A backend that fails after the stream has started ends it with an `error` event instead of `message_stop`.
 
-`POST /v1/messages/count_tokens` (`client.messages.count_tokens(...)`) takes a `/v1/messages` body and answers `input_tokens`, counted by the target model's own chat template and tokenizer, so it matches what that request would report. `exact: false` with a `warning` marks an estimate (a `llama-server` too old to render the template). Tool definitions are not forwarded to the model, so they are not counted. Counting loads an on-demand model.
+`POST /v1/messages/count_tokens` (`client.messages.count_tokens(...)`) takes a `/v1/messages` body and answers `input_tokens`, counted by the target model's own chat template and tokenizer, so it matches what that request would report. `exact: false` with a `warning` marks an estimate (a `llama-server` too old to render the template). Tool definitions and tool blocks are counted; an `exact: false` estimate leaves them out. Counting loads an on-demand model.
 
 `GET /v1/models` lists every enabled model. Local requests never leave the machine.
 
@@ -86,7 +86,9 @@ GitHub Copilot CLI can use the hub as its model provider: setup and limits in [d
 
 `GET /admin/api/machines/health` is this machine's health verdict (`ok` / `watch` / `act` / `unknown`) with rows for ports in use, commit charge, per-disk load and the processes holding the most memory, in the same shape as local-llm-hub's endpoint; a cheap 30 s in-process tick fills it and the endpoint answers from memory. What it measures and how an unmeasured reading shows: [docs/machine-health.md](docs/machine-health.md).
 
-**Limitations (by design of the lite fork):** local backends are text-only — image/document content blocks are rejected with a 400; Anthropic-shape tool-use is not implemented for llama backends (OpenAI-shape tool calling works via llama.cpp's `--jinja`).
+Tool calling works on both chat shapes, through llama.cpp's `--jinja`. On `/v1/messages`, `tools` reach the model, its calls come back as `tool_use` blocks with `stop_reason: tool_use`, and `tool_result` blocks go back to it. When streaming, `tool_use` blocks arrive after the text, once the model has finished. What cannot be honored is a 400, never dropped: `tool_choice` of type `any` or `tool` (`llama-server` does not force a call), a built-in tool with no `input_schema`, and a `tool_result` holding anything but text. A call the backend returns with unreadable arguments (cut off by `max_tokens`, say) is an error: a 502, or an `error` event on a stream.
+
+**Limitations (by design of the lite fork):** local backends are text-only — image/document content blocks are rejected with a 400.
 
 ### Response headers
 
