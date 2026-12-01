@@ -19,8 +19,10 @@ from __future__ import annotations
 import json
 from typing import Iterator, List
 
+import pytest
 from fastapi.testclient import TestClient
 
+from src import chat_translation as chat_translation_mod
 from src import openai_upstream as upstream_mod
 from src import server as server_mod
 from src.openai_upstream import (
@@ -41,6 +43,12 @@ def test_strip_think_blocks_complete_string():
 def test_strip_think_blocks_multiline():
     src = "x<think>\nlots\nof\nthink\n</think>y"
     assert strip_think_blocks(src) == "xy"
+
+
+def test_strip_think_blocks_drops_unterminated_block():
+    # A reply cut off mid-thinking never gets its closing tag.
+    assert strip_think_blocks("<think>\nstill thinking") == ""
+    assert strip_think_blocks("a<think>x</think>b<think>cut </thi") == "ab"
 
 
 def test_think_stripper_split_open_tag():
@@ -236,6 +244,41 @@ def test_chat_completions_strips_think_non_stream(monkeypatch):
     assert r.status_code == 200, r.text
     body = r.json()
     assert body["choices"][0]["message"]["content"] == "final answer"
+
+
+@pytest.mark.parametrize(
+    ("path", "module", "read_text"),
+    [
+        ("/v1/chat/completions", server_mod,
+         lambda body: body["choices"][0]["message"]["content"]),
+        ("/v1/messages", chat_translation_mod,
+         lambda body: body["content"][0]["text"]),
+    ],
+)
+def test_reply_cut_off_mid_thinking_is_empty_non_stream(monkeypatch, path, module, read_text):
+    def fake_call(base_url, model, messages, **kwargs):
+        return {
+            "id": "x", "object": "chat.completion", "model": model,
+            "choices": [{
+                "index": 0,
+                "message": {"role": "assistant", "content": "<think>\nThinking Process:"},
+                "finish_reason": "length",
+            }],
+            "usage": {"prompt_tokens": 5, "completion_tokens": 4, "total_tokens": 9},
+        }
+
+    monkeypatch.setattr(module, "call_openai_chat", fake_call)
+
+    r = TestClient(server_mod.app).post(
+        path,
+        json={
+            "model": "qwen3.5-4b",
+            "max_tokens": 4,
+            "messages": [{"role": "user", "content": "hi"}],
+        },
+    )
+    assert r.status_code == 200, r.text
+    assert read_text(r.json()) == ""
 
 
 def test_chat_completions_streaming_proxies_sse(monkeypatch):
