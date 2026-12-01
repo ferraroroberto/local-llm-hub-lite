@@ -20,7 +20,8 @@ input. Streaming: ``/v1/chat/completions`` proxies upstream SSE through;
 from __future__ import annotations
 
 import logging
-from typing import Any, Dict, List, Optional, Union
+from contextlib import closing
+from typing import Any, Dict, Iterator, List, Optional, Union
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import (
@@ -39,7 +40,7 @@ from .cors_policy import install_cors
 from .health_routes import health_router
 from .host_profile import hub_bind_host, hub_port
 from .hub_log import install_root_handler
-from .hub_observability import ObservatoryMiddleware
+from .hub_observability import ObservatoryMiddleware, stamp_ctx_failure
 from .model_registry import Model, enabled_models
 from .openai_upstream import (
     UpstreamError,
@@ -49,6 +50,7 @@ from .openai_upstream import (
     iter_cleaned_sse,
 )
 from .routes.anthropic_errors import install_anthropic_error_handlers
+from .routes.anthropic_messages import ClosingStreamingResponse
 from .routes.anthropic_messages import stream_messages as _stream_messages
 from .routes.token_counting import count_tokens as _count_tokens
 from .server_common import ensure_backend_ready_or_503 as _ensure_backend_ready
@@ -325,33 +327,42 @@ def _stream_openai_passthrough(
     # Here, not in the shared overlay: it only means something on a stream.
     if req.stream_options is not None:
         extra["stream_options"] = req.stream_options
-    # On-demand idle tracking: a locally-served on_demand model must
-    # not be idle-unloaded while a stream is in flight — pair the start here
-    # with the finish in the generator's ``finally`` (which also runs on a
-    # client disconnect, via GeneratorExit).
-    track = _on_demand.tracking(model).start()
 
-    def event_stream() -> Any:
+    def event_stream() -> Iterator[str]:
         import json as _json
 
         usage: Dict[str, Any] = {}
+        outcome: Dict[str, str] = {}
         try:
-            raw = call_openai_chat_stream(
+            # On-demand idle tracking: an on_demand model must not be
+            # idle-unloaded while its stream is in flight. Entered here, not
+            # before the response, so a stream that never starts pins nothing.
+            with _on_demand.tracking(model), closing(call_openai_chat_stream(
                 base_url,
                 model=model.display_name,
                 messages=req.messages,
                 max_tokens=req.max_tokens,
                 temperature=req.temperature,
                 extra=extra or None,
-            )
-            for cleaned in iter_cleaned_sse(raw, usage):
-                yield cleaned + "\n"
+            )) as raw, closing(iter_cleaned_sse(raw, usage, outcome)) as cleaned:
+                for line in cleaned:
+                    # Before the yield: a client that leaves on reading the
+                    # error must not turn it into a plain disconnect.
+                    if "error" in outcome:
+                        stamp_ctx_failure(ctx, f"upstream stream error: {outcome['error']}")
+                    yield line + "\n"
+            if "finish_reason" not in outcome:
+                stamp_ctx_failure(ctx, "upstream stream ended before the reply was complete")
+            if ctx is not None and ctx.error_detail:
+                logger.error("❌ /v1/chat/completions stream failed: %s", ctx.error_detail)
             # SSE record terminator after the final line. llama-server
             # already sends ``data: [DONE]``; the trailing blank line
             # closes the last event for strict SSE parsers.
             yield "\n"
         except UpstreamError as e:
-            logger.error("upstream stream error: %s", e)
+            # The 200 is already sent, so the failure travels in-band.
+            logger.error("❌ /v1/chat/completions stream failed: %s", e)
+            stamp_ctx_failure(ctx, str(e))
             err = {
                 "error": {
                     "message": str(e),
@@ -361,18 +372,24 @@ def _stream_openai_passthrough(
             }
             yield "data: " + _json.dumps(err) + "\n\n"
             yield "data: [DONE]\n\n"
+        except GeneratorExit:
+            # A client may close on ``[DONE]``, before this generator is
+            # exhausted: after a finish_reason it has the whole reply.
+            if "finish_reason" not in outcome:
+                logger.info("ℹ️ /v1/chat/completions client disconnected mid-stream")
+                stamp_ctx_failure(ctx, "client disconnected mid-stream")
+            raise
         finally:
             if ctx is not None:
                 ctx.in_tok = int(usage.get("prompt_tokens", 0) or 0)
                 ctx.out_tok = int(usage.get("completion_tokens", 0) or 0)
-            track.finish()
 
     headers = {
         "Cache-Control": "no-cache",
         "Connection": "keep-alive",
         "X-Accel-Buffering": "no",
     }
-    return StreamingResponse(
+    return ClosingStreamingResponse(
         event_stream(),
         media_type="text/event-stream",
         headers=headers,

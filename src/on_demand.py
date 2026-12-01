@@ -99,10 +99,10 @@ class RequestTracking:
     forever. Obtain one of these from :func:`tracking` instead:
 
     * ``with tracking(model):`` — the whole request is served inside the
-      block (the two non-streaming chat paths).
-    * ``track = tracking(model).start()`` … ``track.finish()`` — the response
-      outlives the dispatch function, so the generator's ``finally`` closes
-      it (the SSE passthrough).
+      block. A stream puts it inside its generator, which outlives the
+      dispatch function.
+    * ``track = tracking(model).start()`` … ``track.finish()`` — for a caller
+      whose start and end cannot share a block.
 
     ``finish`` is idempotent, so a belt-and-braces second call can never
     double-decrement the in-flight count.
