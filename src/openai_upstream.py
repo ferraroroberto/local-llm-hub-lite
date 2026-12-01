@@ -419,7 +419,7 @@ def openai_response_text(resp: Dict[str, Any]) -> str:
     return strip_think_blocks(text)
 
 
-_STOP_MAP = {
+STOP_MAP = {
     "stop": "end_turn",
     "length": "max_tokens",
     "tool_calls": "tool_use",
@@ -445,7 +445,7 @@ def openai_to_anthropic_message(
         "role": "assistant",
         "content": [{"type": "text", "text": openai_response_text(resp)}],
         "model": requested_model,
-        "stop_reason": _STOP_MAP.get(finish, "end_turn"),
+        "stop_reason": STOP_MAP.get(finish, "end_turn"),
         "stop_sequence": None,
         "usage": {
             "input_tokens": int(usage.get("prompt_tokens", 0) or 0),

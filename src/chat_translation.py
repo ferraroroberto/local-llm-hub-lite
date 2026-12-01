@@ -1,10 +1,11 @@
 """Chat-shape translation: request/response schemas and the Anthropic→OpenAI
 bridge shared by the ``/v1/messages`` route in ``server.py``.
 
-Holds the Pydantic schemas for the Anthropic ``/v1/messages`` shape plus
-``_run_openai_backend`` — the dispatcher that translates an Anthropic-shape
-request into an OpenAI-shape call against a local llama-server backend and
-shapes the response back.
+Holds the Pydantic schemas for the Anthropic ``/v1/messages`` shape,
+``prepare_openai_call`` — the translation of an Anthropic-shape request into an
+OpenAI-shape call against a local llama-server backend — and
+``_run_openai_backend``, which makes that call and shapes the buffered
+response back. The streamed reply is ``routes/anthropic_messages.py``.
 
 A leaf module with no dependency on ``server.py``'s ``app`` — mirrors
 ``server_common.py``'s reason for existing, so route modules (and this one)
@@ -13,7 +14,7 @@ can import each other without a circular import back into ``server.py``.
 
 from __future__ import annotations
 
-from typing import Any, Dict, List, Optional, Union
+from typing import Any, Dict, List, Optional, Tuple, Union
 
 from fastapi import HTTPException
 from pydantic import BaseModel
@@ -72,7 +73,14 @@ def _system_to_text(system: Optional[Union[str, List[ContentBlock]]]) -> Optiona
 
 # ---- routing ----
 
-def _run_openai_backend(model: Model, req: MessagesRequest) -> Dict[str, Any]:
+def prepare_openai_call(
+    model: Model, req: MessagesRequest
+) -> Tuple[str, List[Dict[str, Any]]]:
+    """The upstream base URL and OpenAI-shape messages for ``req``.
+
+    Shared by the buffered and streaming replies, so both load the backend and
+    reject a request the same way, before anything is sent to the client.
+    """
     # On-demand lifecycle: a cold ``startup: on_demand`` local backend
     # is spawned here and the request blocks until it answers (503 on load
     # failure) — same hook the OpenAI-shape route applies in server.py.
@@ -98,6 +106,11 @@ def _run_openai_backend(model: Model, req: MessagesRequest) -> Dict[str, Any]:
         [m.model_dump() for m in req.messages],
         _system_to_text(req.system),
     )
+    return base_url, messages
+
+
+def _run_openai_backend(model: Model, req: MessagesRequest) -> Dict[str, Any]:
+    base_url, messages = prepare_openai_call(model, req)
     from . import on_demand as _on_demand
     try:
         with _on_demand.tracking(model):
