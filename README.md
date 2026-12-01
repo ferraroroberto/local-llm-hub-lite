@@ -7,6 +7,8 @@ A tiny local HTTP hub for running **open-weight LLMs and Whisper on your own mac
 - An **admin SPA** at `/admin` — three tabs: **Hub** (health, live requests, counters, errors, log, CPU/GPU/RAM/VRAM stats, install checks with one-click fixes, plus the Small/Default/Large text-size setting), **Models** (start/stop each backend, roles card), **Playground** (chat + transcribe).
 - A **Windows tray icon** that owns the hub lifecycle (start at login, restart, per-model toggles).
 
+How Lite stays in step with local-llm-hub, and what it deliberately does not take from it: [docs/upstream.md](docs/upstream.md).
+
 Default model lineup (edit `config/models.yaml` to change it):
 
 | Role | Model | Backend | Port |

@@ -635,3 +635,9 @@ baseline = ".ratchets/personal-data.json"
 # LICENSE keeps its copyright holder's name by owner decision, and the team-repo publish
 # leaves the file out, so the licence never reaches the copy this ratchet protects.
 exclude  = ["LICENSE"]
+
+[upstream]
+# Written by /upstream-sync and /downstream-sync (skills/_lib/upstream_sync); never by hand.
+url = "https://github.com/ferraroroberto/local-llm-hub"
+branch = "main"
+synced_sha = "adfc09e620ad1eec212663d39b309018d2c8105d"
