@@ -17,6 +17,7 @@ import { wireHub, fetchHubStatus, startHubStreams, stopHubStreams, fetchInstallS
 import { wireModels, fetchModels } from './models.js';
 import { wireRolesCard } from './roles_card.js';
 import { wireDataStructure } from './data_structure.js';
+import { wireCopilotUsage } from './copilot_usage.js';
 import { wirePlayground, fetchPlaygroundModels } from './playground.js';
 
 // --------------------------------------------------------------- theme toggle
@@ -80,6 +81,7 @@ async function boot() {
   wireModels();
   wireRolesCard();
   wireDataStructure();
+  wireCopilotUsage();
   wirePlayground();
 
   // Register the tab-change hook BEFORE wiring the nav: the vendored

@@ -54,6 +54,20 @@ Not checked: interactive sessions, running without `COPILOT_OFFLINE`, and reachi
 
 Not tried; this is what [the VS Code documentation](https://code.visualstudio.com/docs/agent-customization/model-providers) says. **Chat: Manage Language Models → Add Models → Custom Endpoint** accepts a Chat Completions endpoint, here `http://127.0.0.1:8020/v1/chat/completions`, with `toolCalling` set to `true` for agent use. It covers chat and utility tasks, not inline suggestions. Which sign-in or setting it needs depends on the agent harness, and an organisation policy can turn bring-your-own-key off.
 
+## Usage card
+
+The admin Hub tab's **Copilot usage** card shows sessions and requests over the last 7 and 30 days, for any Copilot use on this computer, whether or not it goes through Lite. It reads Copilot's own session files when the card opens (`GET /admin/api/copilot/usage`, `src/usage/copilot_usage.py`), never writes them and never calls GitHub.
+
+| Source | Read from | Counted |
+|---|---|---|
+| Copilot CLI | `session-state/<id>/events.jsonl` in the Copilot home folder (`COPILOT_HOME`, else `~/.copilot`) | A session in which something was asked. Its requests are the model requests in its last `session.shutdown` record, dated by its latest event. |
+| VS Code chat | `User/workspaceStorage/<hash>/chatSessions/<id>.jsonl` in the VS Code user data folder | A chat session with a request in the window. Each request is dated by its own timestamp. |
+
+- **Unknown, never zero.** A missing folder, a folder with no session files, or a zero reached while a file could not be read reads `unknown`, with the reason under the table.
+- **Running sessions.** The CLI writes its request total when a session ends, so a running session, or one that crashed, counts as a session without its latest requests. The card says how many.
+- **Resumed sessions.** The CLI's totals cover the whole session, so all of a resumed session's requests fall on its latest day.
+- **Not read.** VS Code Insiders and other forks, chats in a VS Code window with no folder open, the older `.json` chat files, Copilot used in other editors or on github.com, and billing or quota figures.
+
 ## Reference
 
 `copilot help providers-local` and `copilot help providers-env` describe the installed version's options; [GitHub's guide](https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/use-byok-models) covers the current one.

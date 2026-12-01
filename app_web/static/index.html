@@ -191,6 +191,21 @@
         </div>
       </details>
 
+      <!-- Copilot usage: sessions and requests from Copilot's own files on this
+           computer; copilot_usage.js reads them when the card opens. -->
+      <details class="card card--collapsible" id="copilotUsageCard" data-surface="hub.copilot-usage">
+        <summary data-track="hub-copilot-usage" class="collapse-summary">
+          <span class="collapse-main">
+            <svg class="icon" aria-hidden="true"><use href="#i-code"></use></svg>
+            <h3 class="collapse-title">Copilot usage</h3>
+          </span>
+          <span class="collapse-chevron" aria-hidden="true">›</span>
+        </summary>
+        <div class="collapse-body">
+          <div id="copilotUsage" aria-live="polite"></div>
+        </div>
+      </details>
+
       <!-- Data structure: the app's own SQLite databases, one row each. The vendored
            data-structure component builds the rows and their sheet; data_structure.js
            reads them when the card opens. -->

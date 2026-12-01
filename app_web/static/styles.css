@@ -560,6 +560,10 @@ h2 { display: flex; align-items: center; gap: 8px; }
   .counters td.td-trunc { max-width: 42vw; }
 }
 
+/* Copilot usage: each source's name heads its own pair of rows. */
+.counters.copilot-usage tbody th { color: var(--ink); font-weight: 600; padding-top: 12px; }
+#copilotUsage p { margin: 8px 0 0; }
+
 /* ---------- log panes ---------- */
 .logpane {
   background: var(--code-bg);
