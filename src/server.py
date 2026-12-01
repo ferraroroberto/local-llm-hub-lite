@@ -278,6 +278,7 @@ class ChatCompletionRequest(BaseModel):
     max_tokens: Optional[int] = None
     temperature: Optional[float] = None
     stream: bool = False
+    stream_options: Optional[Dict[str, Any]] = None
     tools: Optional[List[Dict[str, Any]]] = None
     tool_choice: Optional[Union[str, Dict[str, Any]]] = None
     response_format: Optional[Dict[str, Any]] = None
@@ -307,6 +308,7 @@ def _build_openai_extra(model: Model, req: "ChatCompletionRequest") -> Dict[str,
 def _stream_openai_passthrough(
     model: Model,
     req: "ChatCompletionRequest",
+    ctx: Any,
 ) -> StreamingResponse:
     """Proxy llama-server SSE through the hub, stripping ``<think>`` blocks.
 
@@ -320,6 +322,9 @@ def _stream_openai_passthrough(
     if not base_url:
         raise HTTPException(status_code=500, detail="model has no url")
     extra = _build_openai_extra(model, req)
+    # Here, not in the shared overlay: it only means something on a stream.
+    if req.stream_options is not None:
+        extra["stream_options"] = req.stream_options
     # On-demand idle tracking: a locally-served on_demand model must
     # not be idle-unloaded while a stream is in flight — pair the start here
     # with the finish in the generator's ``finally`` (which also runs on a
@@ -329,6 +334,7 @@ def _stream_openai_passthrough(
     def event_stream() -> Any:
         import json as _json
 
+        usage: Dict[str, Any] = {}
         try:
             raw = call_openai_chat_stream(
                 base_url,
@@ -338,7 +344,7 @@ def _stream_openai_passthrough(
                 temperature=req.temperature,
                 extra=extra or None,
             )
-            for cleaned in iter_cleaned_sse(raw):
+            for cleaned in iter_cleaned_sse(raw, usage):
                 yield cleaned + "\n"
             # SSE record terminator after the final line. llama-server
             # already sends ``data: [DONE]``; the trailing blank line
@@ -356,6 +362,9 @@ def _stream_openai_passthrough(
             yield "data: " + _json.dumps(err) + "\n\n"
             yield "data: [DONE]\n\n"
         finally:
+            if ctx is not None:
+                ctx.in_tok = int(usage.get("prompt_tokens", 0) or 0)
+                ctx.out_tok = int(usage.get("completion_tokens", 0) or 0)
             track.finish()
 
     headers = {
@@ -388,7 +397,7 @@ def chat_completions(req: ChatCompletionRequest, request: Request) -> Response:
         _ensure_backend_ready(model)
 
     if req.stream and model.backend == "openai":
-        return _stream_openai_passthrough(model, req)
+        return _stream_openai_passthrough(model, req, ctx)
     if req.stream:
         # Non-openai backends don't have an SSE source; fall back to a
         # single non-streaming response. Logged so it's visible.
