@@ -76,6 +76,8 @@ curl -F file=@clip.wav http://127.0.0.1:8020/v1/audio/transcriptions
 
 Both chat shapes stream with `stream=true`. On `/v1/messages` the reply is the Anthropic event sequence (`message_start`, text deltas, `message_delta`, `message_stop`), so `client.messages.stream(...)` works; the prompt token count arrives on `message_delta`, and `ping` events cover a model's thinking time. A backend that fails after the stream has started ends it with an `error` event instead of `message_stop`.
 
+`POST /v1/messages/count_tokens` (`client.messages.count_tokens(...)`) takes a `/v1/messages` body and answers `input_tokens`, counted by the target model's own chat template and tokenizer, so it matches what that request would report. `exact: false` with a `warning` marks an estimate (a `llama-server` too old to render the template). Tool definitions are not forwarded to the model, so they are not counted. Counting loads an on-demand model.
+
 `GET /v1/models` lists every enabled model. Local requests never leave the machine.
 
 GitHub Copilot CLI can use the hub as its model provider: setup and limits in [docs/copilot.md](docs/copilot.md).

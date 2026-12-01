@@ -35,8 +35,8 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, Response
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-# Paths speaking the Anthropic wire shape. Prefix-matched so a future
-# sibling (e.g. /v1/messages/count_tokens) is covered without an edit here.
+# Paths speaking the Anthropic wire shape. Prefix-matched so the siblings
+# (e.g. /v1/messages/count_tokens) are covered too.
 ANTHROPIC_SHAPE_PREFIX = "/v1/messages"
 
 # The statuses the hub actually raises, mapped onto Anthropic's error-type

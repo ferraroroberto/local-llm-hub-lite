@@ -78,8 +78,9 @@ def prepare_openai_call(
 ) -> Tuple[str, List[Dict[str, Any]]]:
     """The upstream base URL and OpenAI-shape messages for ``req``.
 
-    Shared by the buffered and streaming replies, so both load the backend and
-    reject a request the same way, before anything is sent to the client.
+    Shared by the buffered and streaming replies and by the token count
+    (``routes/token_counting.py``), so all load the backend and reject a
+    request the same way, before anything is sent to the client.
     """
     # On-demand lifecycle: a cold ``startup: on_demand`` local backend
     # is spawned here and the request blocks until it answers (503 on load
