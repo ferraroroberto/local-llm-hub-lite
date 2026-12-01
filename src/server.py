@@ -6,6 +6,7 @@ llama-server backend (chat) or whisper-server (audio).
 
 Two shapes exposed:
   * POST /v1/messages          - Anthropic shape (drop-in for the SDK)
+  * POST /v1/messages/count_tokens - prompt size (``routes/token_counting.py``)
   * POST /v1/chat/completions  - OpenAI shape (passthrough/translation)
   * GET  /v1/models            - union of enabled names (both shapes)
   * GET  /healthz, /api/version - liveness + build identity (`health_routes.py`)
@@ -49,6 +50,7 @@ from .openai_upstream import (
 )
 from .routes.anthropic_errors import install_anthropic_error_handlers
 from .routes.anthropic_messages import stream_messages as _stream_messages
+from .routes.token_counting import count_tokens as _count_tokens
 from .server_common import ensure_backend_ready_or_503 as _ensure_backend_ready
 from .server_common import resolve_model_or_400 as _resolve
 from .trace_id_middleware import TraceIdHeaderMiddleware
@@ -163,6 +165,7 @@ def info() -> Dict[str, Any]:
             "version": "GET /api/version",
             "audio_health": "GET /v1/audio/health",
             "messages": "POST /v1/messages",
+            "count_tokens": "POST /v1/messages/count_tokens",
             "chat_completions": "POST /v1/chat/completions",
             "models": "GET /v1/models",
             "docs": "GET /docs",
@@ -251,6 +254,20 @@ def messages(req: MessagesRequest, request: Request) -> Response:
         payload["stop_reason"], model.backend,
     )
     return JSONResponse(payload)
+
+
+@app.post("/v1/messages/count_tokens")
+def count_message_tokens(req: MessagesRequest, request: Request) -> Response:
+    model = _resolve(req.model)
+    ctx = getattr(request.state, "obs_ctx", None)
+    if ctx is not None:
+        # No token counts on the ring: nothing was generated or consumed.
+        ctx.backend = model.backend
+    if (reject := _reject_non_chat_backend(model, req.model)) is not None:
+        raise reject
+    if model.backend != "openai":
+        raise HTTPException(status_code=500, detail=f"unknown backend {model.backend!r}")
+    return JSONResponse(_count_tokens(model, req))
 
 
 # ---- OpenAI-shape endpoint ----
