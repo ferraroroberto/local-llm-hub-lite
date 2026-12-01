@@ -4,7 +4,7 @@
 
 Every surface a person can reach in this app, each under a stable id that its root element carries as `data-surface`. Each area has a diagram of how its surfaces connect; a rounded node is a surface in another area.
 
-The admin SPA served at /admin/ is one page with three tabs, Hub, Models and Play, switched by the floating nav pill (a left rail from 1100 px on a fine pointer). Every card is a native details disclosure, so Enter and Space on its summary open and close it. Loopback callers are trusted and never see the sign-in sheet; a caller from another address sees it on the first 401. Settings has no tab of its own. The two choices it holds (theme, text size) sit on the Hub tab. The text-size and theme choices are stored in the browser (localStorage), the open tab too, and the Models tab's Active only filter. A ?token= query parameter on the page URL is stored as the bearer token and then stripped from the address bar.
+The admin SPA served at /admin/ is one page with three tabs, Hub, Models and Play, switched by the floating nav pill (a left rail from 1100 px on a fine pointer). Every card is a native details disclosure, so Enter and Space on its summary open and close it. Loopback callers are trusted and never see the sign-in sheet; a caller from another address sees it on the first 401. Settings has no tab of its own. What it holds (theme, text size, Data structure) sits on the Hub tab. The text-size and theme choices are stored in the browser (localStorage), the open tab too, and the Models tab's Active only filter. A ?token= query parameter on the page URL is stored as the bearer token and then stripped from the address bar.
 
 Walked 2026-11-18 against build `03ee6f3`, at widths 390, 1280, themes light, dark.
 
@@ -16,7 +16,7 @@ Walked 2026-11-18 against build `03ee6f3`, at widths 390, 1280, themes light, da
 | [Hub tab](#hub-tab) | 10 |
 | [Models tab](#models-tab) | 6 |
 | [Play tab](#play-tab) | 5 |
-| [Settings](#settings) | 2 |
+| [Settings](#settings) | 4 |
 | [Keys and gestures](#keys-and-gestures) | 1 |
 
 ## Chrome
@@ -32,18 +32,18 @@ flowchart LR
   s4["Sign-in sheet"]
   s5["Token in the address"]
   s6(["Hub tab · Hub tab"])
-  s18(["Models tab · Models tab"])
-  s24(["Play tab · Play tab"])
+  s20(["Models tab · Models tab"])
+  s26(["Play tab · Play tab"])
   s9(["Health and install · Hub tab"])
-  s20(["Backend tile · Models tab"])
-  s25(["Playground · Play tab"])
+  s22(["Backend tile · Models tab"])
+  s27(["Playground · Play tab"])
   s0 -->|"Hub"| s6
-  s0 -->|"Models"| s18
-  s0 -->|"Play"| s24
+  s0 -->|"Models"| s20
+  s0 -->|"Play"| s26
   s4 -->|"Signed in."| s1
   s9 -->|"Fix, Fix all"| s1
-  s20 -->|"Start, Stop, Ping"| s1
-  s25 -->|"validation or failure"| s1
+  s22 -->|"Start, Stop, Ping"| s1
+  s27 -->|"validation or failure"| s1
 ```
 
 ### `chrome.nav` Nav
@@ -129,6 +129,7 @@ flowchart LR
   s14["No errors"]
   s15["Log"]
   s0(["Nav · Chrome"])
+  s18(["Data structure card · Settings"])
   s16(["Theme toggle · Settings"])
   s17(["Text size · Settings"])
   s1(["Toast · Chrome"])
@@ -139,6 +140,7 @@ flowchart LR
   s6 -->|"Counters"| s12
   s6 -->|"Errors"| s13
   s6 -->|"Log"| s15
+  s6 -->|"Data structure"| s18
   s7 -->|"tiles"| s8
   s7 -->|"moon or sun button"| s16
   s9 -->|"Text size"| s17
@@ -155,7 +157,8 @@ flowchart LR
   - the Hub status card
   - Health and install
   - Live requests, Counters, Errors and Log, each folded
-- **Why:** the five diagnostics are folded by default so the tab opens on status and nothing scrolls past noise
+  - Data structure, folded
+- **Why:** the cards under the status are folded by default so the tab opens on status and nothing scrolls past noise
 - **Leads to:**
   - [Hub status card](#hubstatus-hub-status-card) (top card)
   - [Health and install](#hubinstall-health-and-install) (Health and install)
@@ -163,6 +166,7 @@ flowchart LR
   - [Counters](#hubcounters-counters) (Counters)
   - [Errors](#huberrors-errors) (Errors)
   - [Log](#hublog-log) (Log)
+  - [Data structure card](#settingsdata-structure-data-structure-card) (Data structure)
 
 ### `hub.status` Hub status card
 
@@ -263,7 +267,7 @@ flowchart LR
 ### `hub.log` Log
 
 - **Root:** `data-surface`
-- **Reach:** the Hub tab's last card, folded
+- **Reach:** the Hub tab's sixth card, folded
 - **Holds:**
   - a Pause button that turns into Resume
   - the live tail of the hub's own log, 800 lines at most
@@ -275,21 +279,21 @@ One tile per backend the registry enables on this machine, and the role assignme
 
 ```mermaid
 flowchart LR
-  s18["Models tab"]
-  s19["Models card"]
-  s20["Backend tile"]
-  s21["Force stop confirmation"]
-  s22["No models"]
-  s23["Model decisions"]
+  s20["Models tab"]
+  s21["Models card"]
+  s22["Backend tile"]
+  s23["Force stop confirmation"]
+  s24["No models"]
+  s25["Model decisions"]
   s0(["Nav · Chrome"])
   s1(["Toast · Chrome"])
-  s0 -->|"Models"| s18
-  s18 -->|"Models"| s19
-  s18 -->|"Model decisions"| s23
-  s19 -->|"each backend"| s20
-  s19 -->|"nothing to show"| s22
-  s20 -->|"Force stop"| s21
-  s20 -->|"Start, Stop, Ping"| s1
+  s0 -->|"Models"| s20
+  s20 -->|"Models"| s21
+  s20 -->|"Model decisions"| s25
+  s21 -->|"each backend"| s22
+  s21 -->|"nothing to show"| s24
+  s22 -->|"Force stop"| s23
+  s22 -->|"Start, Stop, Ping"| s1
 ```
 
 ### `models.screen` Models tab
@@ -375,19 +379,19 @@ One-off requests through the admin API (never counted as client traffic in the h
 
 ```mermaid
 flowchart LR
-  s24["Play tab"]
-  s25["Playground"]
-  s26["More options"]
-  s27["Transcribe"]
-  s28["File picker"]
+  s26["Play tab"]
+  s27["Playground"]
+  s28["More options"]
+  s29["Transcribe"]
+  s30["File picker"]
   s0(["Nav · Chrome"])
   s1(["Toast · Chrome"])
-  s0 -->|"Play"| s24
-  s24 -->|"Playground"| s25
-  s24 -->|"Transcribe"| s27
-  s25 -->|"More options"| s26
-  s25 -->|"validation or failure"| s1
-  s27 -->|"Choose file"| s28
+  s0 -->|"Play"| s26
+  s26 -->|"Playground"| s27
+  s26 -->|"Transcribe"| s29
+  s27 -->|"More options"| s28
+  s27 -->|"validation or failure"| s1
+  s29 -->|"Choose file"| s30
 ```
 
 ### `playground.screen` Play tab
@@ -446,16 +450,21 @@ flowchart LR
 
 ## Settings
 
-The two display choices, both persisted in the browser.
+The two display choices, both persisted in the browser, and the Data structure card.
 
 ```mermaid
 flowchart LR
   s16["Theme toggle"]
   s17["Text size"]
+  s18["Data structure card"]
+  s19["Data structure sheet"]
+  s6(["Hub tab · Hub tab"])
   s7(["Hub status card · Hub tab"])
   s9(["Health and install · Hub tab"])
+  s6 -->|"Data structure"| s18
   s7 -->|"moon or sun button"| s16
   s9 -->|"Text size"| s17
+  s18 -->|"a database row"| s19
 ```
 
 ### `settings.theme` Theme toggle
@@ -473,11 +482,41 @@ flowchart LR
 - **Holds:** a three-way control, Small, Default and Large
 - **Does:** rescales the type on every tab and remembers the step
 
+### `settings.data-structure` Data structure card
+
+- **Root:** `data-surface`
+- **Reach:** the Hub tab's last card, folded
+- **Holds:** one row for the usage log: how many tables it has, or Unknown
+- **Does:**
+  - the database is read each time the card opens, never on a poll
+  - a tap on the row opens that database's sheet
+- **States:**
+  - Checking… while an answer is awaited, when the row opens nothing
+  - Unknown when the database could not be read; never an empty one
+- **Leads to:** [Data structure sheet](#settingsdata-structure-sheet-data-structure-sheet) (a database row)
+
+### `settings.data-structure-sheet` Data structure sheet
+
+- **Root:** `data-surface`
+- **Reach:** Hub tab › Data structure › a database
+- **Holds:**
+  - the tables as a list or a diagram of their links
+  - one table with its neighbours, columns, links and indexes
+  - Copy Mermaid, and Try again when the database could not be read
+  - Done
+- **Does:**
+  - a tap on a table opens it with the tables it links to; the back arrow returns to all tables
+  - Copy Mermaid copies the diagram as text, over plain http too, and says so in the sheet
+  - structure only, never a row of data
+- **States:**
+  - a declared link is solid; one inferred from a column name is dashed and says so
+  - a database that could not be read says why
+
 ## Keys and gestures
 
 ```mermaid
 flowchart LR
-  s29["Nav keys"]
+  s31["Nav keys"]
 ```
 
 ### `keys.nav-arrows` Nav keys
@@ -500,12 +539,14 @@ flowchart LR
 | [Hub tab](#hubscreen-hub-tab) | Counters | [Counters](#hubcounters-counters) |
 | [Hub tab](#hubscreen-hub-tab) | Errors | [Errors](#huberrors-errors) |
 | [Hub tab](#hubscreen-hub-tab) | Log | [Log](#hublog-log) |
+| [Hub tab](#hubscreen-hub-tab) | Data structure | [Data structure card](#settingsdata-structure-data-structure-card) |
 | [Hub status card](#hubstatus-hub-status-card) | tiles | [Resource tiles](#hubsparklines-resource-tiles) |
 | [Hub status card](#hubstatus-hub-status-card) | moon or sun button | [Theme toggle](#settingstheme-theme-toggle) |
 | [Health and install](#hubinstall-health-and-install) | Text size | [Text size](#settingstext-size-text-size) |
 | [Health and install](#hubinstall-health-and-install) | Fix, Fix all | [Toast](#chrometoast-toast) |
 | [Live requests](#hublive-requests-live-requests) | no requests | [No requests yet](#hublive-requests-empty-no-requests-yet) |
 | [Errors](#huberrors-errors) | none recorded | [No errors](#huberrors-empty-no-errors) |
+| [Data structure card](#settingsdata-structure-data-structure-card) | a database row | [Data structure sheet](#settingsdata-structure-sheet-data-structure-sheet) |
 | [Models tab](#modelsscreen-models-tab) | Models | [Models card](#modelslist-models-card) |
 | [Models tab](#modelsscreen-models-tab) | Model decisions | [Model decisions](#modelsdecisions-model-decisions) |
 | [Models card](#modelslist-models-card) | each backend | [Backend tile](#modelsrow-backend-tile) |

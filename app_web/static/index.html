@@ -21,6 +21,8 @@
   <link rel="stylesheet" href="/admin/static/_vendored/nav/nav-tabs.css">
   <link rel="stylesheet" href="/admin/static/_vendored/segmented/segmented.css">
   <link rel="stylesheet" href="/admin/static/_vendored/modal/modal.css">
+  <link rel="stylesheet" href="/admin/static/_vendored/settings-group/settings-group.css">
+  <link rel="stylesheet" href="/admin/static/_vendored/data-structure/data-structure.css">
   <link rel="stylesheet" href="/admin/static/_vendored/sign-in/sign-in.css">
   <link rel="stylesheet" href="/admin/static/_vendored/text-size/text-size.css">
   <link rel="stylesheet" href="/admin/static/_vendored/page-foot/page-foot.css">
@@ -186,6 +188,22 @@
             <button data-track="hub-log-pause" id="hubLogPauseBtn" type="button" class="ghost-btn"><svg class="icon" aria-hidden="true"><use href="#i-pause"></use></svg>Pause</button>
           </div>
           <pre id="hubLog" class="logpane" aria-label="Hub server log"></pre>
+        </div>
+      </details>
+
+      <!-- Data structure: the app's own SQLite databases, one row each. The vendored
+           data-structure component builds the rows and their sheet; data_structure.js
+           reads them when the card opens. -->
+      <details class="card card--collapsible" id="dataStructureCard" data-surface="settings.data-structure">
+        <summary data-track="hub-data-structure" class="collapse-summary">
+          <span class="collapse-main">
+            <svg class="icon" aria-hidden="true"><use href="#i-layout-grid"></use></svg>
+            <h3 class="collapse-title">Data structure</h3>
+          </span>
+          <span class="collapse-chevron" aria-hidden="true">›</span>
+        </summary>
+        <div class="collapse-body">
+          <div id="dataStructure" class="data-structure-rows"></div>
         </div>
       </details>
     </section>
