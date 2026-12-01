@@ -229,7 +229,11 @@ def test_an_answer_with_no_listing_says_what_the_command_gave(platform, tool):
     result = scan_listeners(runner=runner, platform=platform)
 
     assert isinstance(result, ScanUnknown) and result.reason is Reason.UNPARSEABLE
-    assert result.detail == f"{tool} printed no socket listing (exit 0, 0 line(s), stderr: a warning)"
+    account = "(exit 0, 0 line(s), stderr: a warning)"
+    expected = f"{tool} printed no socket listing {account}"
+    if platform == "darwin":  # an empty netstat table is asked of nettop, and both are named
+        expected = f"netstat printed nothing {account}; nettop printed no socket listing {account}"
+    assert result.detail == expected
 
 
 @pytest.mark.parametrize("platform", ["win32", "darwin", "linux"])
