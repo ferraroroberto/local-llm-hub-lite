@@ -443,6 +443,7 @@ def _flush_stripper_chunks(
 def iter_cleaned_sse(
     raw_lines: Iterator[str],
     usage: Optional[Dict[str, Any]] = None,
+    outcome: Optional[Dict[str, str]] = None,
 ) -> Iterator[str]:
     """Filter raw SSE lines, applying think-strip to ``data:`` payloads.
 
@@ -459,7 +460,9 @@ def iter_cleaned_sse(
     (emitted as one extra synthetic chunk per choice).
 
     ``usage``, when given, is filled with the stream's token counts if a chunk
-    carries them, so the caller can record what it forwarded.
+    carries them, so the caller can record what it forwarded. ``outcome``,
+    when given, gets ``error`` (reported in-band) and ``finish_reason`` as they
+    pass, so the caller can tell a failed stream from a complete one.
     """
     strippers: Dict[int, ThinkStripper] = {}
     content_seen: Set[int] = set()
@@ -486,6 +489,12 @@ def iter_cleaned_sse(
         clean_openai_chunk(obj, strippers, content_seen)
         if usage is not None and obj.get("usage"):
             usage.update(obj["usage"])
+        if outcome is not None:
+            if obj.get("error"):
+                outcome["error"] = str(obj["error"])[:500]
+            for choice in obj.get("choices") or []:
+                if choice.get("finish_reason"):
+                    outcome["finish_reason"] = str(choice["finish_reason"])
         last_meta = {k: obj[k] for k in ("id", "object", "created", "model") if k in obj}
         for choice in obj.get("choices") or []:
             if not choice.get("finish_reason"):
