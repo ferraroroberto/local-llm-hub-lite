@@ -43,7 +43,7 @@ The two limits add up to the model's context size (`-c 65536` in `config/models.
 | What | Result |
 |---|---|
 | Chat Completions (`type: openai`, the default) | Works: streaming and tool calls. |
-| Token counts | Copilot shows none or zero: the hub does not forward `stream_options`, so the stream carries no usage. |
+| Token counts | Shown: the hub forwards `stream_options` on streamed requests, so the stream carries llama-server's usage chunk when the client asks for it. |
 | Empty answers | With thinking on, `qwen3.5-4b` sometimes stops inside its reasoning block. The hub strips the block and Copilot says `Error: The model returned an empty response, so the run produced no answer.` Run the prompt again. |
 | Responses API (`wireApi: responses`) | Refused: `Model 'qwen3.5-4b' not found on provider at http://127.0.0.1:8020/v1 (HTTP 404).` The model exists; Lite has no `/v1/responses`. Keep the default, `completions`. |
 | Anthropic shape (`type: anthropic`, base URL without `/v1`) | Plain text answers only. `/v1/messages` drops the tool definitions, so Copilot cannot read files or run commands. Use `openai`. |

@@ -342,7 +342,10 @@ def _flush_stripper_chunks(
         yield "data: " + json.dumps(chunk, ensure_ascii=False)
 
 
-def iter_cleaned_sse(raw_lines: Iterator[str]) -> Iterator[str]:
+def iter_cleaned_sse(
+    raw_lines: Iterator[str],
+    usage: Optional[Dict[str, Any]] = None,
+) -> Iterator[str]:
     """Filter raw SSE lines, applying think-strip to ``data:`` payloads.
 
     Yields cleaned SSE lines (without trailing newline). The caller is
@@ -356,6 +359,9 @@ def iter_cleaned_sse(raw_lines: Iterator[str]) -> Iterator[str]:
     ``finish_reason`` (merged into that choice's own delta), or — if the
     upstream never sends one — the ``[DONE]`` sentinel / raw-line exhaustion
     (emitted as one extra synthetic chunk per choice).
+
+    ``usage``, when given, is filled with the stream's token counts if a chunk
+    carries them, so the caller can record what it forwarded.
     """
     strippers: Dict[int, ThinkStripper] = {}
     content_seen: Set[int] = set()
@@ -380,6 +386,8 @@ def iter_cleaned_sse(raw_lines: Iterator[str]) -> Iterator[str]:
             yield line
             continue
         clean_openai_chunk(obj, strippers, content_seen)
+        if usage is not None and obj.get("usage"):
+            usage.update(obj["usage"])
         last_meta = {k: obj[k] for k in ("id", "object", "created", "model") if k in obj}
         for choice in obj.get("choices") or []:
             if not choice.get("finish_reason"):
