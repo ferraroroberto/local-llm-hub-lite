@@ -2,7 +2,7 @@
 
 A tiny local HTTP hub for running **open-weight LLMs and Whisper on your own machine** — a lite, single-machine fork of [ferraroroberto/local-llm-hub](https://github.com/ferraroroberto/local-llm-hub) with **no cloud backends and no external dependencies**: no Claude/Gemini CLIs, no Docker, no multi-host fleet, no telemetry stack. Just:
 
-- **`POST /v1/messages`** (Anthropic shape) and **`POST /v1/chat/completions`** (OpenAI shape, streaming supported) on `:8020`, routed by `model` name to local [llama.cpp](https://github.com/ggml-org/llama.cpp) `llama-server` backends.
+- **`POST /v1/messages`** (Anthropic shape) and **`POST /v1/chat/completions`** (OpenAI shape) on `:8020`, both with streaming, routed by `model` name to local [llama.cpp](https://github.com/ggml-org/llama.cpp) `llama-server` backends.
 - **`POST /v1/audio/transcriptions`** (OpenAI shape) proxied to a local [whisper.cpp](https://github.com/ggerganov/whisper.cpp) `whisper-server`.
 - An **admin SPA** at `/admin` — three tabs: **Hub** (health, live requests, counters, errors, log, CPU/GPU/RAM/VRAM stats, install checks with one-click fixes, plus the Small/Default/Large text-size setting), **Models** (start/stop each backend, roles card), **Playground** (chat + transcribe).
 - A **Windows tray icon** that owns the hub lifecycle (start at login, restart, per-model toggles).
@@ -59,7 +59,7 @@ print(msg.content[0].text)
 ```
 
 ```python
-# OpenAI shape (streaming works)
+# OpenAI shape
 from openai import OpenAI
 client = OpenAI(api_key="local-dummy", base_url="http://127.0.0.1:8020/v1")
 out = client.chat.completions.create(
@@ -74,13 +74,15 @@ print(out.choices[0].message.content)
 curl -F file=@clip.wav http://127.0.0.1:8020/v1/audio/transcriptions
 ```
 
+Both chat shapes stream with `stream=true`. On `/v1/messages` the reply is the Anthropic event sequence (`message_start`, text deltas, `message_delta`, `message_stop`), so `client.messages.stream(...)` works; the prompt token count arrives on `message_delta`, and `ping` events cover a model's thinking time. A backend that fails after the stream has started ends it with an `error` event instead of `message_stop`.
+
 `GET /v1/models` lists every enabled model. Local requests never leave the machine.
 
 GitHub Copilot CLI can use the hub as its model provider: setup and limits in [docs/copilot.md](docs/copilot.md).
 
 `GET /admin/api/machines/health` is this machine's health verdict (`ok` / `watch` / `act` / `unknown`) with rows for ports in use, commit charge, per-disk load and the processes holding the most memory, in the same shape as local-llm-hub's endpoint; a cheap 30 s in-process tick fills it and the endpoint answers from memory. What it measures and how an unmeasured reading shows: [docs/machine-health.md](docs/machine-health.md).
 
-**Limitations (by design of the lite fork):** local backends are text-only — image/document content blocks are rejected with a 400; no `stream=true` on `/v1/messages` (use the OpenAI shape for streaming); Anthropic-shape tool-use is not implemented for llama backends (OpenAI-shape tool calling works via llama.cpp's `--jinja`).
+**Limitations (by design of the lite fork):** local backends are text-only — image/document content blocks are rejected with a 400; Anthropic-shape tool-use is not implemented for llama backends (OpenAI-shape tool calling works via llama.cpp's `--jinja`).
 
 ### Response headers
 

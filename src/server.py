@@ -11,9 +11,9 @@ Two shapes exposed:
   * GET  /healthz, /api/version - liveness + build identity (`health_routes.py`)
 
 Caveats: local llama-server backends are text-only and 400 on image
-input. Streaming: ``/v1/chat/completions`` proxies upstream SSE through
-(with ``<think>`` blocks stripped for reasoning models); ``/v1/messages``
-still returns a single JSON for ``stream=true``.
+input. Streaming: ``/v1/chat/completions`` proxies upstream SSE through;
+``/v1/messages`` translates it into Anthropic events
+(``routes/anthropic_messages.py``). Both strip ``<think>`` blocks.
 """
 
 from __future__ import annotations
@@ -48,6 +48,7 @@ from .openai_upstream import (
     iter_cleaned_sse,
 )
 from .routes.anthropic_errors import install_anthropic_error_handlers
+from .routes.anthropic_messages import stream_messages as _stream_messages
 from .server_common import ensure_backend_ready_or_503 as _ensure_backend_ready
 from .server_common import resolve_model_or_400 as _resolve
 from .trace_id_middleware import TraceIdHeaderMiddleware
@@ -221,22 +222,23 @@ def _reject_non_chat_backend(model: Model, requested_name: str) -> Optional[HTTP
 
 
 @app.post("/v1/messages")
-def messages(req: MessagesRequest, request: Request) -> JSONResponse:
-    if req.stream:
-        logger.warning("stream=true requested - returning non-streaming response")
-
+def messages(req: MessagesRequest, request: Request) -> Response:
     model = _resolve(req.model)
     ctx = getattr(request.state, "obs_ctx", None)
     if ctx is not None:
         ctx.backend = model.backend
-    logger.info("/v1/messages model=%s backend=%s", req.model, model.backend)
+    logger.info(
+        "/v1/messages model=%s backend=%s stream=%s",
+        req.model, model.backend, req.stream,
+    )
 
-    if model.backend == "openai":
-        payload = _run_openai_backend(model, req)
-    elif (reject := _reject_non_chat_backend(model, req.model)) is not None:
+    if (reject := _reject_non_chat_backend(model, req.model)) is not None:
         raise reject
-    else:
+    if model.backend != "openai":
         raise HTTPException(status_code=500, detail=f"unknown backend {model.backend!r}")
+    if req.stream:
+        return _stream_messages(model, req, ctx)
+    payload = _run_openai_backend(model, req)
 
     u = payload["usage"]
     if ctx is not None:

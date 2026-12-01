@@ -19,7 +19,7 @@ import threading
 import time
 from collections import deque
 from dataclasses import dataclass, field
-from typing import Any, Deque, Dict, List, Optional, Tuple
+from typing import Any, AsyncIterator, Callable, Deque, Dict, List, Optional, Tuple
 
 from .async_fanout import AsyncFanout
 
@@ -106,6 +106,16 @@ class ObservabilityCtx:
         self.error_detail: str = ""
 
 
+def stamp_ctx_failure(ctx: Any, detail: str) -> None:
+    """Record why a call failed on its ring context; the first stamp wins.
+
+    For a stream that broke after its 200 was sent, this is the only sign the
+    ring has that the call failed.
+    """
+    if ctx is not None and not ctx.error_detail:
+        ctx.error_detail = detail[:500]
+
+
 class Observatory:
     """Singleton holder for ring buffers, counters, and SSE subscribers."""
 
@@ -123,9 +133,11 @@ class Observatory:
 
     # ----------------------------------------------------------- writes
     def record_request(self, rec: RequestRecord) -> None:
+        # A stream can fail after its 200, which only ``error_detail`` shows.
+        failed = rec.status >= 400 or bool(rec.error_detail)
         with self._lock:
             self._requests.append(rec)
-            if rec.status >= 400 or rec.error_detail:
+            if failed:
                 self._errors.append(rec)
             # Count against the model that *served*: a role-addressed audio
             # request would otherwise pile every call onto the alias
@@ -138,7 +150,7 @@ class Observatory:
             key = rec.served_model or rec.model or rec.backend or "unknown"
             c = self._counters.setdefault(key, BackendCounters())
             c.requests += 1
-            if rec.status >= 400:
+            if failed:
                 c.errors += 1
             c.in_tok += rec.in_tok
             c.out_tok += rec.out_tok
@@ -306,16 +318,9 @@ class ObservatoryMiddleware(BaseHTTPMiddleware):
             pass
 
         status = 500
-        error_detail = ""
-        try:
-            response = await call_next(request)
-            status = response.status_code
-            return response
-        except Exception as exc:  # noqa: BLE001 — log + re-raise
-            error_detail = f"{type(exc).__name__}: {exc}"
-            raise
-        finally:
-            latency_ms = (time.monotonic_ns() - ctx.start_ns) / 1e6
+        deferred = False
+
+        def record() -> None:
             OBS.record_request(
                 RequestRecord(
                     ts=time.time(),
@@ -325,11 +330,47 @@ class ObservatoryMiddleware(BaseHTTPMiddleware):
                     served_host=ctx.served_host,
                     backend=ctx.backend,
                     status=status,
-                    latency_ms=latency_ms,
+                    latency_ms=(time.monotonic_ns() - ctx.start_ns) / 1e6,
                     in_tok=ctx.in_tok,
                     out_tok=ctx.out_tok,
                     stop_reason=ctx.stop_reason,
                     client=client,
-                    error_detail=ctx.error_detail or error_detail,
+                    error_detail=ctx.error_detail,
                 )
             )
+
+        try:
+            response = await call_next(request)
+            status = response.status_code
+            if response.headers.get("content-type", "").startswith("text/event-stream"):
+                # ``call_next`` returns when a stream starts, not when it ends:
+                # recording now would keep its tokens, stop reason, latency and
+                # failure out of the ring for good.
+                response.body_iterator = _observed_body(response.body_iterator, ctx, record)
+                deferred = True
+            return response
+        except Exception as exc:  # noqa: BLE001 — log + re-raise
+            stamp_ctx_failure(ctx, f"{type(exc).__name__}: {exc}")
+            raise
+        finally:
+            if not deferred:
+                record()
+
+
+async def _observed_body(
+    body: AsyncIterator[bytes],
+    ctx: ObservabilityCtx,
+    record: Callable[[], None],
+) -> AsyncIterator[bytes]:
+    """Relay a stream's chunks, then record it, however the stream ended."""
+    try:
+        async for chunk in body:
+            yield chunk
+    except (asyncio.CancelledError, GeneratorExit):
+        stamp_ctx_failure(ctx, "client disconnected mid-stream")
+        raise
+    except Exception as exc:  # noqa: BLE001 — log + re-raise
+        stamp_ctx_failure(ctx, f"{type(exc).__name__}: {exc}")
+        raise
+    finally:
+        record()
