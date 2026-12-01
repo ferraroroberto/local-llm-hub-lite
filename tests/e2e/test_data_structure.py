@@ -1,8 +1,8 @@
-"""End-to-end test of the Data structure card on the Hub tab.
+"""End-to-end test of Settings › Data structure.
 
 The viewer's behaviour is proven in project-scaffolding and the route in
 ``tests/data_structure/test_schema_route.py``; ``/admin/api/schema`` is mocked here
-so this proves the app's wiring: the card reads only when opened, the row opens the
+so this proves the app's wiring: it reads only when Settings opens, the row opens the
 vendored sheet with its list and diagram, and Copy Mermaid works on a plain-http
 page, where the Clipboard API is missing and the copy runs inside the open modal.
 """
@@ -50,12 +50,11 @@ def test_data_structure_lists_the_database_and_copies_mermaid(page, admin_url):
     page.route("**/admin/api/schema", _schema)
     page.set_viewport_size({"width": 390, "height": 844})
     page.goto(admin_url, wait_until="load")
-    card = page.locator("#dataStructureCard")
-    expect(card).to_be_visible()
-    assert asks == [], "the card must not read while folded"
+    expect(page.locator("#hubUptime")).not_to_have_text("—")
+    assert asks == [], "nothing may read before Settings opens"
 
-    card.locator("summary").click()
-    row = card.locator(".data-structure-row")
+    page.click("#paneHub .home-settings")
+    row = page.locator("#dataStructure").locator(".data-structure-row")
     expect(row).to_contain_text("Usage log")
     expect(row).to_contain_text("2 tables")
 

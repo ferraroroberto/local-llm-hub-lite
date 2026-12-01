@@ -4,7 +4,7 @@
  * Fleet design system (~/.claude/design.md + design.dark.md). Token *names*
  * are this app's; their *values* are the spec's. Light = :root, dark =
  * [data-theme="dark"] (stamped pre-paint by the boot script in index.html;
- * the Hub-card sun/moon button flips it).
+ * the pane header's sun/moon button flips it).
  * P3 wide-gamut (oklch) twins override the saturated tokens behind
  * @media (color-gamut: p3) below.
  *
@@ -31,6 +31,7 @@
   --danger: #cf222e;
   --danger-text: #a40e26;   /* danger text on a danger tint */
   --attention: #9a6700;
+  --attention-text: #7d4e00; /* attention text on a card or its tint */
   /* derived surface roles (mapped onto the neutral tokens above) */
   --toggle-knob: #ffffff;       /* vendored switch: thumb */
   --input-bg: var(--card-off);
@@ -134,6 +135,7 @@
   --danger: #f85149;
   --danger-text: #ff7b72;
   --attention: #d29922;
+  --attention-text: #e3b341;
   --toggle-knob: var(--ink);
   /* Control fill sits above the card (card-off is a darker well, so a filled
      control would read as a hole); border-muted is the spec's dark control fill. */
@@ -293,22 +295,10 @@ h2 { display: flex; align-items: center; gap: 8px; }
  * headers match the disclosure summaries' icon size too. */
 .card-header h2 { margin: 0; font-size: var(--font-body); font-weight: 600; }
 .card-header h2 .icon { width: var(--icon-title); height: var(--icon-title); }
-.card-header-actions {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-}
 .card-actions {
   display: flex; gap: var(--space-sm); flex-wrap: wrap; margin-top: 10px;
   align-items: center;
 }
-/* Label + control row inside a card body (Hub tab text-size setting). */
-.setting-row {
-  display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm);
-  margin-top: 10px;
-}
-.setting-label { font-size: var(--font-label); font-weight: 500; }
-.setting-row .segmented { flex: 1; min-width: 220px; }
 /* Header-mounted icon action. Smaller than .icon-btn so it doesn't
  * dominate the card header. */
 .icon-header-btn {
@@ -341,50 +331,25 @@ h2 { display: flex; align-items: center; gap: 8px; }
  * .icon-btn.active (the Models tab's "Active only" filter). */
 .icon-header-btn.active { color: var(--accent); background: var(--accent-soft); }
 
-/* Hub card header — title + inline live status (dot + word), then
- * the action buttons on the right. */
-.hub-title-block {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-}
-.hub-live-status {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: var(--font-caption);
-  color: var(--muted);
-  font-weight: 500;
-}
-.hub-live-status .dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--muted);
-  flex-shrink: 0;
-}
-.hub-live-status.good   { color: var(--on); }
-.hub-live-status.good   .dot { background: var(--on); }
-.hub-live-status.warn   { color: var(--attention); }
-.hub-live-status.warn   .dot { background: var(--attention); }
-.hub-live-status.danger { color: var(--danger); }
-.hub-live-status.danger .dot { background: var(--danger); }
-
-/* Hub-card PID + Uptime sit on a single row, side by side. */
-.hub-meta-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 22px;
-  align-items: baseline;
-  font-size: var(--font-caption);
-  margin-bottom: 4px;
-}
-.hub-meta-row > span { display: inline-flex; gap: 6px; align-items: baseline; min-width: 0; }
-.hub-meta-row > span > span:first-child { color: var(--muted); }
-.hub-meta-row code { word-break: break-all; }
+/* ---------- page header (vendored home-head) ----------
+ * The disclosure's 52px is its content height inside two 1px borders (54px
+ * outside); the header is border-box, so it adds the borders back to stay a
+ * peer of the cards below it. `.app` lifts specificity over the vendored rule. */
+.app .card.home-head { min-height: calc(var(--row-md) + 2px); }
+/* Load card: how long the hub has been up, beside the title. */
+.hub-up { font-size: var(--font-body-sm); }
 
 /* ---------- buttons ---------- */
+/* The vendored tiers paint a button but do not lay out its content: a glyph
+   beside a label centres with a gap, as .launch-btn does at full width. */
+.button-ghost,
+.button-surface {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
 /* Primary per-card action layout — fill, border, radius, weight, and the
    48px min-height come from the vendored .button-primary
    (_vendored/button/button.css); this rule only owns the icon+label flex
@@ -874,10 +839,32 @@ h2 { display: flex; align-items: center; gap: 8px; }
 .install-missing .install-glyph { color: var(--muted); }
 .install-error .install-glyph { color: var(--danger); }
 
-/* ---------- data structure ----------
- * Its rows are the vendored settings-group's, inside a card body that already
- * insets them, so the row's own side padding is zeroed. */
-.data-structure-rows { --settings-pad: 0; }
+/* ---------- Settings ----------
+ * The gear's page is the vendored settings-group (a sentence-case label over
+ * an inset card per group); a row with a body opens it as a fitted sheet.
+ * Only the row additions below and the sheets' contents are this app's. */
+/* The vendored segmented control, placed as a row's one trailing item. */
+.settings-row > .segmented { flex: 0 1 auto; margin-left: auto; }
+/* A short fact (the build id and time) keeps its whole width: the vendored
+ * value would cap it at 55% of the row and cut the time with an ellipsis. */
+.settings-row-value.settings-row-value-whole { flex: none; max-width: none; }
+.settings-note { margin: 0 0 10px; font-size: var(--font-body-sm); }
+/* Settings › Worker pools: the pool's name over what it runs, a size field beside it. */
+.pool-row-label { flex-direction: column; align-items: flex-start; gap: 2px; }
+.pool-input {
+  flex-shrink: 0;
+  width: 72px;
+  background: var(--input-bg);
+  color: var(--ink);
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-md);
+  padding: 8px 10px;
+  font: inherit;
+  font-size: var(--font-label);
+  height: var(--control-h);
+  box-sizing: border-box;
+}
+.pool-pending { color: var(--attention-text); }
 
 /* ---------- empty state ----------
  * The canonical zero-items block is the vendored component

@@ -1,4 +1,4 @@
-"""Layout of the Health & install rows on a phone.
+"""Layout of the Settings › Health & install rows on a phone.
 
 Route-intercepts the status endpoint so the failing rows exist whatever this
 machine has installed. A row with a Fix button must read like one without: the
@@ -51,7 +51,8 @@ def test_fix_button_does_not_squeeze_the_row_on_a_phone(page, admin_url):
         ),
     )
     page.goto(admin_url, wait_until="load")
-    page.click("#installCard > summary")
+    page.click("#paneHub .home-settings")
+    page.click('#settingsDialog .settings-link[data-settings="health"]')
     page.wait_for_selector("#installRows .install-row button", state="visible", timeout=10000)
 
     plain, fixable = page.evaluate(_BOXES_JS)

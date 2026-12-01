@@ -1,7 +1,7 @@
-/* Data structure card: how the app's own databases are built.
+/* Settings › Data structure: how the app's own databases are built.
  *
  * The rows and the sheet are the vendored data-structure's (structure only, never a
- * row of data). Read each time the card opens, never polled.
+ * row of data). Read each time Settings opens, never polled.
  */
 
 import { jsonApi } from './api.js';
@@ -36,15 +36,13 @@ async function copyText(text) {
   }
 }
 
+/* Returns `{refresh}`, or null where the page has no group for it. */
 export function wireDataStructure() {
-  const card = document.getElementById('dataStructureCard');
-  if (!card) return;
-  const structure = initDataStructure(document.getElementById('dataStructure'), {
+  const group = document.getElementById('dataStructure');
+  if (!group) return null;
+  return initDataStructure(group, {
     endpoint: '/admin/api/schema',
     fetchJson: jsonApi,
     copyText,
-  });
-  card.addEventListener('toggle', function () {
-    if (card.open) structure.refresh();
   });
 }

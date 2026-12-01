@@ -17,7 +17,7 @@ def test_click_is_recorded_in_usage_summary(page, admin_url, hub_url):
         lambda r: posts.append(r.status) if r.url.endswith("/api/usage/events") else None,
     )
     page.goto(admin_url)
-    page.locator('[data-track="theme-toggle"]').click()
+    page.locator('#paneHub .theme-toggle').click()
     # Hiding the page flushes the client queue at once, instead of waiting out its 10 s timer.
     with page.expect_response(lambda r: r.url.endswith("/api/usage/events")):
         page.evaluate(

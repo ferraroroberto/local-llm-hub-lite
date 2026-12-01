@@ -71,6 +71,7 @@ What moves is declared in `[install.migrate]` of `.fleet.toml`. The installer do
 | `config/webapp_config.json` | the bearer token, legacy login password, extra allowed IPs, CORS origins and Telegram alert settings (compared by hash as a secret) |
 | `config/app_password.json` | the admin sign-in hash, when one was set (compared by hash as a secret) |
 | `config/models.local.yaml` | this PC's roster overlay, Nemotron included, when the old copy had one |
+| `config/worker_pools.json` | the worker pool sizes chosen in Settings, when any were saved |
 | `vendor/`, `models/` | the llama.cpp / whisper.cpp binaries and model weights, so nothing is downloaded again; it needs several GB of free disk |
 
 The usage database (`usage.sqlite3` in `C:\sqlite\local-llm-hub-lite\`) lives outside the repo folder and is shared: it stays where it is and the new copy finds it unchanged. Logs (`data/logs/`, `webapp/auth.log`, `tray-crash.log`) are history and are not copied.

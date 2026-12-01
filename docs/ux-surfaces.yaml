@@ -20,7 +20,7 @@ notes: >
   floating nav pill (a left rail from 1100 px on a fine pointer). Every card is a native details
   disclosure, so Enter and Space on its summary open and close it. Loopback callers are trusted and
   never see the sign-in sheet; a caller from another address sees it on the first 401. Settings has no
-  tab of its own. What it holds (theme, text size, Data structure) sits on the Hub tab. The text-size and
+  tab of its own; the gear in every tab's header opens it. The text-size and
   theme choices are stored in the browser (localStorage), the open tab too, and the Models tab's
   Active only filter. A ?token= query parameter on the page URL is stored as the bearer token and then
   stripped from the address bar.
@@ -34,7 +34,7 @@ walk:
 areas:
   - id: chrome
     title: Chrome
-    notes: What every tab shares. The nav, the build footer, the toast and the two banners or sheets that can appear over any tab.
+    notes: What every tab shares. The nav, the tab header, the build footer, the toast and the two banners or sheets that can appear over any tab.
   - id: hub
     title: Hub tab
     notes: Live status of the hub process and its diagnostics. Only this tab holds the two event streams, which stop while another tab is open.
@@ -46,7 +46,7 @@ areas:
     notes: One-off requests through the admin API (never counted as client traffic in the hub's own request ring).
   - id: settings
     title: Settings
-    notes: The two display choices, both persisted in the browser, and the Data structure card.
+    notes: The gear on every tab opens one full page. A row with a body opens it as a sheet over the page.
   - id: keys
     title: Keys and gestures
 
@@ -72,6 +72,29 @@ surfaces:
         via: Models
       - to: playground.screen
         via: Play
+
+  - id: chrome.header
+    area: chrome
+    title: Tab header
+    root: data-surface
+    reach:
+      - the first card of every tab
+    holds:
+      - the tab's glyph and title
+      - one live line, at most two exceptions, each in its tone, else one plain fact
+      - the theme toggle, a moon or a sun
+      - the Settings gear
+    does:
+      - the toggle flips between light and dark and remembers the choice; the glyph shows the action
+      - the gear opens Settings
+    states:
+      - "Hub: an unreachable hub, the number of errors listed, or failing install checks; else the uptime"
+      - "Models: failed or not confirmed backends; else how many are running; not confirmed when the read fails"
+      - "Play: no chat models, or not confirmed when the read fails; else how many chat models there are"
+    why: the fleet page header, the same on every tab, so Settings and the theme are never more than one tap away
+    links:
+      - to: settings.dialog
+        via: gear
 
   - id: chrome.toast
     area: chrome
@@ -150,16 +173,14 @@ surfaces:
     reach:
       - the Hub tab, the default on a first visit
     holds:
-      - the Hub status card
-      - Health and install
+      - the tab header
+      - the Load card
       - Live requests, Counters, Errors and Log, each folded
-      - Copilot usage and Data structure, folded
-    why: the cards under the status are folded by default so the tab opens on status and nothing scrolls past noise
+      - Copilot usage, folded
+    why: the cards under Load are folded by default so the tab opens on status and nothing scrolls past noise
     links:
       - to: hub.status
         via: top card
-      - to: hub.install
-        via: Health and install
       - to: hub.live-requests
         via: Live requests
       - to: hub.counters
@@ -170,38 +191,30 @@ surfaces:
         via: Log
       - to: hub.copilot-usage
         via: Copilot usage
-      - to: settings.data-structure
-        via: Data structure
 
   - id: hub.status
     area: hub
-    title: Hub status card
+    title: Load card
     root: data-surface
     reach:
-      - the top of the Hub tab
+      - the Hub tab's first card under the header
     holds:
-      - the title "Hub" with a live dot and word
-      - the process id and the uptime
+      - the title "Load" and how long the hub has been up
       - the sparkline tiles
-      - the theme toggle, right-aligned in the header
     does:
-      - polls the hub every few seconds and refreshes the dot, the PID and the uptime
+      - polls the hub every few seconds and refreshes the uptime
     states:
-      - up (green) while the status call answers
-      - unreachable (red) when it fails
-      - checking… before the first answer
+      - a dash for the uptime before the first answer
     links:
       - to: hub.sparklines
         via: tiles
-      - to: settings.theme
-        via: moon or sun button
 
   - id: hub.sparklines
     area: hub
     title: Resource tiles
     root: data-surface
     reach:
-      - inside the Hub status card, redrawn every 2 s while the Hub tab is open
+      - inside the Load card, redrawn every 2 s while the Hub tab is open
     holds:
       - a CPU tile
       - a GPU utilisation tile, only when a GPU is reported
@@ -211,39 +224,12 @@ surfaces:
       - a tile with fewer than two samples shows its percentage with no line
       - empty before the first sample arrives
 
-  - id: hub.install
-    area: hub
-    title: Health and install
-    root: data-surface
-    reach:
-      - the Hub tab's second card, folded
-    holds:
-      - a summary line, "N checks · overall" followed by the worst status
-      - one row per check with a status glyph, its label and its detail
-      - a Fix button on its own line under the detail, on a row whose check is missing or failed
-      - the Text size choice
-      - Fix all and Re-check
-    does:
-      - Fix runs that one repair, toasts the result and re-checks
-      - Fix all runs every repair in turn and re-checks
-      - Re-check reads the status again
-    states:
-      - the buttons read "Running…" while a repair runs and are disabled
-      - a failed Fix toasts the error and the button reads Retry
-      - overall status colours the summary ok, warn, missing or error
-    why: one card holds both the checks and their repairs, so nothing needs a terminal
-    links:
-      - to: settings.text-size
-        via: Text size
-      - to: chrome.toast
-        via: Fix, Fix all
-
   - id: hub.live-requests
     area: hub
     title: Live requests
     root: data-surface
     reach:
-      - the Hub tab's third card, folded
+      - the Hub tab's second card, folded
     holds:
       - a count badge
       - the 50 newest requests, newest first, each with its time, model, backend, status and latency, and its token counts
@@ -270,7 +256,7 @@ surfaces:
     title: Counters
     root: data-surface
     reach:
-      - the Hub tab's fourth card, folded
+      - the Hub tab's third card, folded
     holds:
       - a table with one row per backend and its requests, errors, p50, p95 and in and out tokens
       - a note that the counts reset when the hub restarts
@@ -282,7 +268,7 @@ surfaces:
     title: Errors
     root: data-surface
     reach:
-      - the Hub tab's fifth card, folded
+      - the Hub tab's fourth card, folded
     holds:
       - a count badge
       - the newest non-2xx responses, each with its time, model, backend, status and the first 80 characters of the error
@@ -304,7 +290,7 @@ surfaces:
     title: Log
     root: data-surface
     reach:
-      - the Hub tab's sixth card, folded
+      - the Hub tab's fifth card, folded
     holds:
       - a Pause button that turns into Resume
       - the live tail of the hub's own log, 800 lines at most
@@ -316,7 +302,7 @@ surfaces:
     title: Copilot usage
     root: data-surface
     reach:
-      - the Hub tab's seventh card, folded
+      - the Hub tab's sixth card, folded
     holds:
       - a table with Sessions and Requests over 7 and 30 days, for Copilot CLI and for VS Code chat
       - a line saying the numbers come from this computer's Copilot session files, with the date and time they were read
@@ -328,43 +314,124 @@ surfaces:
       - a note when a session file could not be read in full, or a session has no request total yet
       - "usage unknown, one line, when the hub cannot be asked"
 
-  - id: settings.theme
+  - id: settings.dialog
     area: settings
-    title: Theme toggle
+    title: Settings page
     root: data-surface
     reach:
-      - the moon or sun button in the Hub status card's header
-    does:
-      - flips between light and dark and remembers the choice
-    states:
-      - with no stored choice the page follows the system colour scheme
-    why: the glyph shows the action, a sun to go light and a moon to go dark
-
-  - id: settings.text-size
-    area: settings
-    title: Text size
-    root: data-surface
-    reach:
-      - the Text size row inside Health and install
+      - the gear in any tab's header
     holds:
-      - a three-way control, Small, Default and Large
+      - Display, Performance, Health, Data structure and About groups
+      - a close button
     does:
-      - rescales the type on every tab and remembers the step
+      - the gear opens it as the full Settings page; a row with a body opens it as a sheet
+    phone: a full-screen page
+    desktop: a centred column at the layout measure
+    links:
+      - to: settings.display
+      - to: settings.performance
+      - to: settings.health
+      - to: settings.data-structure
+      - to: settings.about
+
+  - id: settings.display
+    area: settings
+    title: Display
+    root: data-surface
+    reach:
+      - the Display group of Settings
+    holds:
+      - Text size, Small, Default or Large
+      - Theme, System, Light or Dark
+    does:
+      - each choice applies at once and is remembered on this device
+
+  - id: settings.performance
+    area: settings
+    title: Performance group
+    root: data-surface
+    reach:
+      - the Performance group of Settings
+    holds:
+      - Worker pools, with Defaults or how many sizes differ from them
+    does:
+      - opens the Worker pools sheet
+    states:
+      - not confirmed in the group's value when the read failed
+    links:
+      - to: settings.pools-page
+        via: Worker pools
+
+  - id: settings.pools-page
+    area: settings
+    title: Worker pools
+    root: data-surface
+    reach:
+      - Worker pools in Settings
+    holds:
+      - a note that sizes save to `config/worker_pools.json` and apply at the next hub restart
+      - one number field per pool (hot poll, heavy read, user action, backend lifecycle, backend ready), each with what it runs and its default
+      - Save, the sheet's one primary; the close button leaves without saving
+    does:
+      - Save writes every field at once; a size that is not a whole number from 1 to 64 is refused with the server's reason in a toast and nothing is written
+      - a line says a restart is pending while a saved size differs from the one running
+    why: the pools are built when the hub starts, so a saved size cannot take effect sooner
+
+  - id: settings.health
+    area: settings
+    title: Health group
+    root: data-surface
+    reach:
+      - the Health group of Settings
+    holds:
+      - Health & install, with how many checks pass
+    does:
+      - opens the Health and install sheet
+    states:
+      - checking… until the first answer, and not confirmed when the read failed
+      - a failing check shows its count in the attention tone
+    links:
+      - to: settings.health-page
+        via: Health & install
+
+  - id: settings.health-page
+    area: settings
+    title: Health and install
+    root: data-surface
+    reach:
+      - Health & install in Settings
+    holds:
+      - one row per check with a status glyph, its label and its detail
+      - a Fix button on its own line under the detail, on a row whose check is missing or failed
+      - Fix all, only once a check has something to fix
+      - Re-check
+    does:
+      - Fix runs that one repair, toasts the result and re-checks
+      - Fix all runs every repair in turn, toasts each failure by name and re-checks
+      - Re-check runs the checks again instead of reading the last report
+    states:
+      - the buttons read "Running…" while a repair runs and are disabled
+      - a failed Fix toasts the error and the button reads Retry
+      - Checking… before the first answer, and a line saying so when the checks could not be read
+    why: one sheet holds both the checks and their repairs, so nothing needs a terminal
+    links:
+      - to: chrome.toast
+        via: Fix, Fix all
 
   - id: settings.data-structure
     area: settings
-    title: Data structure card
+    title: Data structure group
     root: data-surface
     reach:
-      - the Hub tab's last card, folded
+      - the Data structure group of Settings
     holds:
       - "one row for the usage log: how many tables it has, or Unknown"
     does:
-      - the database is read each time the card opens, never on a poll
-      - a tap on the row opens that database's sheet
+      - a tap opens that database's sheet
+      - the database is read each time Settings opens, never on a poll
     states:
       - Checking… while an answer is awaited, when the row opens nothing
-      - Unknown when the database could not be read; never an empty one
+      - Unknown when the database could not be read, never an empty one
     links:
       - to: settings.data-structure-sheet
         via: a database row
@@ -374,7 +441,7 @@ surfaces:
     title: Data structure sheet
     root: data-surface
     reach:
-      - Hub tab › Data structure › a database
+      - Settings › Data structure › a database
     holds:
       - the tables as a list or a diagram of their links
       - one table with its neighbours, columns, links and indexes
@@ -387,6 +454,16 @@ surfaces:
     states:
       - a declared link is solid; one inferred from a column name is dashed and says so
       - a database that could not be read says why
+
+  - id: settings.about
+    area: settings
+    title: About
+    root: data-surface
+    reach:
+      - the About group of Settings
+    holds:
+      - Build, the short git sha and the build time
+      - Process, the hub's process id
 
   - id: models.screen
     area: models
@@ -408,7 +485,7 @@ surfaces:
     title: Models card
     root: data-surface
     reach:
-      - the Models tab's first card, open by default
+      - the Models tab's first card under the header, open by default
     holds:
       - an Active only toggle in the header
       - one explanatory line

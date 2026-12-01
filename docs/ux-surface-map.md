@@ -4,7 +4,7 @@
 
 Every surface a person can reach in this app, each under a stable id that its root element carries as `data-surface`. Each area has a diagram of how its surfaces connect; a rounded node is a surface in another area.
 
-The admin SPA served at /admin/ is one page with three tabs, Hub, Models and Play, switched by the floating nav pill (a left rail from 1100 px on a fine pointer). Every card is a native details disclosure, so Enter and Space on its summary open and close it. Loopback callers are trusted and never see the sign-in sheet; a caller from another address sees it on the first 401. Settings has no tab of its own. What it holds (theme, text size, Data structure) sits on the Hub tab. The text-size and theme choices are stored in the browser (localStorage), the open tab too, and the Models tab's Active only filter. A ?token= query parameter on the page URL is stored as the bearer token and then stripped from the address bar.
+The admin SPA served at /admin/ is one page with three tabs, Hub, Models and Play, switched by the floating nav pill (a left rail from 1100 px on a fine pointer). Every card is a native details disclosure, so Enter and Space on its summary open and close it. Loopback callers are trusted and never see the sign-in sheet; a caller from another address sees it on the first 401. Settings has no tab of its own; the gear in every tab's header opens it. The text-size and theme choices are stored in the browser (localStorage), the open tab too, and the Models tab's Active only filter. A ?token= query parameter on the page URL is stored as the bearer token and then stripped from the address bar.
 
 Walked 2026-11-18 against build `03ee6f3`, at widths 390, 1280, themes light, dark.
 
@@ -12,38 +12,41 @@ Walked 2026-11-18 against build `03ee6f3`, at widths 390, 1280, themes light, da
 
 | Area | Surfaces |
 |---|---|
-| [Chrome](#chrome) | 6 |
-| [Hub tab](#hub-tab) | 11 |
+| [Chrome](#chrome) | 7 |
+| [Hub tab](#hub-tab) | 10 |
 | [Models tab](#models-tab) | 6 |
 | [Play tab](#play-tab) | 5 |
-| [Settings](#settings) | 4 |
+| [Settings](#settings) | 9 |
 | [Keys and gestures](#keys-and-gestures) | 1 |
 
 ## Chrome
 
-What every tab shares. The nav, the build footer, the toast and the two banners or sheets that can appear over any tab.
+What every tab shares. The nav, the tab header, the build footer, the toast and the two banners or sheets that can appear over any tab.
 
 ```mermaid
 flowchart LR
   s0["Nav"]
-  s1["Toast"]
-  s2["Build readout"]
-  s3["Update banner"]
-  s4["Sign-in sheet"]
-  s5["Token in the address"]
-  s6(["Hub tab · Hub tab"])
-  s21(["Models tab · Models tab"])
-  s27(["Play tab · Play tab"])
-  s9(["Health and install · Hub tab"])
-  s23(["Backend tile · Models tab"])
-  s28(["Playground · Play tab"])
-  s0 -->|"Hub"| s6
-  s0 -->|"Models"| s21
-  s0 -->|"Play"| s27
-  s4 -->|"Signed in."| s1
-  s9 -->|"Fix, Fix all"| s1
-  s23 -->|"Start, Stop, Ping"| s1
-  s28 -->|"validation or failure"| s1
+  s1["Tab header"]
+  s2["Toast"]
+  s3["Build readout"]
+  s4["Update banner"]
+  s5["Sign-in sheet"]
+  s6["Token in the address"]
+  s7(["Hub tab · Hub tab"])
+  s26(["Models tab · Models tab"])
+  s32(["Play tab · Play tab"])
+  s17(["Settings page · Settings"])
+  s22(["Health and install · Settings"])
+  s28(["Backend tile · Models tab"])
+  s33(["Playground · Play tab"])
+  s0 -->|"Hub"| s7
+  s0 -->|"Models"| s26
+  s0 -->|"Play"| s32
+  s1 -->|"gear"| s17
+  s5 -->|"Signed in."| s2
+  s22 -->|"Fix, Fix all"| s2
+  s28 -->|"Start, Stop, Ping"| s2
+  s33 -->|"validation or failure"| s2
 ```
 
 ### `chrome.nav` Nav
@@ -61,6 +64,25 @@ flowchart LR
   - [Hub tab](#hubscreen-hub-tab) (Hub)
   - [Models tab](#modelsscreen-models-tab) (Models)
   - [Play tab](#playgroundscreen-play-tab) (Play)
+
+### `chrome.header` Tab header
+
+- **Root:** `data-surface`
+- **Reach:** the first card of every tab
+- **Holds:**
+  - the tab's glyph and title
+  - one live line, at most two exceptions, each in its tone, else one plain fact
+  - the theme toggle, a moon or a sun
+  - the Settings gear
+- **Does:**
+  - the toggle flips between light and dark and remembers the choice; the glyph shows the action
+  - the gear opens Settings
+- **States:**
+  - Hub: an unreachable hub, the number of errors listed, or failing install checks; else the uptime
+  - Models: failed or not confirmed backends; else how many are running; not confirmed when the read fails
+  - Play: no chat models, or not confirmed when the read fails; else how many chat models there are
+- **Why:** the fleet page header, the same on every tab, so Settings and the theme are never more than one tap away
+- **Leads to:** [Settings page](#settingsdialog-settings-page) (gear)
 
 ### `chrome.toast` Toast
 
@@ -118,10 +140,9 @@ Live status of the hub process and its diagnostics. Only this tab holds the two 
 
 ```mermaid
 flowchart LR
-  s6["Hub tab"]
-  s7["Hub status card"]
-  s8["Resource tiles"]
-  s9["Health and install"]
+  s7["Hub tab"]
+  s8["Load card"]
+  s9["Resource tiles"]
   s10["Live requests"]
   s11["No requests yet"]
   s12["Counters"]
@@ -130,23 +151,14 @@ flowchart LR
   s15["Log"]
   s16["Copilot usage"]
   s0(["Nav · Chrome"])
-  s19(["Data structure card · Settings"])
-  s17(["Theme toggle · Settings"])
-  s18(["Text size · Settings"])
-  s1(["Toast · Chrome"])
-  s0 -->|"Hub"| s6
-  s6 -->|"top card"| s7
-  s6 -->|"Health and install"| s9
-  s6 -->|"Live requests"| s10
-  s6 -->|"Counters"| s12
-  s6 -->|"Errors"| s13
-  s6 -->|"Log"| s15
-  s6 -->|"Copilot usage"| s16
-  s6 -->|"Data structure"| s19
-  s7 -->|"tiles"| s8
-  s7 -->|"moon or sun button"| s17
-  s9 -->|"Text size"| s18
-  s9 -->|"Fix, Fix all"| s1
+  s0 -->|"Hub"| s7
+  s7 -->|"top card"| s8
+  s7 -->|"Live requests"| s10
+  s7 -->|"Counters"| s12
+  s7 -->|"Errors"| s13
+  s7 -->|"Log"| s15
+  s7 -->|"Copilot usage"| s16
+  s8 -->|"tiles"| s9
   s10 -->|"no requests"| s11
   s13 -->|"none recorded"| s14
 ```
@@ -156,43 +168,34 @@ flowchart LR
 - **Root:** `data-surface`
 - **Reach:** the Hub tab, the default on a first visit
 - **Holds:**
-  - the Hub status card
-  - Health and install
+  - the tab header
+  - the Load card
   - Live requests, Counters, Errors and Log, each folded
-  - Copilot usage and Data structure, folded
-- **Why:** the cards under the status are folded by default so the tab opens on status and nothing scrolls past noise
+  - Copilot usage, folded
+- **Why:** the cards under Load are folded by default so the tab opens on status and nothing scrolls past noise
 - **Leads to:**
-  - [Hub status card](#hubstatus-hub-status-card) (top card)
-  - [Health and install](#hubinstall-health-and-install) (Health and install)
+  - [Load card](#hubstatus-load-card) (top card)
   - [Live requests](#hublive-requests-live-requests) (Live requests)
   - [Counters](#hubcounters-counters) (Counters)
   - [Errors](#huberrors-errors) (Errors)
   - [Log](#hublog-log) (Log)
   - [Copilot usage](#hubcopilot-usage-copilot-usage) (Copilot usage)
-  - [Data structure card](#settingsdata-structure-data-structure-card) (Data structure)
 
-### `hub.status` Hub status card
+### `hub.status` Load card
 
 - **Root:** `data-surface`
-- **Reach:** the top of the Hub tab
+- **Reach:** the Hub tab's first card under the header
 - **Holds:**
-  - the title "Hub" with a live dot and word
-  - the process id and the uptime
+  - the title "Load" and how long the hub has been up
   - the sparkline tiles
-  - the theme toggle, right-aligned in the header
-- **Does:** polls the hub every few seconds and refreshes the dot, the PID and the uptime
-- **States:**
-  - up (green) while the status call answers
-  - unreachable (red) when it fails
-  - checking… before the first answer
-- **Leads to:**
-  - [Resource tiles](#hubsparklines-resource-tiles) (tiles)
-  - [Theme toggle](#settingstheme-theme-toggle) (moon or sun button)
+- **Does:** polls the hub every few seconds and refreshes the uptime
+- **States:** a dash for the uptime before the first answer
+- **Leads to:** [Resource tiles](#hubsparklines-resource-tiles) (tiles)
 
 ### `hub.sparklines` Resource tiles
 
 - **Root:** `data-surface`
-- **Reach:** inside the Hub status card, redrawn every 2 s while the Hub tab is open
+- **Reach:** inside the Load card, redrawn every 2 s while the Hub tab is open
 - **Holds:**
   - a CPU tile
   - a GPU utilisation tile, only when a GPU is reported
@@ -202,33 +205,10 @@ flowchart LR
   - a tile with fewer than two samples shows its percentage with no line
   - empty before the first sample arrives
 
-### `hub.install` Health and install
-
-- **Root:** `data-surface`
-- **Reach:** the Hub tab's second card, folded
-- **Holds:**
-  - a summary line, "N checks · overall" followed by the worst status
-  - one row per check with a status glyph, its label and its detail
-  - a Fix button on its own line under the detail, on a row whose check is missing or failed
-  - the Text size choice
-  - Fix all and Re-check
-- **Does:**
-  - Fix runs that one repair, toasts the result and re-checks
-  - Fix all runs every repair in turn and re-checks
-  - Re-check reads the status again
-- **States:**
-  - the buttons read "Running…" while a repair runs and are disabled
-  - a failed Fix toasts the error and the button reads Retry
-  - overall status colours the summary ok, warn, missing or error
-- **Why:** one card holds both the checks and their repairs, so nothing needs a terminal
-- **Leads to:**
-  - [Text size](#settingstext-size-text-size) (Text size)
-  - [Toast](#chrometoast-toast) (Fix, Fix all)
-
 ### `hub.live-requests` Live requests
 
 - **Root:** `data-surface`
-- **Reach:** the Hub tab's third card, folded
+- **Reach:** the Hub tab's second card, folded
 - **Holds:**
   - a count badge
   - the 50 newest requests, newest first, each with its time, model, backend, status and latency, and its token counts
@@ -246,7 +226,7 @@ flowchart LR
 ### `hub.counters` Counters
 
 - **Root:** `data-surface`
-- **Reach:** the Hub tab's fourth card, folded
+- **Reach:** the Hub tab's third card, folded
 - **Holds:**
   - a table with one row per backend and its requests, errors, p50, p95 and in and out tokens
   - a note that the counts reset when the hub restarts
@@ -255,7 +235,7 @@ flowchart LR
 ### `hub.errors` Errors
 
 - **Root:** `data-surface`
-- **Reach:** the Hub tab's fifth card, folded
+- **Reach:** the Hub tab's fourth card, folded
 - **Holds:**
   - a count badge
   - the newest non-2xx responses, each with its time, model, backend, status and the first 80 characters of the error
@@ -270,7 +250,7 @@ flowchart LR
 ### `hub.log` Log
 
 - **Root:** `data-surface`
-- **Reach:** the Hub tab's sixth card, folded
+- **Reach:** the Hub tab's fifth card, folded
 - **Holds:**
   - a Pause button that turns into Resume
   - the live tail of the hub's own log, 800 lines at most
@@ -279,7 +259,7 @@ flowchart LR
 ### `hub.copilot-usage` Copilot usage
 
 - **Root:** `data-surface`
-- **Reach:** the Hub tab's seventh card, folded
+- **Reach:** the Hub tab's sixth card, folded
 - **Holds:**
   - a table with Sessions and Requests over 7 and 30 days, for Copilot CLI and for VS Code chat
   - a line saying the numbers come from this computer's Copilot session files, with the date and time they were read
@@ -296,21 +276,21 @@ One tile per backend the registry enables on this machine, and the role assignme
 
 ```mermaid
 flowchart LR
-  s21["Models tab"]
-  s22["Models card"]
-  s23["Backend tile"]
-  s24["Force stop confirmation"]
-  s25["No models"]
-  s26["Model decisions"]
+  s26["Models tab"]
+  s27["Models card"]
+  s28["Backend tile"]
+  s29["Force stop confirmation"]
+  s30["No models"]
+  s31["Model decisions"]
   s0(["Nav · Chrome"])
-  s1(["Toast · Chrome"])
-  s0 -->|"Models"| s21
-  s21 -->|"Models"| s22
-  s21 -->|"Model decisions"| s26
-  s22 -->|"each backend"| s23
-  s22 -->|"nothing to show"| s25
-  s23 -->|"Force stop"| s24
-  s23 -->|"Start, Stop, Ping"| s1
+  s2(["Toast · Chrome"])
+  s0 -->|"Models"| s26
+  s26 -->|"Models"| s27
+  s26 -->|"Model decisions"| s31
+  s27 -->|"each backend"| s28
+  s27 -->|"nothing to show"| s30
+  s28 -->|"Force stop"| s29
+  s28 -->|"Start, Stop, Ping"| s2
 ```
 
 ### `models.screen` Models tab
@@ -327,7 +307,7 @@ flowchart LR
 ### `models.list` Models card
 
 - **Root:** `data-surface`
-- **Reach:** the Models tab's first card, open by default
+- **Reach:** the Models tab's first card under the header, open by default
 - **Holds:**
   - an Active only toggle in the header
   - one explanatory line
@@ -396,19 +376,19 @@ One-off requests through the admin API (never counted as client traffic in the h
 
 ```mermaid
 flowchart LR
-  s27["Play tab"]
-  s28["Playground"]
-  s29["More options"]
-  s30["Transcribe"]
-  s31["File picker"]
+  s32["Play tab"]
+  s33["Playground"]
+  s34["More options"]
+  s35["Transcribe"]
+  s36["File picker"]
   s0(["Nav · Chrome"])
-  s1(["Toast · Chrome"])
-  s0 -->|"Play"| s27
-  s27 -->|"Playground"| s28
-  s27 -->|"Transcribe"| s30
-  s28 -->|"More options"| s29
-  s28 -->|"validation or failure"| s1
-  s30 -->|"Choose file"| s31
+  s2(["Toast · Chrome"])
+  s0 -->|"Play"| s32
+  s32 -->|"Playground"| s33
+  s32 -->|"Transcribe"| s35
+  s33 -->|"More options"| s34
+  s33 -->|"validation or failure"| s2
+  s35 -->|"Choose file"| s36
 ```
 
 ### `playground.screen` Play tab
@@ -467,55 +447,129 @@ flowchart LR
 
 ## Settings
 
-The two display choices, both persisted in the browser, and the Data structure card.
+The gear on every tab opens one full page. A row with a body opens it as a sheet over the page.
 
 ```mermaid
 flowchart LR
-  s17["Theme toggle"]
-  s18["Text size"]
-  s19["Data structure card"]
-  s20["Data structure sheet"]
-  s6(["Hub tab · Hub tab"])
-  s7(["Hub status card · Hub tab"])
-  s9(["Health and install · Hub tab"])
-  s6 -->|"Data structure"| s19
-  s7 -->|"moon or sun button"| s17
-  s9 -->|"Text size"| s18
-  s19 -->|"a database row"| s20
+  s17["Settings page"]
+  s18["Display"]
+  s19["Performance group"]
+  s20["Worker pools"]
+  s21["Health group"]
+  s22["Health and install"]
+  s23["Data structure group"]
+  s24["Data structure sheet"]
+  s25["About"]
+  s1(["Tab header · Chrome"])
+  s2(["Toast · Chrome"])
+  s1 -->|"gear"| s17
+  s17 --> s18
+  s17 --> s19
+  s17 --> s21
+  s17 --> s23
+  s17 --> s25
+  s19 -->|"Worker pools"| s20
+  s21 -->|"Health & install"| s22
+  s22 -->|"Fix, Fix all"| s2
+  s23 -->|"a database row"| s24
 ```
 
-### `settings.theme` Theme toggle
+### `settings.dialog` Settings page
 
 - **Root:** `data-surface`
-- **Reach:** the moon or sun button in the Hub status card's header
-- **Does:** flips between light and dark and remembers the choice
-- **States:** with no stored choice the page follows the system colour scheme
-- **Why:** the glyph shows the action, a sun to go light and a moon to go dark
+- **Reach:** the gear in any tab's header
+- **Holds:**
+  - Display, Performance, Health, Data structure and About groups
+  - a close button
+- **Does:** the gear opens it as the full Settings page; a row with a body opens it as a sheet
+- **Phone:** a full-screen page
+- **Desktop:** a centred column at the layout measure
+- **Leads to:**
+  - [Display](#settingsdisplay-display)
+  - [Performance group](#settingsperformance-performance-group)
+  - [Health group](#settingshealth-health-group)
+  - [Data structure group](#settingsdata-structure-data-structure-group)
+  - [About](#settingsabout-about)
 
-### `settings.text-size` Text size
+### `settings.display` Display
 
 - **Root:** `data-surface`
-- **Reach:** the Text size row inside Health and install
-- **Holds:** a three-way control, Small, Default and Large
-- **Does:** rescales the type on every tab and remembers the step
+- **Reach:** the Display group of Settings
+- **Holds:**
+  - Text size, Small, Default or Large
+  - Theme, System, Light or Dark
+- **Does:** each choice applies at once and is remembered on this device
 
-### `settings.data-structure` Data structure card
+### `settings.performance` Performance group
 
 - **Root:** `data-surface`
-- **Reach:** the Hub tab's last card, folded
+- **Reach:** the Performance group of Settings
+- **Holds:** Worker pools, with Defaults or how many sizes differ from them
+- **Does:** opens the Worker pools sheet
+- **States:** not confirmed in the group's value when the read failed
+- **Leads to:** [Worker pools](#settingspools-page-worker-pools) (Worker pools)
+
+### `settings.pools-page` Worker pools
+
+- **Root:** `data-surface`
+- **Reach:** Worker pools in Settings
+- **Holds:**
+  - a note that sizes save to `config/worker_pools.json` and apply at the next hub restart
+  - one number field per pool (hot poll, heavy read, user action, backend lifecycle, backend ready), each with what it runs and its default
+  - Save, the sheet's one primary; the close button leaves without saving
+- **Does:**
+  - Save writes every field at once; a size that is not a whole number from 1 to 64 is refused with the server's reason in a toast and nothing is written
+  - a line says a restart is pending while a saved size differs from the one running
+- **Why:** the pools are built when the hub starts, so a saved size cannot take effect sooner
+
+### `settings.health` Health group
+
+- **Root:** `data-surface`
+- **Reach:** the Health group of Settings
+- **Holds:** Health & install, with how many checks pass
+- **Does:** opens the Health and install sheet
+- **States:**
+  - checking… until the first answer, and not confirmed when the read failed
+  - a failing check shows its count in the attention tone
+- **Leads to:** [Health and install](#settingshealth-page-health-and-install) (Health & install)
+
+### `settings.health-page` Health and install
+
+- **Root:** `data-surface`
+- **Reach:** Health & install in Settings
+- **Holds:**
+  - one row per check with a status glyph, its label and its detail
+  - a Fix button on its own line under the detail, on a row whose check is missing or failed
+  - Fix all, only once a check has something to fix
+  - Re-check
+- **Does:**
+  - Fix runs that one repair, toasts the result and re-checks
+  - Fix all runs every repair in turn, toasts each failure by name and re-checks
+  - Re-check runs the checks again instead of reading the last report
+- **States:**
+  - the buttons read "Running…" while a repair runs and are disabled
+  - a failed Fix toasts the error and the button reads Retry
+  - Checking… before the first answer, and a line saying so when the checks could not be read
+- **Why:** one sheet holds both the checks and their repairs, so nothing needs a terminal
+- **Leads to:** [Toast](#chrometoast-toast) (Fix, Fix all)
+
+### `settings.data-structure` Data structure group
+
+- **Root:** `data-surface`
+- **Reach:** the Data structure group of Settings
 - **Holds:** one row for the usage log: how many tables it has, or Unknown
 - **Does:**
-  - the database is read each time the card opens, never on a poll
-  - a tap on the row opens that database's sheet
+  - a tap opens that database's sheet
+  - the database is read each time Settings opens, never on a poll
 - **States:**
   - Checking… while an answer is awaited, when the row opens nothing
-  - Unknown when the database could not be read; never an empty one
+  - Unknown when the database could not be read, never an empty one
 - **Leads to:** [Data structure sheet](#settingsdata-structure-sheet-data-structure-sheet) (a database row)
 
 ### `settings.data-structure-sheet` Data structure sheet
 
 - **Root:** `data-surface`
-- **Reach:** Hub tab › Data structure › a database
+- **Reach:** Settings › Data structure › a database
 - **Holds:**
   - the tables as a list or a diagram of their links
   - one table with its neighbours, columns, links and indexes
@@ -529,11 +583,19 @@ flowchart LR
   - a declared link is solid; one inferred from a column name is dashed and says so
   - a database that could not be read says why
 
+### `settings.about` About
+
+- **Root:** `data-surface`
+- **Reach:** the About group of Settings
+- **Holds:**
+  - Build, the short git sha and the build time
+  - Process, the hub's process id
+
 ## Keys and gestures
 
 ```mermaid
 flowchart LR
-  s32["Nav keys"]
+  s37["Nav keys"]
 ```
 
 ### `keys.nav-arrows` Nav keys
@@ -549,22 +611,26 @@ flowchart LR
 | [Nav](#chromenav-nav) | Hub | [Hub tab](#hubscreen-hub-tab) |
 | [Nav](#chromenav-nav) | Models | [Models tab](#modelsscreen-models-tab) |
 | [Nav](#chromenav-nav) | Play | [Play tab](#playgroundscreen-play-tab) |
+| [Tab header](#chromeheader-tab-header) | gear | [Settings page](#settingsdialog-settings-page) |
 | [Sign-in sheet](#sharedlogin-sign-in-sheet) | Signed in. | [Toast](#chrometoast-toast) |
-| [Hub tab](#hubscreen-hub-tab) | top card | [Hub status card](#hubstatus-hub-status-card) |
-| [Hub tab](#hubscreen-hub-tab) | Health and install | [Health and install](#hubinstall-health-and-install) |
+| [Hub tab](#hubscreen-hub-tab) | top card | [Load card](#hubstatus-load-card) |
 | [Hub tab](#hubscreen-hub-tab) | Live requests | [Live requests](#hublive-requests-live-requests) |
 | [Hub tab](#hubscreen-hub-tab) | Counters | [Counters](#hubcounters-counters) |
 | [Hub tab](#hubscreen-hub-tab) | Errors | [Errors](#huberrors-errors) |
 | [Hub tab](#hubscreen-hub-tab) | Log | [Log](#hublog-log) |
 | [Hub tab](#hubscreen-hub-tab) | Copilot usage | [Copilot usage](#hubcopilot-usage-copilot-usage) |
-| [Hub tab](#hubscreen-hub-tab) | Data structure | [Data structure card](#settingsdata-structure-data-structure-card) |
-| [Hub status card](#hubstatus-hub-status-card) | tiles | [Resource tiles](#hubsparklines-resource-tiles) |
-| [Hub status card](#hubstatus-hub-status-card) | moon or sun button | [Theme toggle](#settingstheme-theme-toggle) |
-| [Health and install](#hubinstall-health-and-install) | Text size | [Text size](#settingstext-size-text-size) |
-| [Health and install](#hubinstall-health-and-install) | Fix, Fix all | [Toast](#chrometoast-toast) |
+| [Load card](#hubstatus-load-card) | tiles | [Resource tiles](#hubsparklines-resource-tiles) |
 | [Live requests](#hublive-requests-live-requests) | no requests | [No requests yet](#hublive-requests-empty-no-requests-yet) |
 | [Errors](#huberrors-errors) | none recorded | [No errors](#huberrors-empty-no-errors) |
-| [Data structure card](#settingsdata-structure-data-structure-card) | a database row | [Data structure sheet](#settingsdata-structure-sheet-data-structure-sheet) |
+| [Settings page](#settingsdialog-settings-page) |  | [Display](#settingsdisplay-display) |
+| [Settings page](#settingsdialog-settings-page) |  | [Performance group](#settingsperformance-performance-group) |
+| [Settings page](#settingsdialog-settings-page) |  | [Health group](#settingshealth-health-group) |
+| [Settings page](#settingsdialog-settings-page) |  | [Data structure group](#settingsdata-structure-data-structure-group) |
+| [Settings page](#settingsdialog-settings-page) |  | [About](#settingsabout-about) |
+| [Performance group](#settingsperformance-performance-group) | Worker pools | [Worker pools](#settingspools-page-worker-pools) |
+| [Health group](#settingshealth-health-group) | Health & install | [Health and install](#settingshealth-page-health-and-install) |
+| [Health and install](#settingshealth-page-health-and-install) | Fix, Fix all | [Toast](#chrometoast-toast) |
+| [Data structure group](#settingsdata-structure-data-structure-group) | a database row | [Data structure sheet](#settingsdata-structure-sheet-data-structure-sheet) |
 | [Models tab](#modelsscreen-models-tab) | Models | [Models card](#modelslist-models-card) |
 | [Models tab](#modelsscreen-models-tab) | Model decisions | [Model decisions](#modelsdecisions-model-decisions) |
 | [Models card](#modelslist-models-card) | each backend | [Backend tile](#modelsrow-backend-tile) |

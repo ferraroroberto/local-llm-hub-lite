@@ -86,10 +86,9 @@ def test_each_tab_opens_on_a_phone(page, admin_url, browser_name):
     page.wait_for_selector("#paneModels", state="hidden", timeout=3000)
     page.wait_for_selector("#panePlayground", state="hidden", timeout=3000)
     # Let the first poll settle so the snapshot reflects the populated
-    # UI rather than the "checking…" placeholder in the Hub card header.
+    # UI rather than the "Reading hub…" placeholder in the Hub header.
     page.wait_for_function(
-        "document.getElementById('hubLiveStatusText') && "
-        "document.getElementById('hubLiveStatusText').textContent.indexOf('checking') === -1",
+        "document.getElementById('hubHeadLine').textContent.indexOf('Reading') === -1",
         timeout=8000,
     )
     _snapshot(page, "hub-390x844", browser_name)
@@ -111,7 +110,7 @@ def test_each_tab_opens_on_a_phone(page, admin_url, browser_name):
 
 
 def test_text_size_control_persists(page, admin_url):
-    """The Hub-tab Small/Default/Large control scales the root font-size,
+    """The Settings Small/Default/Large control scales the root font-size,
     survives a reload via the pre-paint stamp, and works in both themes (#34)."""
     page.goto(admin_url, wait_until="load")
     for theme in ("light", "dark"):
@@ -123,7 +122,7 @@ def test_text_size_control_persists(page, admin_url):
         assert page.evaluate("document.documentElement.dataset.theme") == theme
         assert page.evaluate("document.documentElement.dataset.textsize") == "default"
 
-        page.click("#installCard > summary")
+        page.click("#paneHub .home-settings")
         for step, px in (("large", "18px"), ("small", "15px"), ("default", "16px")):
             page.click(f"#textSizeControl [data-textsize='{step}']")
             assert page.evaluate("document.documentElement.dataset.textsize") == step

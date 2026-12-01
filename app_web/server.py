@@ -52,6 +52,7 @@ from .routers import (
     playground,
     roles,
     version,
+    worker_pools,
 )
 from .routers._helpers import STATIC_DIR
 
@@ -196,12 +197,13 @@ def create_app() -> FastAPI:
     app.include_router(models.router)
     app.include_router(roles.router)
     app.include_router(playground.router)
+    app.include_router(worker_pools.router)
     # Local-only view/tap log. Behind the bearer-token middleware like every /api route;
     # static/usage.js hands the vendored client the bearer header.
     app.include_router(usage_router(
         runtime_db_path("local-llm-hub-lite", "usage.sqlite3", create=True),
     ))
-    # Data structure card: the tables and links of each SQLite database this app keeps,
+    # Settings › Data structure: the tables and links of each SQLite database this app keeps,
     # structure only, never a row. The path is resolved without create=True, so a file that
     # is not there reads Unknown instead of being made.
     app.include_router(schema_router(

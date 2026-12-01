@@ -7,6 +7,7 @@
 
 import { els, state, MODELS_ACTIVE_ONLY_KEY } from './state.js';
 import { jsonApi, postJson, toast, escapeHtml, fmtGb } from './api.js';
+import { renderHeadStatus } from './_vendored/home-head/home-head.js';
 import { icon } from './_vendored/icons/icons.js';
 import {
   servingState, isServing, servingBadge, canStart, canStop, onDemandWord,
@@ -17,7 +18,23 @@ export async function fetchModels() {
     const body = await jsonApi('/admin/api/models');
     state.models = body.models || [];
     renderModels();
-  } catch (_) { /* ignore */ }
+    renderHeadLine();
+  } catch (exc) {
+    if (String(exc.message) === 'auth required') return;
+    renderHeadStatus(els.modelsHeadLine, [{ text: 'Not confirmed', tone: 'attention' }]);
+  }
+}
+
+/* The header line: failed or unconfirmed backends, else how many are running. */
+function renderHeadLine() {
+  const own = state.models.filter(function (m) { return m.controllable; });
+  const count = function (name) {
+    return own.filter(function (m) { return servingState(m) === name; }).length;
+  };
+  const parts = [];
+  if (count('failed')) parts.push({ text: count('failed') + ' failed', tone: 'danger' });
+  if (count('unknown')) parts.push({ text: count('unknown') + ' not confirmed', tone: 'attention' });
+  renderHeadStatus(els.modelsHeadLine, parts, own.filter(isServing).length + ' running');
 }
 
 // A row counts as "active" if it's a controllable backend in any state but
