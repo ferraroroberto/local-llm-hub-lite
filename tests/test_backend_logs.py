@@ -39,6 +39,7 @@ class _FakeModel:
     port = None
     engine = None
     backend = "openai"
+    virtual = False
 
 
 def _patch_spawn(monkeypatch, tmp_path, token: str) -> None:

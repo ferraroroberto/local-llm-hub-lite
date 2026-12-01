@@ -35,8 +35,8 @@
 #                  never launched or downloaded, routes via inject_extra only.
 #                  A row cannot be both virtual and runtime-backed: the hub
 #                  refuses it rather than serve one model under another's id
-#   inject_extra   server-side defaults folded into the upstream OpenAI
-#                  payload on every /v1/chat/completions call for this id
+#   inject_extra   server-side defaults folded into the upstream llama-server
+#                  payload on every chat call and token count for this id
 #                  (caller-sent fields win) — the mechanism behind a
 #                  no-think alias
 #
@@ -65,7 +65,7 @@ tray:
 
 hosts:
   local:
-    enabled: [qwen35_4b, whisper]
+    enabled: [qwen35_4b, qwen35_4b_nothink, whisper]
 
 models:
   # --- agentic_light / agentic_heavy: Qwen3.5-4B on llama-server ---------
@@ -107,6 +107,19 @@ models:
       # clients ignore — they then see empty content.
       - "--reasoning-format"
       - "none"
+
+  # --- chat, by id: the Qwen backend above with thinking off ---------------
+  # With thinking on, Qwen sometimes ends its turn inside the <think> block,
+  # which the hub strips, leaving an empty reply. A client that cannot send
+  # `chat_template_kwargs` picks this id instead. `port` is qwen35_4b's:
+  # an overlay that moves one has to move both.
+  qwen35_4b_nothink:
+    display_name: qwen3.5-4b-nothink
+    backend: openai
+    virtual: true
+    port: 8021
+    inject_extra:
+      chat_template_kwargs: { enable_thinking: false }
 
   # --- audio_transcribe: whisper-large-v3-turbo on whisper-server --------
   # OpenAI-compatible POST /v1/audio/transcriptions; reachable through the

@@ -54,12 +54,12 @@ class Model:
     args: List[str] = field(default_factory=list)
     # A *virtual* model is an alias of another backend: it shares an existing
     # backend's ``port`` (so ``url`` already points at the running process) and
-    # has no engine / weights of its own. It is never launched, downloaded, or
-    # offered as a controllable process in the admin UI — it only exists to
-    # route the chat shape with an ``inject_extra`` overlay.
+    # has no engine / weights of its own. It is never launched, adopted,
+    # downloaded, or offered as a controllable process — it only exists to
+    # route chat requests with an ``inject_extra`` overlay.
     virtual: bool = False
-    # Server-side defaults folded into the upstream OpenAI ``extra`` payload on
-    # every /v1/chat/completions for this id (caller-sent fields win). Used by
+    # Server-side defaults folded into the upstream ``extra`` payload of every
+    # chat call and token count for this id (caller-sent fields win). Used by
     # the no-think alias to deliver ``chat_template_kwargs={enable_thinking:
     # false}`` to clients that can't send it themselves.
     inject_extra: Optional[Dict[str, Any]] = None
@@ -233,6 +233,20 @@ def is_spawnable(model: Model) -> bool:
 def is_launchable(model: Model) -> bool:
     """True when ``model`` owns its own spawnable process: spawnable, not a virtual alias."""
     return is_spawnable(model) and not model.virtual
+
+
+def serving_row(model: Model) -> Model:
+    """The row whose process answers for ``model``.
+
+    ``model`` itself, or for a virtual alias the enabled launchable row on the
+    same port. An alias with no such row is returned unchanged.
+    """
+    if not model.virtual:
+        return model
+    return next(
+        (m for m in enabled_models() if is_launchable(m) and m.port == model.port),
+        model,
+    )
 
 
 def launchable_local_ids(host: Optional[HostProfile] = None) -> List[str]:

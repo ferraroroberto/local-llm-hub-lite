@@ -74,7 +74,7 @@ def _event_stream(
                 messages=messages,
                 max_tokens=req.max_tokens,
                 temperature=req.temperature,
-                extra={"stream_options": {"include_usage": True}},
+                extra={**(model.inject_extra or {}), "stream_options": {"include_usage": True}},
             )) as raw, closing(iter_cleaned_sse(raw)) as cleaned:
                 yield from iter_openai_anthropic_sse(cleaned, state)
     except UpstreamError as e:

@@ -30,7 +30,7 @@ import threading
 import time
 from typing import Any, Dict, Optional
 
-from .model_registry import STARTUP_ON_DEMAND, Model
+from .model_registry import STARTUP_ON_DEMAND, Model, serving_row
 from .process.outcomes import Outcome
 from .process.serving_state import LOAD_DEADLINE_S, ServingState
 
@@ -138,9 +138,11 @@ def tracking(model: Model) -> RequestTracking:
 
     Tracking is a no-op unless the row declares ``startup: on_demand`` — an
     eager row is never unloaded. See :class:`RequestTracking` for the two
-    call shapes.
+    call shapes. A request to a virtual alias counts against the row that
+    serves it, so the backend is not unloaded under it.
     """
-    return RequestTracking(model.id, is_on_demand(model))
+    owner = serving_row(model)
+    return RequestTracking(owner.id, is_on_demand(owner))
 
 
 def _idle_state(model_id: str) -> tuple[int, Optional[float]]:
@@ -185,7 +187,8 @@ def _warn_on_vram_overcommit(model: Model) -> Optional[int]:
 def ensure_ready(model: Model, deadline_s: float = READY_DEADLINE_S) -> None:
     """Make sure an on-demand local backend is up before a request hits it.
 
-    No-op for eager rows and virtual aliases. For a cold local on-demand
+    A virtual alias stands for the row that serves it (``serving_row``).
+    No-op for eager rows. For a cold local on-demand
     backend this spawns it and blocks (the caller runs in a worker thread,
     off the event loop) polling ``is_reachable`` until it answers or
     ``deadline_s`` expires — raising :class:`OnDemandNotReady` so the route
@@ -193,6 +196,7 @@ def ensure_ready(model: Model, deadline_s: float = READY_DEADLINE_S) -> None:
     """
     from .process import backend_process as bp
 
+    model = serving_row(model)
     if not is_on_demand(model) or model.virtual or not model.port:
         return
     if bp.is_reachable(model, timeout=0.4):

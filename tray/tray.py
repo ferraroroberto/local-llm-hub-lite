@@ -38,7 +38,7 @@ import httpx
 import pystray
 
 from src.host_profile import CONFIG_PATH, _load_config, hub_port
-from src.model_registry import Model, enabled_models, is_spawnable
+from src.model_registry import Model, enabled_models, is_launchable
 from src.no_window import NO_WINDOW
 from src.process.backend_process import STOP_KILL_WAIT_S, STOP_TERMINATE_WAIT_S
 from src.process.server_process import WIN_NEW_GROUP, lan_ip
@@ -232,7 +232,7 @@ class TrayApp:
         self._stop_event = threading.Event()
         # Menu entries are the enabled rows that run a local llama/whisper server.
         self._models: List[Model] = [
-            m for m in enabled_models() if is_spawnable(m)
+            m for m in enabled_models() if is_launchable(m)
         ]
         # The webapp config holds the bearer token we append to copied URLs.
         # Generate one on first boot so we never have an unprotected non-

@@ -84,9 +84,12 @@ def _tokenize(root: str, text: str) -> int:
     return len(_read(response, url, "tokens", list))
 
 
-def _count(root: str, messages: List[Dict[str, Any]]) -> Dict[str, Any]:
+def _count(
+    root: str, messages: List[Dict[str, Any]], extra: Dict[str, Any]
+) -> Dict[str, Any]:
     url = f"{root}/apply-template"
-    response = _post(url, {"messages": messages})
+    # ``extra`` changes what the template renders (thinking off, say).
+    response = _post(url, {**extra, "messages": messages})
     if response.status_code in _NO_ROUTE_STATUSES:
         text = "\n".join(str(m["content"]) for m in messages)
         return {
@@ -116,7 +119,7 @@ def count_tokens(model: Model, req: MessagesRequest) -> Dict[str, Any]:
     # /apply-template and /tokenize hang off the server root, not off /v1.
     root = base_url.rstrip("/").removesuffix("/v1")
     with _on_demand.tracking(model):
-        result = _count(root, messages)
+        result = _count(root, messages, model.inject_extra or {})
     logger.info(
         "/v1/messages/count_tokens model=%s -> input_tokens=%d exact=%s",
         req.model, result["input_tokens"], result["exact"],

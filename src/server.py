@@ -393,7 +393,7 @@ def chat_completions(req: ChatCompletionRequest, request: Request) -> Response:
     if model.backend == "openai":
         # On-demand lifecycle: a cold ``startup: on_demand`` local
         # backend is spawned here and the request blocks until it answers
-        # (distinct 503 on load failure). No-op for eager/virtual rows.
+        # (distinct 503 on load failure). No-op for eager rows.
         _ensure_backend_ready(model)
 
     if req.stream and model.backend == "openai":

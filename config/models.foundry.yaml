@@ -25,7 +25,7 @@
 
 hosts:
   local:
-    enabled: [qwen35_4b, nemotron4b, nemotron_asr, whisper]
+    enabled: [qwen35_4b, qwen35_4b_nothink, nemotron4b, nemotron_asr, whisper]
 
 models:
   # The role alias follows the role target; one row carries it at a time.

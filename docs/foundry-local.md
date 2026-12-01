@@ -18,7 +18,7 @@ An optional model roster for a PC that opts in: **Nemotron 3 Nano 4B** for chat 
 
 `setup --no-enable` does steps 1, 2 and 4 without enabling the roster. `python -m src.foundry status` exits 0 when a `foundry-local` row is enabled, the SDK installed and its variant cached, and 1 otherwise. `setup.bat`'s checklist runs it, so a PC that has not opted in reads `off` with the opt-in hint.
 
-The overlay enables `qwen35_4b`, `nemotron4b`, `nemotron_asr` and `whisper`, points the `audio_transcribe` role (and its alias) at `nemotron_asr`, and leaves every other row as shipped. Edit `config/models.local.yaml` for this PC's own changes (a row's `startup: on_demand` on a small GPU, say); `config/models.yaml` stays as pulled.
+The overlay enables `qwen35_4b` (and its no-think alias `qwen35_4b_nothink`), `nemotron4b`, `nemotron_asr` and `whisper`, points the `audio_transcribe` role (and its alias) at `nemotron_asr`, and leaves every other row as shipped. Edit `config/models.local.yaml` for this PC's own changes (a row's `startup: on_demand` on a small GPU, say); `config/models.yaml` stays as pulled.
 
 ## Parakeet TDT (offline, not streaming)
 
@@ -29,7 +29,7 @@ To transcribe with it, opt in as above, then set these keys in `config/models.lo
 ```yaml
 hosts:
   local:
-    enabled: [qwen35_4b, nemotron4b, nemotron_asr, parakeet_asr, whisper]
+    enabled: [qwen35_4b, qwen35_4b_nothink, nemotron4b, nemotron_asr, parakeet_asr, whisper]
 
 models:
   whisper:

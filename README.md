@@ -16,6 +16,8 @@ Default model lineup (edit `config/models.yaml` to change it):
 | `agentic_light` / `agentic_heavy` | `qwen3.5-4b` (Q4_K_M, ~2.1 GB VRAM) | `llama-server` | `:8021` |
 | `audio_transcribe` | `whisper-large-v3-turbo` (~2 GB VRAM) | `whisper-server` | `:8022` |
 
+`qwen3.5-4b-nothink` is the same Qwen backend with thinking off, for a client that cannot send `chat_template_kwargs`; with thinking on, Qwen sometimes ends inside its reasoning block and the reply comes back empty.
+
 Optional Nemotron roster, for a PC that opts in with `.venv\Scripts\python.exe -m src.foundry setup` (Microsoft Foundry Local SDK, an optional extra; a PC without it keeps the table above). It is enabled by a machine-local overlay and turns Whisper into the fallback: [docs/foundry-local.md](docs/foundry-local.md).
 
 | Role | Model | Backend | Port |
@@ -130,7 +132,7 @@ hub:    { port: 8020, bind_host: "0.0.0.0" }
 tray:   { autostart_hub: true, hub_ready_timeout_s: 30 }
 hosts:
   local:
-    enabled: [qwen35_4b, whisper]
+    enabled: [qwen35_4b, qwen35_4b_nothink, whisper]
     vram_mb: 8192                    # optional discrete-GPU VRAM ceiling;
                                       # unset disables the on-demand
                                       # overcommit warning below
@@ -155,10 +157,12 @@ models:
     args: [...]                     # extra backend CLI args
   qwen35_4b_nothink:
     display_name: qwen3.5-4b-nothink
-    virtual: true                   # alias of another backend's port; never
-                                     # launched/downloaded or offered in the admin UI
-    inject_extra:                   # server-side defaults folded into every
-      chat_template_kwargs: { enable_thinking: false }   # /v1/chat/completions call (caller wins)
+    backend: openai
+    virtual: true                   # alias of the backend on `port`; never
+                                     # launched, stopped or downloaded
+    port: 8021                      # that backend's port: move both together
+    inject_extra:                   # server-side defaults folded into every chat
+      chat_template_kwargs: { enable_thinking: false }   # call and token count
 roles:  { ... }                     # display card in the Models tab
 ```
 
