@@ -108,17 +108,23 @@ async def errors_recent(limit: int = 50) -> Dict[str, Any]:
 
 # ----------------------------------------------------------------- stats
 
-# The sampler ticks every 2 s; a reading older than this means it stalled (a slow
-# nvidia-smi) or has not run yet, and is never served as current.
+# While watched the sampler ticks every 2 s; a reading older than this means it
+# stalled (a slow nvidia-smi), has not run yet, or was sleeping at the idle
+# cadence, and is never served as current.
 _STATS_MAX_AGE_S = 10.0
 
 
 @router.get("/api/hub/stats")
 async def stats() -> Dict[str, Any]:
-    """The 2 s sampler's last reading from memory; a live read only when it is stale.
+    """The sampler's last reading from memory; a live read only when it is stale.
 
-    The live read's gpu_stats() shells out to nvidia-smi (3s timeout), so it runs
-    off the event loop to keep the rest of /admin snappy."""
+    The read marks a viewer watching, which holds the sampler at the live cadence
+    (and wakes it from the idle one). The live read's gpu_stats() shells out to
+    nvidia-smi (3s timeout), so it runs off the event loop to keep the rest of
+    /admin snappy."""
+    from src.health.live_stats import LIVE
+
+    LIVE.note_demand()
     snapshot = OBS.latest_resources(_STATS_MAX_AGE_S)
     if snapshot is None:
         from src import system_stats
