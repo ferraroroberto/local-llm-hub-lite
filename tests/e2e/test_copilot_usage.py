@@ -12,6 +12,8 @@ import json
 
 from playwright.sync_api import expect
 
+from tests.e2e._surface import surface
+
 
 def _source(source_id: str, label: str, week: tuple, month: tuple, reason=None) -> dict:
     return {
@@ -55,4 +57,5 @@ def test_copilot_usage_shows_counts_and_unknown(page, admin_url):
     expect(other.locator('tr[data-field="requests"] td')).to_have_text(["Requests", "unknown", "unknown"])
     expect(card).to_contain_text("VS Code chat: no session folder found.")
     expect(card).to_contain_text("session files at")
+    surface(page, "hub.copilot-usage")
     assert page.evaluate("(b => b.scrollWidth <= b.clientWidth)(document.querySelector('#copilotUsage .counters-wrap'))")

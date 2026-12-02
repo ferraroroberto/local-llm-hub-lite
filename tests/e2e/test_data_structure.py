@@ -13,6 +13,8 @@ import json
 
 from playwright.sync_api import expect
 
+from tests.e2e._surface import surface
+
 
 def _column(name: str, pk: int = 0) -> dict:
     return {"name": name, "type": "INTEGER", "pk": pk, "not_null": False, "generated": False}
@@ -61,6 +63,7 @@ def test_data_structure_lists_the_database_and_copies_mermaid(page, admin_url):
     row.click()
     sheet = page.locator(".data-structure-sheet")
     expect(sheet.locator(".schema-row")).to_have_count(2)
+    surface(page, "settings.data-structure-sheet")
 
     page.evaluate(_PLAIN_HTTP_CLIPBOARD)
     sheet.locator(".schema-copy").click()

@@ -25,6 +25,8 @@ from pathlib import Path
 import httpx
 import pytest
 
+from tests.e2e._surface import surface
+
 pytestmark = pytest.mark.usefixtures("admin_url")
 
 SNAPSHOT_DIR = Path(__file__).parent / "snapshots"
@@ -92,10 +94,12 @@ def test_each_tab_opens_on_a_phone(page, admin_url, browser_name):
         timeout=8000,
     )
     _snapshot(page, "hub-390x844", browser_name)
+    surface(page, "hub.screen")
 
     page.click("#tabModels")
     page.wait_for_selector("#paneModels", state="visible", timeout=3000)
     _snapshot(page, "models-390x844", browser_name)
+    surface(page, "models.screen")
 
     page.click("#tabPlayground")
     page.wait_for_selector("#panePlayground", state="visible", timeout=3000)
@@ -107,6 +111,7 @@ def test_each_tab_opens_on_a_phone(page, admin_url, browser_name):
         timeout=10000,
     )
     _snapshot(page, "playground-390x844", browser_name)
+    surface(page, "playground.screen")
 
 
 def test_text_size_control_persists(page, admin_url):

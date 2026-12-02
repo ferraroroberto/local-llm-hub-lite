@@ -32,6 +32,7 @@ usage_track_scan = { src = "scripts/usage_track_scan.py", sha = "7577aece617ad36
 ux_surface_ratchet = { src = "scripts/ux_surface_ratchet.py", sha = "48db2132dab2dfc38b6154948ca17fd1f4b9232f", dest = "scripts/ux_surface_ratchet.py" }
 ux_surface_map = { src = "scripts/ux_surface_map.py", sha = "7577aece617ad366e7df8ef522d511184b445144", dest = "scripts/ux_surface_map.py" }
 classify_e2e = { src = "scripts/classify_e2e.py", sha = "f911e1c5adc679fee1522e748d9f4fc4c140561d", dest = "scripts/classify_e2e.py" }
+surface_capture = { src = "tests/e2e/_surface.py", sha = "c52594aa8229d12e99c71e7553bb392eae65ec15", dest = "tests/e2e/_surface.py" }
 build_info = { src = "src/build_info.py", sha = "db08b78dabcd817616ca4fc2954035466d2435d7", dest = "src/build_info.py" }
 health_routes = { src = "src/health_routes.py", sha = "732c304a4735d4e654f5acb3b6f53b7db67d47ef", dest = "src/health_routes.py" }
 restart_check = { src = "src/restart_check.py", sha = "f8c2f66eae7a69f3c834386579702ed5b747d7af", dest = "src/restart_check.py" }
@@ -356,8 +357,7 @@ derive = "derive"
 # [ci.nightly] -- the Mac Mini nightly's settings (project-scaffolding docs/mac-runner.md,
 # "The [ci.nightly] table"). The unit leg skips tests marked `windows_only` (pytest.ini);
 # the e2e leg boots the hub itself (tests/e2e/conftest.py hub_url) on Playwright WebKit.
-# No `views`: the iOS Simulator smoke needs a [design.review.synthetic] command this repo
-# does not declare.
+# No `views` are declared, so the iOS Simulator smoke does not run.
 [ci.nightly]
 python       = "3.12"
 requirements = ["requirements.txt", "requirements-dev.txt"]
@@ -587,6 +587,18 @@ enabled      = true
 smoke        = ["{python}", "-m", "scripts.smoke_hub", "{port}", "{data_dir}"]
 ready_path   = "/health"
 data_dir_env = "LOCAL_LLM_HUB_LITE_DATA_DIR"
+
+# The /design-review walk reads the app's theme from this localStorage key, so a dark capture is dark.
+[design.review]
+theme_storage_key = "llmhub.theme"
+
+# The /design-review walk's synthetic instance (schema: fleet-config
+# skills/_lib/design_review/plan.py). `measure --synthetic` and `--e2e` boot this
+# throwaway hub (scripts/design_review_synthetic.py: invented registry, settings and
+# runtime data on a free loopback port) and never probe or touch the live :8020 hub.
+[design.review.synthetic]
+command           = ["scripts/design_review_synthetic.py"]
+startup_timeout_s = 90
 
 # Accepted design-drift exceptions (schema: fleet-config architecture/README.md).
 [[design.accepted]]

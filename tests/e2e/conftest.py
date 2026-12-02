@@ -28,6 +28,7 @@ from tests.e2e._port_pool import (  # noqa: F401 - port-pool report hooks
     pytest_runtest_makereport,
     pytest_terminal_summary,
 )
+from tests.e2e._surface import pytest_collection_modifyitems  # noqa: F401 - design-surface capture mode keeps only capturing tests
 
 logger = logging.getLogger(__name__)
 
