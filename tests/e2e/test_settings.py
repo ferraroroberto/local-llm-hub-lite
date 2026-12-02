@@ -11,6 +11,8 @@ import json
 
 from playwright.sync_api import expect
 
+from tests.e2e._surface import surface
+
 POOLS = {"hot-poll": 8, "user-action": 4}
 ONE_MISSING = {"worst_status": "missing", "checks": [
     {"id": "venv", "label": "Virtual environment", "status": "ok", "detail": ""},
@@ -32,6 +34,7 @@ def test_the_gear_opens_settings_on_every_tab_and_the_theme_persists(page, admin
         page.click(f"#tab{tab}")
         page.click(f"#pane{tab} .home-settings")
         expect(page.locator("#settingsDialog")).to_be_visible()
+        surface(page, "settings.dialog")
         page.click("#settingsCloseBtn")
         expect(page.locator("#settingsDialog")).to_be_hidden()
 
@@ -74,6 +77,7 @@ def test_a_worker_pool_size_is_saved_and_refused_with_its_reason(page, admin_url
     expect(page.locator("#poolsSummary")).to_have_text("Defaults")
     page.click('#settingsDialog .settings-link[data-settings="pools"]')
     expect(page.locator("#poolsPending")).to_be_hidden()
+    surface(page, "settings.pools-page")
 
     page.fill("#poolSize-user-action", "65")
     page.click("#poolsSaveBtn")
@@ -98,6 +102,7 @@ def test_health_names_the_failing_check_and_a_failed_repair(page, admin_url):
     page.click("#paneHub .home-settings")
     expect(page.locator("#installSummary")).to_have_text("1 check failing of 2")
     page.click('#settingsDialog .settings-link[data-settings="health"]')
+    surface(page, "settings.health-page")
     page.click("#installFixAllBtn")
     expect(page.locator("#toast")).to_contain_text("llama_cpp (boom)")
 

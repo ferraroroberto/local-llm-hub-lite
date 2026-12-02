@@ -18,6 +18,8 @@ import json
 import pytest
 from playwright.sync_api import Page, Route, expect
 
+from tests.e2e._surface import surface
+
 pytestmark = pytest.mark.usefixtures("admin_url")
 
 TOKEN_KEY = "llmhub.token"
@@ -50,6 +52,7 @@ def test_wrong_password_then_correct_password_signs_in(page: Page, admin_url: st
     page.goto(admin_url)
     sheet = page.locator("dialog.sign-in")
     expect(sheet).to_be_visible()
+    surface(page, "shared.login")
     page.locator("dialog.sign-in input[type=password]").fill("nope")
     page.locator("dialog.sign-in [data-track=sign-in-submit]").click()
     expect(page.locator("dialog.sign-in [role=alert]")).to_have_text("Wrong password")

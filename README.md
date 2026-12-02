@@ -236,6 +236,8 @@ The browser suite shares one context per engine and names a drained loopback por
 
 A runtime request check (`tests/e2e/budget/`) loads `/admin/` on a fake clock and counts its `/admin/api/` requests: at most `[request_budget] visible_requests_per_minute` from `.fleet.toml` in a visible minute, none while hidden (bar one usage-log flush), one catch-up read per path on return; a missing budget key reports NOT CONFIRMED, never a pass.
 
+The fleet's design review measures the admin SPA on a disposable hub, never the live one: `scripts/design_review_synthetic.py` (named in `.fleet.toml [design.review.synthetic]`) boots a hub with two invented on-demand models, scratch settings and a scratch runtime-data folder on a free loopback port, prints its `URL=`, and exits when its stdin closes. Tests mark each surface they open with `surface(page, "<area>.<surface>")` (`tests/e2e/_surface.py`, inert outside a design-review run).
+
 CI (`.github/workflows/e2e.yml`) runs the same three steps on every PR/push to `main` — advisory, the local gate is the contract.
 
 ## Scope & usage policy
