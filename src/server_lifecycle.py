@@ -143,9 +143,10 @@ async def _on_demand_idle_loop() -> None:
 
 
 async def _resource_sampler() -> None:
-    """Background task that samples RAM + CPU + GPU usage every 2 s.
+    """Background task that samples RAM + CPU + GPU usage at the demand-paced cadence.
 
-    The sampling itself runs in a worker thread: ``gpu_stats()``
+    ``src.health.live_stats`` owns the cadence (2 s while a viewer reads the
+    stats, 30 s otherwise). The sampling itself runs in a worker thread: ``gpu_stats()``
     shells out to nvidia-smi, which stalls for seconds when the GPU is
     busy serving models — calling it inline here blocked the whole event
     loop every 2 s, and any HTTP client with a 5 s timeout (the e2e
@@ -153,6 +154,7 @@ async def _resource_sampler() -> None:
     endpoint. Same off-the-loop treatment ``/api/hub/stats`` already has.
     """
     from . import system_stats
+    from .health.live_stats import LIVE
     from .hub_observability import StatSample
 
     def _sample_sync():
@@ -183,7 +185,7 @@ async def _resource_sampler() -> None:
             )
         except Exception:  # noqa: BLE001 — sampler must not die
             pass
-        await asyncio.sleep(2.0)
+        await LIVE.sleep(LIVE.interval_s())
 
 
 def register(app) -> None:
