@@ -216,6 +216,7 @@ def create_app() -> FastAPI:
         targets=[RestartTarget("app", "Restart app", TRAY_RESTART)],
         status_dir=runtime_data_dir("local-llm-hub-lite") / "restart",
         guard=require_authenticated,
+        startup_target="app",
     ))
 
     return app

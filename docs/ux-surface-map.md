@@ -12,7 +12,7 @@ Walked 2026-11-18 against build `03ee6f3`, at widths 390, 1280, themes light, da
 
 | Area | Surfaces |
 |---|---|
-| [Chrome](#chrome) | 7 |
+| [Chrome](#chrome) | 8 |
 | [Hub tab](#hub-tab) | 10 |
 | [Models tab](#models-tab) | 6 |
 | [Play tab](#play-tab) | 5 |
@@ -30,23 +30,24 @@ flowchart LR
   s2["Toast"]
   s3["Build readout"]
   s4["Update banner"]
-  s5["Sign-in sheet"]
-  s6["Token in the address"]
-  s7(["Hub tab · Hub tab"])
-  s26(["Models tab · Models tab"])
-  s32(["Play tab · Play tab"])
-  s17(["Settings page · Settings"])
-  s22(["Health and install · Settings"])
-  s28(["Backend tile · Models tab"])
-  s33(["Playground · Play tab"])
-  s0 -->|"Hub"| s7
-  s0 -->|"Models"| s26
-  s0 -->|"Play"| s32
-  s1 -->|"gear"| s17
-  s5 -->|"Signed in."| s2
-  s22 -->|"Fix, Fix all"| s2
-  s28 -->|"Start, Stop, Ping"| s2
-  s33 -->|"validation or failure"| s2
+  s5["Startup update toast"]
+  s6["Sign-in sheet"]
+  s7["Token in the address"]
+  s8(["Hub tab · Hub tab"])
+  s27(["Models tab · Models tab"])
+  s33(["Play tab · Play tab"])
+  s18(["Settings page · Settings"])
+  s23(["Health and install · Settings"])
+  s29(["Backend tile · Models tab"])
+  s34(["Playground · Play tab"])
+  s0 -->|"Hub"| s8
+  s0 -->|"Models"| s27
+  s0 -->|"Play"| s33
+  s1 -->|"gear"| s18
+  s6 -->|"Signed in."| s2
+  s23 -->|"Fix, Fix all"| s2
+  s29 -->|"Start, Stop, Ping"| s2
+  s34 -->|"validation or failure"| s2
 ```
 
 ### `chrome.nav` Nav
@@ -113,6 +114,22 @@ flowchart LR
   - the dismiss button hides the banner until the server moves to yet another build
 - **Why:** stamped by the vendored build-watch component, which builds the banner itself
 
+### `app.startup-update` Startup update toast
+
+- **Root:** `data-surface`
+- **Reach:** appears over any tab once per hub start when the checkout is behind its remote, or when Update automatically is on and the check could not pull
+- **Holds:**
+  - the text "Update available" with Pull and restart
+  - the text "Update downloaded" with Restart, after Update automatically pulled
+  - the text "Not updated automatically" with the reason and no button, when the checkout is ahead, diverged, dirty, on another branch or unreadable, or a pull was refused
+  - a dismiss button
+- **Does:**
+  - Pull and restart fast-forwards the checkout, runs the hub's own restart, confirms the new build and reloads the page
+  - the dismiss button hides it until the hub starts again
+  - never restarts without the tap
+- **States:** nothing shows when the checkout is in sync, the check is still running after 60 s or its answer cannot be read
+- **Why:** stamped by the vendored page-foot startup-update component, which builds the toast itself
+
 ### `shared.login` Sign-in sheet
 
 - **Root:** `data-surface`
@@ -140,27 +157,27 @@ Live status of the hub process and its diagnostics. Only this tab holds the two 
 
 ```mermaid
 flowchart LR
-  s7["Hub tab"]
-  s8["Load card"]
-  s9["Resource tiles"]
-  s10["Live requests"]
-  s11["No requests yet"]
-  s12["Counters"]
-  s13["Errors"]
-  s14["No errors"]
-  s15["Log"]
-  s16["Copilot usage"]
+  s8["Hub tab"]
+  s9["Load card"]
+  s10["Resource tiles"]
+  s11["Live requests"]
+  s12["No requests yet"]
+  s13["Counters"]
+  s14["Errors"]
+  s15["No errors"]
+  s16["Log"]
+  s17["Copilot usage"]
   s0(["Nav · Chrome"])
-  s0 -->|"Hub"| s7
-  s7 -->|"top card"| s8
-  s7 -->|"Live requests"| s10
-  s7 -->|"Counters"| s12
-  s7 -->|"Errors"| s13
-  s7 -->|"Log"| s15
-  s7 -->|"Copilot usage"| s16
-  s8 -->|"tiles"| s9
-  s10 -->|"no requests"| s11
-  s13 -->|"none recorded"| s14
+  s0 -->|"Hub"| s8
+  s8 -->|"top card"| s9
+  s8 -->|"Live requests"| s11
+  s8 -->|"Counters"| s13
+  s8 -->|"Errors"| s14
+  s8 -->|"Log"| s16
+  s8 -->|"Copilot usage"| s17
+  s9 -->|"tiles"| s10
+  s11 -->|"no requests"| s12
+  s14 -->|"none recorded"| s15
 ```
 
 ### `hub.screen` Hub tab
@@ -276,21 +293,21 @@ One tile per backend the registry enables on this machine, and the role assignme
 
 ```mermaid
 flowchart LR
-  s26["Models tab"]
-  s27["Models card"]
-  s28["Backend tile"]
-  s29["Force stop confirmation"]
-  s30["No models"]
-  s31["Model decisions"]
+  s27["Models tab"]
+  s28["Models card"]
+  s29["Backend tile"]
+  s30["Force stop confirmation"]
+  s31["No models"]
+  s32["Model decisions"]
   s0(["Nav · Chrome"])
   s2(["Toast · Chrome"])
-  s0 -->|"Models"| s26
-  s26 -->|"Models"| s27
-  s26 -->|"Model decisions"| s31
-  s27 -->|"each backend"| s28
-  s27 -->|"nothing to show"| s30
-  s28 -->|"Force stop"| s29
-  s28 -->|"Start, Stop, Ping"| s2
+  s0 -->|"Models"| s27
+  s27 -->|"Models"| s28
+  s27 -->|"Model decisions"| s32
+  s28 -->|"each backend"| s29
+  s28 -->|"nothing to show"| s31
+  s29 -->|"Force stop"| s30
+  s29 -->|"Start, Stop, Ping"| s2
 ```
 
 ### `models.screen` Models tab
@@ -376,19 +393,19 @@ One-off requests through the admin API (never counted as client traffic in the h
 
 ```mermaid
 flowchart LR
-  s32["Play tab"]
-  s33["Playground"]
-  s34["More options"]
-  s35["Transcribe"]
-  s36["File picker"]
+  s33["Play tab"]
+  s34["Playground"]
+  s35["More options"]
+  s36["Transcribe"]
+  s37["File picker"]
   s0(["Nav · Chrome"])
   s2(["Toast · Chrome"])
-  s0 -->|"Play"| s32
-  s32 -->|"Playground"| s33
-  s32 -->|"Transcribe"| s35
-  s33 -->|"More options"| s34
-  s33 -->|"validation or failure"| s2
-  s35 -->|"Choose file"| s36
+  s0 -->|"Play"| s33
+  s33 -->|"Playground"| s34
+  s33 -->|"Transcribe"| s36
+  s34 -->|"More options"| s35
+  s34 -->|"validation or failure"| s2
+  s36 -->|"Choose file"| s37
 ```
 
 ### `playground.screen` Play tab
@@ -451,27 +468,27 @@ The gear on every tab opens one full page. A row with a body opens it as a sheet
 
 ```mermaid
 flowchart LR
-  s17["Settings page"]
-  s18["Display"]
-  s19["Performance group"]
-  s20["Worker pools"]
-  s21["Health group"]
-  s22["Health and install"]
-  s23["Data structure group"]
-  s24["Data structure sheet"]
-  s25["About"]
+  s18["Settings page"]
+  s19["Display"]
+  s20["Performance group"]
+  s21["Worker pools"]
+  s22["Health group"]
+  s23["Health and install"]
+  s24["Data structure group"]
+  s25["Data structure sheet"]
+  s26["About"]
   s1(["Tab header · Chrome"])
   s2(["Toast · Chrome"])
-  s1 -->|"gear"| s17
-  s17 --> s18
-  s17 --> s19
-  s17 --> s21
-  s17 --> s23
-  s17 --> s25
-  s19 -->|"Worker pools"| s20
-  s21 -->|"Health & install"| s22
-  s22 -->|"Fix, Fix all"| s2
-  s23 -->|"a database row"| s24
+  s1 -->|"gear"| s18
+  s18 --> s19
+  s18 --> s20
+  s18 --> s22
+  s18 --> s24
+  s18 --> s26
+  s20 -->|"Worker pools"| s21
+  s22 -->|"Health & install"| s23
+  s23 -->|"Fix, Fix all"| s2
+  s24 -->|"a database row"| s25
 ```
 
 ### `settings.dialog` Settings page
@@ -590,12 +607,17 @@ flowchart LR
 - **Holds:**
   - Build, the short git sha and the build time
   - Process, the hub's process id
+  - Update automatically, a switch, off by default, with the hint "Pulls when the app starts"
+- **Does:** the switch saves on the hub, and with it on the hub pulls a checkout that is only behind when it starts, then the startup toast offers Restart
+- **States:**
+  - the row stays hidden when the hub cannot be asked
+  - a refused save leaves the switch where it was and the hint says why
 
 ## Keys and gestures
 
 ```mermaid
 flowchart LR
-  s37["Nav keys"]
+  s38["Nav keys"]
 ```
 
 ### `keys.nav-arrows` Nav keys

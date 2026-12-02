@@ -76,3 +76,24 @@ def test_the_sheets_update_endpoints_are_wired_to_routes_the_admin_app_serves():
         assert f"{option}: '/admin{route}'" in main_js
         # A cross-origin POST is refused (403) before any git runs; a 404 would mean no such route.
         assert client.post(route, headers=headers).status_code == 403
+
+
+def test_the_startup_update_toast_and_setting_are_wired_to_routes_the_admin_app_serves():
+    # Both the toast and the Settings row default to /api/restart/...; under /admin they must
+    # name the prefixed paths or the startup check and the setting miss with a 404.
+    static = ROOT / "app_web" / "static"
+    main_js = (static / "main.js").read_text(encoding="utf-8")
+    settings_js = (static / "settings.js").read_text(encoding="utf-8")
+    assert "startupEndpoint: '/admin/api/restart/startup-check'" in main_js
+    assert "endpoint: '/admin/api/restart/auto-update'" in settings_js
+    client = _admin_client()
+    # A router whose startup handler never ran (no lifespan here) reads not-started, never in sync.
+    startup = client.get("/api/restart/startup-check")
+    assert startup.status_code == 200
+    assert startup.json()["state"] == "not-started"
+    assert client.get("/api/restart/auto-update").status_code == 200
+    # Both routes sit behind the bearer gate for a remote caller.
+    for route in ("/api/restart/startup-check", "/api/restart/auto-update"):
+        assert client.get(route, headers=_PROXY_HEADERS).status_code == 401
+    cross_origin = {**_PROXY_HEADERS, "Authorization": f"Bearer {TOKEN}", "Origin": "https://elsewhere.example"}
+    assert client.post("/api/restart/auto-update", json={"enabled": True}, headers=cross_origin).status_code == 403

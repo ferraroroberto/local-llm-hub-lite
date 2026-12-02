@@ -136,6 +136,25 @@ surfaces:
       - the dismiss button hides the banner until the server moves to yet another build
     why: stamped by the vendored build-watch component, which builds the banner itself
 
+  - id: app.startup-update
+    area: chrome
+    title: Startup update toast
+    root: data-surface
+    reach:
+      - appears over any tab once per hub start when the checkout is behind its remote, or when Update automatically is on and the check could not pull
+    holds:
+      - the text "Update available" with Pull and restart
+      - the text "Update downloaded" with Restart, after Update automatically pulled
+      - the text "Not updated automatically" with the reason and no button, when the checkout is ahead, diverged, dirty, on another branch or unreadable, or a pull was refused
+      - a dismiss button
+    does:
+      - Pull and restart fast-forwards the checkout, runs the hub's own restart, confirms the new build and reloads the page
+      - the dismiss button hides it until the hub starts again
+      - never restarts without the tap
+    states:
+      - nothing shows when the checkout is in sync, the check is still running after 60 s or its answer cannot be read
+    why: stamped by the vendored page-foot startup-update component, which builds the toast itself
+
   - id: shared.login
     area: chrome
     title: Sign-in sheet
@@ -464,6 +483,12 @@ surfaces:
     holds:
       - Build, the short git sha and the build time
       - Process, the hub's process id
+      - Update automatically, a switch, off by default, with the hint "Pulls when the app starts"
+    does:
+      - the switch saves on the hub, and with it on the hub pulls a checkout that is only behind when it starts, then the startup toast offers Restart
+    states:
+      - the row stays hidden when the hub cannot be asked
+      - a refused save leaves the switch where it was and the hint says why
 
   - id: models.screen
     area: models

@@ -1,7 +1,7 @@
 /* Settings: the gear on every pane opens the vendored full Settings page
  * (settings-group): Display (text size, theme), Performance (worker pool
  * sizes), Health (Health & install), Data structure (the hub's database,
- * data_structure.js) and About (build, process id).
+ * data_structure.js) and About (build, process id, Update automatically).
  *
  * A row with a body (Worker pools, Health & install) opens it as a fitted sheet
  * over the page, on every width. Text size keeps the vendored control and its
@@ -10,10 +10,11 @@
  */
 
 import { els, state } from './state.js';
-import { jsonApi, postJson, toast, escapeHtml } from './api.js';
+import { jsonApi, postJson, postStatus, toast, escapeHtml } from './api.js';
 import { icon } from './_vendored/icons/icons.js';
 import { bindTextSize } from './_vendored/text-size/text-size.js';
 import { fmtBuildTime } from './_vendored/page-foot/page-foot.js';
+import { bindAutoUpdate } from './_vendored/auto-update/auto-update.js';
 import { fetchWorkerPools } from './pools.js';
 import { renderHeadLine as renderHubHeadLine } from './hub.js';
 import { wireDataStructure } from './data_structure.js';
@@ -146,6 +147,12 @@ export function wireSettings() {
   const dialog = els.settingsDialog;
   if (!dialog || !dialog.showModal) return;
   if (els.textSizeControl) bindTextSize(els.textSizeControl, APP_PREFIX);
+  const autoUpdateRow = document.getElementById('autoUpdateRow');
+  if (autoUpdateRow) {
+    bindAutoUpdate(autoUpdateRow, {
+      endpoint: '/admin/api/restart/auto-update', fetchJson: jsonApi, postJson: postStatus,
+    });
+  }
   const structure = wireDataStructure();
   document.querySelectorAll('.home-settings').forEach(function (btn) {
     btn.addEventListener('click', function () {

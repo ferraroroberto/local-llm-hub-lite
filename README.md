@@ -129,7 +129,7 @@ Every tab opens with the same header: the tab's title, one live line that names 
 - **Worker pools:** how many threads each of the hub's five request pools may use (`GET`/`PUT /admin/api/worker-pools`, 1 to 64). Saved to the gitignored `config/worker_pools.json` and read when the hub starts, so a size applies at the next restart.
 - **Health & install:** the install checks with their Fix buttons; the last report is served for up to 5 min and re-run in the background, Re-check re-runs it now.
 - **Data structure:** how the app's own SQLite database (the usage log) is built, its tables as a list or a diagram of their links, with **Copy Mermaid**. It is read when Settings opens (`GET /admin/api/schema`), read-only: structure only, never a row, and nothing written beside the file. This is the vendored `data-structure` component; a new database is one more `SchemaDatabase` row in `app_web/server.py`.
-- **About:** the running build and the hub's process id.
+- **About:** the running build, the hub's process id and **Update automatically**, a switch kept by the hub and off by default (`GET`/`POST /admin/api/restart/auto-update`). With it on, the hub pulls a checkout that is only behind when it starts. It never restarts by itself.
 
 ## Configuration reference
 
@@ -217,6 +217,8 @@ Where new code goes, and the structure ratchet that enforces it: [`docs/layout.m
 ## Restart & verify
 
 The canonical restart is **`./.venv/Scripts/python.exe -m scripts.restart_hub`** (the same from PowerShell and Git Bash), which runs `tray.bat --restart` by absolute path and exits non-zero unless a different process serves `HEAD` — an orphan-proof reclaim-then-start (kills the tray subtree, reclaims `:8020` by repo-scoped PID via the vendored `scripts\tray_lifecycle.ps1`, starts fresh, verifies the new build's `git_sha`). It never touches the model backend ports. Confirm with `GET /health` and `GET /healthz` (the `/admin/api/version` and `/api/version` payloads carry `git_sha`).
+
+Once per hub start the hub also checks its remote (`GET /admin/api/restart/startup-check`). A checkout that is only behind shows "Update available · **Pull and restart**" over the page: one tap fast-forwards it, runs the tray restart above and confirms the new build. A checkout that is ahead, diverged, dirty or on another branch is never pulled. Nothing restarts without the tap.
 
 Before shipping a change, run the local gate:
 

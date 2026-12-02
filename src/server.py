@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import logging
 from contextlib import closing
+from functools import partial
 from typing import Any, Dict, Iterator, List, Optional, Union
 
 from fastapi import FastAPI, HTTPException, Request
@@ -122,6 +123,7 @@ install_cors(app, getattr(app.state, "webapp_config", None))
 # server_lifecycle.py — server.py stays app construction +
 # route registration.
 from .server_lifecycle import register as _register_lifecycle  # noqa: E402
+from .server_lifecycle import start_mounted_app  # noqa: E402
 
 _register_lifecycle(app)
 
@@ -141,6 +143,7 @@ def _mount_admin() -> None:
         admin_app = _create_admin()
         admin_app.state.parent = app
         app.mount("/admin", admin_app, name="admin")
+        app.on_event("startup")(partial(start_mounted_app, admin_app))
         logger.info("ℹ️ /admin sub-app mounted")
     except Exception as exc:  # noqa: BLE001
         logger.error("⚠️ /admin sub-app failed to mount: %s", exc)
