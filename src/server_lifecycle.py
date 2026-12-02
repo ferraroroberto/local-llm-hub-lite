@@ -14,6 +14,7 @@ no FastAPI app in the loop.
 from __future__ import annotations
 
 import asyncio
+import inspect
 import logging
 import time
 
@@ -186,6 +187,19 @@ async def _resource_sampler() -> None:
         except Exception:  # noqa: BLE001 — sampler must not die
             pass
         await LIVE.sleep(LIVE.interval_s())
+
+
+async def start_mounted_app(sub_app) -> None:
+    """Run a mounted sub-app's own startup handlers.
+
+    Starlette never runs a mounted app's lifespan, so a router's startup handler
+    (the admin app's once-per-start update check) would stay dormant and read
+    ``not-started``. The parent calls this from its own startup instead.
+    """
+    for handler in sub_app.router.on_startup:
+        result = handler()
+        if inspect.isawaitable(result):
+            await result
 
 
 def register(app) -> None:

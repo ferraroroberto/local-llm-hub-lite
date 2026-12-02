@@ -18,6 +18,7 @@
   <link rel="stylesheet" href="/admin/static/_vendored/home-head/home-head.css">
   <link rel="stylesheet" href="/admin/static/_vendored/disclosure/disclosure.css">
   <link rel="stylesheet" href="/admin/static/_vendored/switch/switch.css">
+  <link rel="stylesheet" href="/admin/static/_vendored/auto-update/auto-update.css">
   <link rel="stylesheet" href="/admin/static/_vendored/empty-state/empty-state.css">
   <link rel="stylesheet" href="/admin/static/_vendored/nav/nav-tabs.css">
   <link rel="stylesheet" href="/admin/static/_vendored/segmented/segmented.css">
@@ -385,6 +386,16 @@
       <section class="card settings-group" data-surface="settings.about" aria-labelledby="settingsGroupAbout">
         <div class="settings-row"><svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-tag"></use></svg><span class="settings-row-label">Build</span><span class="settings-row-value settings-row-value-whole" id="aboutBuild">—</span></div>
         <div class="settings-row"><svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-cpu"></use></svg><span class="settings-row-label">Process</span><span class="settings-row-value" id="aboutPid">—</span></div>
+        <label class="settings-row auto-update-row" id="autoUpdateRow" hidden>
+          <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-refresh-cw"></use></svg>
+          <span class="settings-row-text">
+            <span class="settings-row-label">Update automatically</span>
+            <span class="settings-row-hint" aria-live="polite" data-auto-update-hint>Pulls when the app starts</span>
+          </span>
+          <button type="button" class="toggle" role="switch" aria-checked="false" aria-label="Update automatically" data-auto-update-toggle data-track="settings.auto-update">
+            <span class="knob"></span><span class="toggle-label">OFF</span>
+          </button>
+        </label>
       </section>
     </div>
   </dialog>

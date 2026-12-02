@@ -79,3 +79,33 @@ def test_autostart_noop_with_empty_desired_set(monkeypatch):
     monkeypatch.setattr(model_registry, "desired_model_ids", lambda *a, **kw: [])
     monkeypatch.setattr(backend_process, "start", _boom)
     asyncio.run(sl._autostart_configured_backends())
+
+
+def test_start_mounted_app_runs_the_admin_apps_startup_check(monkeypatch):
+    # A mounted app's lifespan never runs, so without this the update check reads "not-started".
+    from fastapi.testclient import TestClient
+
+    from app_web import server as admin_server
+    from src import self_restart
+
+    started: list[int] = []
+    monkeypatch.setattr(self_restart.StartupCheck, "start", lambda self: started.append(1))
+    admin = admin_server.create_app()
+    asyncio.run(sl.start_mounted_app(admin))
+    assert started == [1]
+    assert TestClient(admin).get("/api/restart/startup-check").status_code == 200
+
+
+def test_start_mounted_app_awaits_async_handlers():
+    from fastapi import FastAPI
+
+    ran: list[str] = []
+
+    async def _async_handler() -> None:
+        ran.append("async")
+
+    sub = FastAPI()
+    sub.on_event("startup")(lambda: ran.append("sync"))
+    sub.on_event("startup")(_async_handler)
+    asyncio.run(sl.start_mounted_app(sub))
+    assert ran == ["sync", "async"]

@@ -4,8 +4,9 @@
  */
 
 import { state, els, STATUS_POLL_MS, MODELS_POLL_MS } from './state.js';
-import { api, jsonApi, tokenFromUrl, writeToken, setSignInHandler, toast } from './api.js';
+import { jsonApi, postStatus, tokenFromUrl, writeToken, setSignInHandler, toast } from './api.js';
 import { initRestartSheet } from './_vendored/page-foot/restart-sheet.js';
+import { initStartupUpdate } from './_vendored/page-foot/startup-update.js';
 import { buildReadoutText } from './_vendored/page-foot/page-foot.js';
 import { initBuildWatch } from './_vendored/build-watch/build-watch.js';
 import { startPoll } from './_vendored/poll/poll.js';
@@ -19,20 +20,6 @@ import { wireWorkerPools } from './pools.js';
 import { wireSettings, fetchInstallStatus } from './settings.js';
 import { wireCopilotUsage } from './copilot_usage.js';
 import { wirePlayground, fetchPlaygroundModels } from './playground.js';
-
-// The sheet's POST reads the status itself (a refusal is an answer, not an error).
-async function postRestart(url, body) {
-  let res;
-  try {
-    res = await api(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-  } catch (exc) {
-    if (exc && exc.message === 'auth required') return { status: 401, body: null };
-    throw exc;
-  }
-  let data = null;
-  try { data = await res.json(); } catch (_) { data = null; }
-  return { status: res.status, body: data };
-}
 
 async function fetchVersion() {
   try {
@@ -80,9 +67,15 @@ async function boot() {
     fetchPlaygroundModels(),
   ]);
   initRestartSheet({
-    fetchJson: jsonApi, postJson: postRestart,
+    fetchJson: jsonApi, postJson: postStatus,
     endpoint: '/admin/api/restart', versionEndpoint: '/admin/api/version',
     checkEndpoint: '/admin/api/restart/check', pullEndpoint: '/admin/api/restart/pull',
+  });
+  // Once per process start: "Update available · Pull and restart" when the checkout is behind.
+  initStartupUpdate({
+    fetchJson: jsonApi, postJson: postStatus,
+    endpoint: '/admin/api/restart', startupEndpoint: '/admin/api/restart/startup-check',
+    pullEndpoint: '/admin/api/restart/pull', versionEndpoint: '/admin/api/version',
   });
 
   // Poll loops — light, no SSE for these
