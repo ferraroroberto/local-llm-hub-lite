@@ -330,7 +330,7 @@ flowchart LR
   - one explanatory line
   - one tile per enabled backend
 - **Does:**
-  - Active only hides tiles that are stopped, leaving loading, failed, adopted, unknown and ready ones; the choice is remembered
+  - Active only hides tiles that are stopped, leaving loading, failed, adopted, mismatched, unknown and ready ones; the choice is remembered
   - refreshes every 5 s while the tab is open, keeping each tile's element so focus survives
 - **States:** Active only is on by default, so a hub with nothing running opens on the empty state
 - **Why:** the toggle sits in the card header so the filter is one tap from the list it filters
@@ -344,15 +344,16 @@ flowchart LR
 - **Reach:** one per backend inside the Models card
 - **Holds:**
   - the display name
-  - a state pill, one of stopped, loading, running, adopted, failed or unknown, or the backend name for an alias with no process of its own
-  - Start, Stop and Ping glyph buttons, and Force stop on an adopted tile
-  - a meta line with the backend, the engine and exact runtime model for a Foundry Local row, the port, the process id when adopted, the failure reason, the aliases and the estimated memory
+  - a state pill, one of stopped, loading, running, adopted, mismatched, failed or unknown, or the backend name for an alias with no process of its own
+  - Start, Stop and Ping glyph buttons, and Force stop on an adopted tile or a mismatched one the hub did not start
+  - a meta line with the backend, the engine and exact runtime model for a Foundry Local row, the port, the process id beside Force stop, the mismatched, failed or unknown reason, the aliases and the estimated memory
   - a startup badge, eager or on-demand with its live word
 - **Does:**
   - Start launches the backend and toasts, Stop ends it, Ping probes it and toasts the status and latency
   - Force stop asks first, then kills whatever holds the port
 - **States:**
   - Start is on for a stopped or failed tile, Stop for anything the hub started or is loading, Ping once it serves
+  - mismatched means the server on the port was started with another command line than the row now launches
   - an alias tile has Ping only
   - on-demand reads loaded while it answers and idle-unloaded when not
 - **Why:** every control is a glyph with a title so a tile stays one line on a phone
@@ -363,7 +364,7 @@ flowchart LR
 ### `models.force-stop-confirm` Force stop confirmation
 
 - **Root:** none — the browser's own confirm dialog, which has no element
-- **Reach:** Force stop on an adopted tile
+- **Reach:** Force stop on an adopted or mismatched tile
 - **Holds:** the text naming the port and the process id that will be killed
 - **Does:** OK kills the process on that port, Cancel changes nothing
 

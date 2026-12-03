@@ -315,7 +315,8 @@ def audio_health() -> Response:
     currently reachable (a cheap GET to the backend, never a transcription)
     and its serving ``state`` / ``reason`` (``loading`` and ``failed`` tell a
     consumer why a down backend is down).
-    ``status`` is ``ok`` when it answers, ``degraded`` when it is down,
+    ``status`` is ``ok`` when it answers, ``degraded`` when it is down or its
+    server was started with another command line (``state`` ``mismatched``),
     ``none`` when no transcription backend is enabled on this host, and
     ``refused`` (with ``detail``) when the role's target was refused. A degraded/none
     result returns HTTP 503 so a consumer can branch on the status code
@@ -328,6 +329,7 @@ def audio_health() -> Response:
 
     from ..process.backend_process import is_reachable, serving
     from ..process.server_process import snapshot_is_known, snapshot_listening_pids
+    from ..process.serving_state import ServingState
 
     backends = []
     try:
@@ -354,7 +356,7 @@ def audio_health() -> Response:
         status, code = "refused", 503
     elif not backends:
         status, code = "none", 503
-    elif all(b["reachable"] for b in backends):
+    elif all(b["reachable"] and b["state"] != ServingState.MISMATCHED.value for b in backends):
         status, code = "ok", 200
     else:
         status, code = "degraded", 503

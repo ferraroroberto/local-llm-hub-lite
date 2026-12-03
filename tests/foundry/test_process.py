@@ -52,7 +52,8 @@ def test_command_runs_the_worker_module_for_the_row(monkeypatch) -> None:
     from src import host_profile
 
     cmd = bp.build_command(ASR_ROW)
-    assert cmd[1:] == ["-m", bp.FOUNDRY_WORKER_MODULE, ASR_ROW.id, "--config", str(host_profile.CONFIG_PATH)]
+    assert cmd[1:] == ["-m", bp.FOUNDRY_WORKER_MODULE, ASR_ROW.id, "--config", str(host_profile.CONFIG_PATH),
+                       "--port", "18090", "--runtime-model", ASR_VARIANT, "--asr-mode", "streaming"]
 
 
 def test_command_without_the_sdk_says_foundry_local_is_not_installed(monkeypatch) -> None:

@@ -120,6 +120,7 @@ def test_start_adopts_a_confirmed_backend(stub_port, monkeypatch):
     model = _stub_model(stub_port)
     monkeypatch.setattr(bp, "resolve_model_by_id", lambda mid: model)
     monkeypatch.setattr(bp, "holder_confirmed", lambda m, pid: True)
+    monkeypatch.setattr(bp, "command_matches", lambda m, pid: True)
 
     result = bp.start(MODEL_ID)
 

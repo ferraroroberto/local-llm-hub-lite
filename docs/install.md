@@ -55,7 +55,7 @@ git pull --ff-only
 .\tray.bat --restart
 ```
 
-The restart leaves running model servers as they are: Stop and Start a model on the Models tab when the update changed its row or its server binary.
+The restart leaves running model servers as they are: Stop and Start a model on the Models tab when the update changed its row or its server binary. A changed row shows there as `mismatched`; a server binary replaced in place does not.
 
 No tracked file is rewritten at runtime, so the pull always fast-forwards. `setup.bat` on a configured PC is safe, and it is how a new setting arrives:
 

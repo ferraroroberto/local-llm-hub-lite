@@ -1,8 +1,8 @@
 /* A model's serving state as the hub derives it (`state` and `reason` on each
- * controllable /admin/api/models row: stopped, loading, ready, adopted, failed,
- * unknown). The Models tab reads the badge, the Start / Stop / Ping enablement
- * and the on-demand label from here, so a tile never rebuilds the state from
- * `ownership` and `reachable`. */
+ * controllable /admin/api/models row: stopped, loading, ready, adopted,
+ * mismatched, failed, unknown). The Models tab reads the badge, the button
+ * enablement and the on-demand label from here, so a tile never rebuilds the
+ * state from `ownership` and `reachable`. */
 
 /* A row from an older hub sends only `ownership`, read the way it always was. */
 export function servingState(m) {
@@ -11,7 +11,7 @@ export function servingState(m) {
   return m.ownership === 'external' ? 'adopted' : 'stopped';
 }
 
-/* Serves requests: ready or adopted. Loading, failed and unknown do not. */
+/* Serves as this row: ready or adopted. Every other state does not. */
 export function isServing(m) {
   const s = servingState(m);
   return s === 'ready' || s === 'adopted';
@@ -24,6 +24,7 @@ const BADGES = {
   loading: { text: 'loading', tone: 'warn' },
   ready: { text: 'running', tone: 'good' },
   adopted: { text: 'adopted', tone: 'warn' },
+  mismatched: { text: 'mismatched', tone: 'warn' },
   failed: { text: 'failed', tone: 'danger' },
   unknown: { text: 'unknown', tone: 'warn' },
 };
@@ -40,15 +41,26 @@ export function canStart(m) {
   return s === 'stopped' || s === 'failed';
 }
 
-/* Stop is for a process of ours: loading, ready, or a failed one that may
- * still be alive and hung. Stopping a dead failed one clears the failure. */
+/* Stop is for a process of ours: loading, ready, mismatched, or a failed one
+ * that may still be alive and hung. Stopping a dead failed one clears the
+ * failure. */
 export function canStop(m) {
   const s = servingState(m);
+  if (s === 'mismatched') return m.ownership === 'ours';
   return s === 'loading' || s === 'ready' || s === 'failed';
 }
 
+/* Force stop is for a backend on the port that the hub did not start: an
+ * adopted one, or a mismatched one it does not own. */
+export function canForceStop(m) {
+  const s = servingState(m);
+  return s === 'adopted' || (s === 'mismatched' && m.ownership === 'external');
+}
+
 /* The word an on-demand row's startup label shows for this state, if any. */
-const ON_DEMAND_WORD = { loading: 'loading', failed: 'failed', unknown: 'unknown' };
+const ON_DEMAND_WORD = {
+  loading: 'loading', mismatched: 'mismatched', failed: 'failed', unknown: 'unknown',
+};
 
 export function onDemandWord(m) {
   return ON_DEMAND_WORD[servingState(m)] || null;

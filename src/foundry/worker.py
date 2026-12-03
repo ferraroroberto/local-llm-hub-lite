@@ -189,6 +189,10 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m src.foundry.worker")
     parser.add_argument("model_id", help="registry id of an engine: foundry-local row")
     parser.add_argument("--config", help="models.yaml the spawning hub loaded (its overlay beside it)")
+    # The row's identity, on the command line so a later hub can tell this worker
+    # from one its row now describes. The values used come from the registry.
+    for flag in ("--port", "--runtime-model", "--asr-mode"):
+        parser.add_argument(flag, help="the row's value, read by the hub from the command line")
     args = parser.parse_args(argv)
     if args.config:
         from .. import host_profile

@@ -22,6 +22,7 @@ class Outcome(str, Enum):
     NOT_LAUNCHABLE = "not_launchable"          # binary or weights missing
     LAUNCH_FAILED = "launch_failed"            # the spawn itself raised
     UNCONFIRMED_LISTENER = "unconfirmed_listener"  # the port answers but is not a confirmed backend
+    MISMATCHED_LISTENER = "mismatched_listener"  # a backend answers, started with another command line
     STOPPED = "stopped"
     NOT_RUNNING = "not_running"                # nothing of ours to stop
     STOP_FAILED = "stop_failed"

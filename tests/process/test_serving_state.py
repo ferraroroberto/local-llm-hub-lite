@@ -27,7 +27,7 @@ def obs(**kw: Any) -> Observation:
     base: dict[str, Any] = dict(
         alive=False, exit_code=None, launched=False, was_ready=False,
         load_age_s=None, probe=False, port_held=False, pid=None,
-        holder_confirmed=None,
+        holder_confirmed=None, command_matches=True,
     )
     base.update(kw)
     return Observation(**base)
@@ -83,6 +83,21 @@ ROWS = [
     ("the port holder's identity could not be read",
      obs(port_held=True, probe=True, pid=111, holder_confirmed=None),
      S.UNKNOWN, "none", "identity could not be confirmed"),
+    ("our server answers but was started with another command",
+     obs(alive=True, launched=True, probe=True, pid=42, command_matches=False),
+     S.MISMATCHED, "ours", "different command line"),
+    ("our server still loading, started with another command",
+     obs(alive=True, launched=True, load_age_s=5.0, pid=42, command_matches=False),
+     S.MISMATCHED, "ours", "different command line"),
+    ("our server answers, command line unreadable",
+     obs(alive=True, launched=True, probe=True, pid=42, command_matches=None),
+     S.UNKNOWN, "ours", "command line could not be read"),
+    ("a backend binary holds the port with another command",
+     obs(port_held=True, probe=True, pid=111, holder_confirmed=True, command_matches=False),
+     S.MISMATCHED, "external", "different command line"),
+    ("a backend binary holds the port, command line unreadable",
+     obs(port_held=True, probe=True, pid=111, holder_confirmed=True, command_matches=None),
+     S.UNKNOWN, "none", "command line could not be read"),
     ("process alive, probe could not be run",
      obs(alive=True, launched=True, probe=None, load_age_s=3.0, pid=42),
      S.UNKNOWN, "ours", "readiness probe could not be run"),
@@ -135,25 +150,28 @@ def test_derive_refuses_every_illegal_combination():
         (None, False, True),      # probe
         (None, False, True),      # port_held
         (None, False, True),      # holder_confirmed
+        (None, False, True),      # command_matches
     )
     seen = set()
-    for alive, exit_code, launched, was_ready, age, probe, held, confirmed in space:
+    for alive, exit_code, launched, was_ready, age, probe, held, confirmed, command in space:
         o = obs(alive=alive, exit_code=exit_code, launched=launched,
                 was_ready=was_ready, load_age_s=age, probe=probe, port_held=held,
-                holder_confirmed=confirmed)
+                holder_confirmed=confirmed, command_matches=command)
         got = derive(o)
         seen.add(got.state)
         if got.state is S.READY:
-            assert alive and probe is True, o
+            assert alive and probe is True and command is True, o
         if got.state is S.LOADING:
             assert alive and launched and probe is False, o
         if got.state is S.STOPPED:
             assert not alive and not launched and held is False and probe is not True, o
         if got.state is S.ADOPTED:
-            assert not alive and held and confirmed is True, o
+            assert not alive and held and confirmed is True and command is True, o
+        if got.state is S.MISMATCHED:
+            assert command is False and (alive or (held and confirmed is True)), o
         if got.state is S.FAILED and not alive:
             assert launched and not held, o
-        # failed and unknown always say why; no other state carries a reason.
-        assert (got.reason is not None) == (got.state in (S.FAILED, S.UNKNOWN)), o
+        # failed, mismatched and unknown always say why; no other state carries a reason.
+        assert (got.reason is not None) == (got.state in (S.FAILED, S.MISMATCHED, S.UNKNOWN)), o
         assert (got.ownership == "ours") == alive, o
     assert seen == set(S), "the sweep must reach every declared state"

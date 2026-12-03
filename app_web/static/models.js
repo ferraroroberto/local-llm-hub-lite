@@ -10,7 +10,7 @@ import { jsonApi, postJson, toast, escapeHtml, fmtGb } from './api.js';
 import { renderHeadStatus } from './_vendored/home-head/home-head.js';
 import { icon } from './_vendored/icons/icons.js';
 import {
-  servingState, isServing, servingBadge, canStart, canStop, onDemandWord,
+  servingState, isServing, servingBadge, canStart, canStop, canForceStop, onDemandWord,
 } from './serving_state.js';
 
 export async function fetchModels() {
@@ -25,7 +25,7 @@ export async function fetchModels() {
   }
 }
 
-/* The header line: failed or unconfirmed backends, else how many are running. */
+/* The header line: failed, mismatched or unconfirmed backends, else how many are running. */
 function renderHeadLine() {
   const own = state.models.filter(function (m) { return m.controllable; });
   const count = function (name) {
@@ -33,6 +33,7 @@ function renderHeadLine() {
   };
   const parts = [];
   if (count('failed')) parts.push({ text: count('failed') + ' failed', tone: 'danger' });
+  if (count('mismatched')) parts.push({ text: count('mismatched') + ' mismatched', tone: 'attention' });
   if (count('unknown')) parts.push({ text: count('unknown') + ' not confirmed', tone: 'attention' });
   renderHeadStatus(els.modelsHeadLine, parts, own.filter(isServing).length + ' running');
 }
@@ -92,7 +93,7 @@ function buildItem(m) {
 }
 
 function fillItem(li, m) {
-  const adopted = m.controllable && servingState(m) === 'adopted';
+  const forceStoppable = m.controllable && canForceStop(m);
   // A virtual alias has no process of its own, so its Ping follows the probe.
   const canPing = m.controllable ? isServing(m) : !!m.reachable;
 
@@ -126,7 +127,7 @@ function fillItem(li, m) {
     act: 'ping', glyph: icon('signal'), label: 'Ping',
     disabled: !canPing,
   });
-  if (adopted) {
+  if (forceStoppable) {
     buttons.push({ act: 'force-stop', glyph: icon('skull'), label: 'Force stop', danger: true });
   }
   buttons.forEach(function (b) {
@@ -150,7 +151,7 @@ function fillItem(li, m) {
 
   const meta = document.createElement('div');
   meta.className = 'app-meta';
-  // Adopted PID lives here with the port: in the title row they
+  // The PID Force stop would kill lives here with the port: in the title row they
   // wrapped the tile to two title lines and squeezed the name to nothing
   // on a phone.
   meta.textContent =
@@ -159,8 +160,8 @@ function fillItem(li, m) {
     // the display name alone does not say which variant answers.
     (m.runtime_model ? ' · ' + m.engine + ' ' + m.runtime_model : '') +
     (m.port ? ' · :' + m.port : '') +
-    (m.pid && adopted ? ' · PID ' + m.pid : '') +
-    // Why a tile reads failed or unknown (exit code, missed deadline, failed
+    (m.pid && forceStoppable ? ' · PID ' + m.pid : '') +
+    // Why a tile reads mismatched, failed or unknown (exit code, missed deadline, failed
     // port lookup): visible without hovering, which phones can't do.
     (m.controllable && m.reason ? ' · ' + m.reason : '') +
     (m.aliases && m.aliases.length ? ' · ' + m.aliases.join(', ') : '') +
