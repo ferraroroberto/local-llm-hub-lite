@@ -18,7 +18,7 @@ from src.audio.bench.clips import load_clips
 from src.audio.bench.measure import OK, Samples, run_all
 from src.audio.bench.sessions import EngineError, RunnerSession, Transcript
 
-SAMPLES = Path(cands.__file__).resolve().parent / "samples"
+SAMPLES = cands.PROJECT_ROOT / "assets" / "asr-bench-clips"
 
 
 def _wav(path: Path) -> Path:

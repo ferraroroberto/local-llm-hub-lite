@@ -48,7 +48,7 @@ Each candidate runs alone, one after another, so no two engines compete for the 
 
 Clips are 16 kHz mono 16-bit PCM WAV files in one folder, each with an optional reference transcript beside it (`call.wav`, `call.txt`). Other formats are refused, with the ffmpeg command that converts them. `run` without a folder, or with one that is missing or empty, says so.
 
-`src/audio/bench/samples/` holds four public-domain clips with their transcripts, about 26 seconds in all, so a first run works with no recordings of your own:
+`assets/asr-bench-clips/` holds four public-domain clips with their transcripts, about 26 seconds in all, so a first run works with no recordings of your own:
 
 - `jfk.wav`: from John F. Kennedy's 1961 inaugural address, a US government work, as [whisper.cpp ships it](https://github.com/ggml-org/whisper.cpp/tree/v1.8.6/samples).
 - `lj005-0133.wav`, `lj007-0048.wav`, `lj036-0043.wav`: from the [LJ Speech dataset](https://keithito.com/LJ-Speech-Dataset/), which is in the public domain, resampled to 16 kHz.
@@ -72,7 +72,7 @@ From the repo root in PowerShell:
 # What is installed here, and why the rest is not.
 .\.venv\Scripts\python.exe -m src.audio.bench list
 # A first run on the shipped samples, then your own recordings.
-.\.venv\Scripts\python.exe -m src.audio.bench run --clips src\audio\bench\samples --out data\asr-bench\table.md --transcripts data\asr-bench\transcripts.md
+.\.venv\Scripts\python.exe -m src.audio.bench run --clips assets\asr-bench-clips --out data\asr-bench\table.md --transcripts data\asr-bench\transcripts.md
 ```
 
 `fetch` takes item names (`whisper`, `sherpa-560ms`, `sherpa-240ms`, `sherpa-1120ms`, `faster-whisper`) to fetch only some; an item already there is skipped, and no installed file is deleted or overwritten. `run --only "parakeet-unified-560ms-*" "whisper-turbo-q5_0-*"` measures a subset; ids accept `*` wildcards. `--root <checkout>` reads `vendor/` and `models/` from another checkout of this repo. The table goes to stdout and `--out`; `--transcripts` keeps each engine's text per clip, which may hold what the recordings said, so it stays on the PC (`data/` is gitignored). The Foundry rows need the optional Foundry Local setup ([foundry-local.md](foundry-local.md)); without it they read `not installed`.

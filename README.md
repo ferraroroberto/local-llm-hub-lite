@@ -200,6 +200,7 @@ src/               hub: FastAPI app, model registry, backend process manager,
                    system stats, machine health (src/health), installer,
                    Foundry Local runtime + ASR worker (src/foundry)
 app_web/           /admin sub-app: routers + static vanilla-JS SPA (3 tabs, PWA)
+assets/            asr-bench-clips/ (the speech-to-text benchmark's sample clips)
 config/            models.yaml (registry), models.foundry.yaml (opt-in overlay)
                    + webapp_config.sample.json
 setup.bat          clone-and-setup installer launcher (src/installer.py, docs/install.md)

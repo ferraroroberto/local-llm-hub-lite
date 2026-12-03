@@ -83,7 +83,7 @@ def test_run_without_clips_says_what_to_do(args, caplog):
     assert bench_cli.main(["run", *args]) == 2
     errors = [r.getMessage() for r in caplog.records if r.levelno == logging.ERROR]
     assert len(errors) == 1 and "\n" not in errors[0]
-    assert "--clips" in errors[0] and "samples" in errors[0]
+    assert "--clips" in errors[0] and "samples" in errors[0] and "asr-bench-clips" in errors[0]
 
 
 def test_the_shipped_samples_are_usable_clips():

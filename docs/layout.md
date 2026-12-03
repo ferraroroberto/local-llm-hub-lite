@@ -14,6 +14,7 @@ The structure ratchet (`scripts/structure_ratchet.py`, configured in `.fleet.tom
 | `scripts/` | The gate, the ratchets, installers for llama.cpp / whisper.cpp / weights, the smoke test, the design-review synthetic instance (`design_review_synthetic.py`, a disposable hub with invented models that `.fleet.toml [design.review.synthetic]` names), the restart command (`restart_hub.py`), the vendored `tray_lifecycle.ps1` and `setup_after.bat`, this app's own after-install step that the vendored `setup.bat` calls (it prints the next steps; under `-WhatIf` it must change nothing). |
 | `config/` | The committed model registry (`models.yaml`), the opt-in Nemotron overlay (`models.foundry.yaml`, copied to the gitignored `models.local.yaml` by `python -m src.foundry setup`) and the web-config sample. |
 | `launchers/` | Registry-driven per-model consoles (`.bat` and `.sh`). |
+| `assets/` | Binary and sample files the code reads: `asr-bench-clips/`, the speech-to-text benchmark's public-domain clips and their transcripts. |
 | `docs/` | Durable reference. |
 | `vendor/`, `models/` | Downloaded llama.cpp / whisper.cpp binaries and weights; gitignored, so outside the ratchet. |
 

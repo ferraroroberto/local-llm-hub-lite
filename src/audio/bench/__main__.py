@@ -25,7 +25,7 @@ from .report import render, transcripts
 
 logger = logging.getLogger(__name__)
 
-SAMPLE_CLIPS = Path(__file__).resolve().parent / "samples"
+SAMPLE_CLIPS = cands.PROJECT_ROOT / "assets" / "asr-bench-clips"
 BUNDLE_DIR = Path("data") / "asr-bench-bundle"
 
 
