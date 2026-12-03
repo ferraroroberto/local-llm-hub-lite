@@ -288,10 +288,10 @@ def build(out: Path, *, cache: Path, part_mb: float = PART_MB, drop: Sequence[st
         raise KitError(str(exc)) from exc
     finally:
         shutil.rmtree(work, ignore_errors=True)
-    (out / "manifest.json").write_text(json.dumps({"components": manifest}, indent=1), encoding="utf-8")
-    (out / "rejoin.bat").write_bytes(_batch("rejoin.bat"))
-    (out / "rejoin.ps1").write_bytes(_batch("rejoin.ps1"))
-    (out / "README.txt").write_bytes(_readme(done, pythons).encode("utf-8"))
+    checked_write_path(out / "manifest.json").write_text(json.dumps({"components": manifest}, indent=1), encoding="utf-8")
+    checked_write_path(out / "rejoin.bat").write_bytes(_batch("rejoin.bat"))
+    checked_write_path(out / "rejoin.ps1").write_bytes(_batch("rejoin.ps1"))
+    checked_write_path(out / "README.txt").write_bytes(_readme(done, pythons).encode("utf-8"))
     sys.stdout.write(size_table(done))
     logger.info("✅ kit in %s: %s MB of text in %d parts", out, _mb(sum(c.text for c in done)),
                 sum(c.parts for c in done))
