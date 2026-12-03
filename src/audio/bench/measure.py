@@ -222,6 +222,7 @@ def run_all(candidates: Sequence[Candidate], clips: Sequence[Clip], *, avoid: Fr
             language: str, gpu: Optional[GpuProbe],
             sampler_factory: Optional[SamplerFactory] = None) -> List[Row]:
     """Each candidate in turn, so no two engines compete for the CPU or the GPU."""
-    with tempfile.TemporaryDirectory(prefix="asr-bench-") as tmp:
+    # A log still held open must never cost the measurements already taken.
+    with tempfile.TemporaryDirectory(prefix="asr-bench-", ignore_cleanup_errors=True) as tmp:
         return [run_candidate(c, clips, scratch=Path(tmp), avoid=avoid, language=language,
                               gpu=gpu, sampler_factory=sampler_factory) for c in candidates]

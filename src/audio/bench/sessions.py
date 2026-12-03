@@ -15,6 +15,7 @@ from __future__ import annotations
 import json
 import logging
 import queue
+import re
 import socket
 import subprocess
 import threading
@@ -24,6 +25,7 @@ from pathlib import Path
 from typing import IO, Dict, List, Optional, Protocol
 
 import httpx
+import psutil
 
 from ...no_window import NO_WINDOW
 from ...runtime_files import checked_write_path
@@ -70,16 +72,35 @@ def free_port(avoid: frozenset[int] = frozenset()) -> int:
             return port
 
 
-def _log_tail(path: Path) -> str:
+def _log_lines(path: Path) -> List[str]:
     try:
-        lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+        return path.read_text(encoding="utf-8", errors="replace").splitlines()
     except OSError:
-        return ""
-    return " | ".join(line.strip() for line in lines[-_LOG_TAIL:] if line.strip())
+        return []
+
+
+def _log_tail(path: Path) -> str:
+    return " | ".join(line.strip() for line in _log_lines(path)[-_LOG_TAIL:] if line.strip())
+
+
+def _cuda_fallback(log_path: Path) -> Optional[str]:
+    """Why ONNX Runtime gave up on CUDA, when its log says so: sherpa-onnx only logs it and uses the CPU."""
+    for line in _log_lines(log_path):
+        if "Failed to enable CUDA" in line:
+            missing = re.search(r'depends on "([^"]+)" which is missing', line)
+            return f"{missing.group(1)} is missing" if missing else line.split("Failed to enable CUDA:")[-1].strip()[:200]
+    return None
+
+
+def _children(pid: int) -> List[psutil.Process]:
+    try:
+        return psutil.Process(pid).children(recursive=True)
+    except psutil.Error:
+        return []
 
 
 class _ChildProcess:
-    """Spawn, log to a file, and stop exactly the one process this session started."""
+    """Spawn, log to a file, and stop the process this session started, with its own children."""
 
     def __init__(self, cmd: List[str], *, env: Dict[str, str], cwd: Path, log_path: Path) -> None:
         self.cmd, self.env, self.cwd, self.log_path = cmd, env, cwd, log_path
@@ -106,6 +127,9 @@ class _ChildProcess:
 
     def stop(self) -> None:
         if self.proc and self.proc.poll() is None:
+            # A venv's python.exe on Windows is a launcher: the engine is its child,
+            # and holds the log file until it too has exited.
+            children = _children(self.proc.pid)
             self.proc.terminate()
             try:
                 self.proc.wait(timeout=_STOP_WAIT_S)
@@ -113,9 +137,25 @@ class _ChildProcess:
                 logger.warning("⚠️ pid %s ignored terminate; killing it", self.proc.pid)
                 self.proc.kill()
                 self.proc.wait(timeout=_STOP_WAIT_S)
+            self._stop_children(children)
         if self._log:
             self._log.close()
             self._log = None
+
+    @staticmethod
+    def _stop_children(children: List[psutil.Process]) -> None:
+        for child in children:
+            try:
+                child.terminate()
+            except psutil.Error:
+                pass
+        _, alive = psutil.wait_procs(children, timeout=_STOP_WAIT_S)
+        for child in alive:
+            try:
+                child.kill()
+            except psutil.Error:
+                pass
+        psutil.wait_procs(alive, timeout=_STOP_WAIT_S)
 
 
 class HttpServerSession:
@@ -197,6 +237,9 @@ class RunnerSession:
 
     def wait_ready(self) -> None:
         self._reply(self.ready_timeout_s, "the model load")
+        reason = _cuda_fallback(self.child.log_path)
+        if reason:
+            raise EngineError(f"CUDA could not be enabled, so this would measure the CPU: {reason}")
 
     def transcribe(self, clip: Path, language: str) -> Transcript:
         assert self.child.proc and self.child.proc.stdin

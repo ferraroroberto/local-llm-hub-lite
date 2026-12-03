@@ -89,8 +89,13 @@ class FasterWhisperEngine:
                                   cpu_threads=_THREADS)
 
     def transcribe(self, path: Path, language: str) -> Dict[str, Any]:
+        import numpy
+
         started = time.perf_counter()
-        segments, _info = self.model.transcribe(str(path), language=language or None, beam_size=1)
+        # Samples, not the path: faster-whisper decodes a path through PyAV, whose
+        # current release dropped an argument faster-whisper still passes.
+        audio = numpy.asarray(read_samples(path), dtype=numpy.float32)
+        segments, _info = self.model.transcribe(audio, language=language or None, beam_size=1)
         text = " ".join(seg.text.strip() for seg in segments)
         return {"text": text, "seconds": time.perf_counter() - started, "eou_s": None}
 

@@ -1,8 +1,9 @@
-"""``python -m src.audio.bench run --clips DIR`` and ``python -m src.audio.bench fetch``.
+"""``python -m src.audio.bench`` with ``run``, ``list``, ``fetch`` and ``bundle``.
 
 ``run`` measures every installed candidate (or those ``--only`` names, with
 ``*`` wildcards) on the clips and writes the table to stdout and ``--out``.
-``list`` shows each candidate and whether it is installed here.
+``list`` shows each candidate and whether it is installed here. ``fetch`` and
+``bundle`` get the files, over the network or by way of a folder (fetch.py).
 """
 
 from __future__ import annotations
@@ -16,12 +17,16 @@ from typing import List, Optional
 
 from ...runtime_files import checked_write_path
 from . import candidates as cands
-from .clips import ClipError, load_clips
-from .fetch import fetch, items
+from .artifacts import python_versions
+from .clips import ClipError, NoClips, load_clips
+from .fetch import bundle, fetch, items
 from .measure import GpuProbe, run_all
 from .report import render, transcripts
 
 logger = logging.getLogger(__name__)
+
+SAMPLE_CLIPS = cands.PROJECT_ROOT / "assets" / "asr-bench-clips"
+BUNDLE_DIR = Path("data") / "asr-bench-bundle"
 
 
 def _selected(root: Path, patterns: Optional[List[str]]) -> List[cands.Candidate]:
@@ -39,9 +44,19 @@ def _write(path: Optional[Path], text: str) -> None:
         logger.info("✅ wrote %s", target)
 
 
+def _no_clips(why: str) -> int:
+    logger.error("❌ %s: point --clips at a folder of 16 kHz mono 16-bit WAVs (docs/asr-benchmark.md), "
+                 "or try the shipped samples: --clips \"%s\"", why, SAMPLE_CLIPS)
+    return 2
+
+
 def _run(args: argparse.Namespace) -> int:
+    if args.clips is None:
+        return _no_clips("no --clips folder given")
     try:
         clips = load_clips(args.clips)
+    except NoClips as exc:
+        return _no_clips(str(exc))
     except ClipError as exc:
         logger.error("❌ %s", exc)
         return 2
@@ -78,7 +93,7 @@ def main(argv: Optional[List[str]] = None) -> int:
                         help="checkout whose vendor/ and models/ hold the engines (default: this one)")
     sub = parser.add_subparsers(dest="command", required=True)
     run = sub.add_parser("run", help="measure the installed candidates")
-    run.add_argument("--clips", type=Path, required=True,
+    run.add_argument("--clips", type=Path,
                      help="folder of 16 kHz mono 16-bit WAVs, each with an optional same-stem .txt reference")
     run.add_argument("--only", nargs="+", help="candidate ids or patterns (see `list`)")
     run.add_argument("--language", default="en")
@@ -87,14 +102,23 @@ def main(argv: Optional[List[str]] = None) -> int:
     run.add_argument("--transcripts", type=Path, help="write each candidate's text per clip here")
     lst = sub.add_parser("list", help="show each candidate and whether it is installed")
     lst.add_argument("--only", nargs="+")
-    get = sub.add_parser("fetch", help="download the benchmark-only models")
-    get.add_argument("items", nargs="*", help=f"any of: {', '.join(items())} (default: all)")
+    get = sub.add_parser("fetch", help="download the benchmark-only models, or install them from a bundle")
+    get.add_argument("items", nargs="*",
+                     help=f"any of: {', '.join(items())} (default: the models; with --from, all)")
+    get.add_argument("--from", dest="source", type=Path, help="install from a bundle folder, downloading nothing")
+    pack = sub.add_parser("bundle", help="download everything into one folder to copy to another PC")
+    pack.add_argument("items", nargs="*", help=f"any of: {', '.join(items())} (default: all)")
+    pack.add_argument("--out", type=Path, default=BUNDLE_DIR, help=f"folder to fill (default: {BUNDLE_DIR})")
+    pack.add_argument("--python", choices=python_versions(),
+                      help="the other PC's Python version, for the CUDA wheel (default: this one)")
     args = parser.parse_args(argv)
     if args.command == "run":
         return _run(args)
     if args.command == "list":
         return _list(args)
-    return fetch(args.root, args.items)
+    if args.command == "bundle":
+        return bundle(args.out, args.items, python=args.python)
+    return fetch(args.root, args.items, source=args.source)
 
 
 if __name__ == "__main__":

@@ -12,6 +12,8 @@ from .clips import Clip
 from .measure import OK, Row
 
 NO_VALUE = "—"
+# The one GPU the benchmark picks an engine for (docs/asr-benchmark.md).
+TARGET_GPU = "P1000"
 COLUMNS = ("Candidate", "Device", "Status", "Cold load (s)", "Warm RTF", "EOU finalize (s)",
            "WER", "CPU (cores)", "Peak RAM (MB)", "GPU util (%)", "VRAM rise (MB)", "Note")
 
@@ -43,7 +45,10 @@ def machine_line(gpu_name: Optional[str]) -> str:
 def render(rows: Sequence[Row], clips: Sequence[Clip], gpu_name: Optional[str]) -> str:
     audio_s = sum(c.seconds for c in clips)
     with_ref = sum(1 for c in clips if c.reference)
+    smoke = [] if TARGET_GPU in (gpu_name or "") else [
+        f"Smoke test, not a decision: this PC is not the benchmark's target (a Quadro {TARGET_GPU}).", ""]
     lines = [
+        *smoke,
         f"Machine: {machine_line(gpu_name)}",
         f"Clips: {len(clips)} ({audio_s:.1f} s of audio, {with_ref} with a reference transcript)",
         "",

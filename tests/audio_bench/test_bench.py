@@ -286,10 +286,13 @@ def test_fetch_refuses_unknown_items_and_skips_what_is_there(tmp_path, monkeypat
     from src.audio.bench import fetch
 
     assert fetch.fetch(tmp_path, ["nope"]) == 2
-    (tmp_path / fetch.items()["sherpa-560ms"].target).mkdir(parents=True)
+    folder = tmp_path / "models" / "bench" / cands.SHERPA_DIR.format(latency="560ms")
+    folder.mkdir(parents=True)
+    for name in ("tokens.txt", "encoder.int8.onnx", "decoder.int8.onnx", "joiner.int8.onnx"):
+        (folder / name).write_bytes(b"x")
 
     def no_network(*a, **k):
         raise AssertionError("an item already there must not be downloaded")
 
-    monkeypatch.setattr(fetch, "_download", no_network)
+    monkeypatch.setattr(fetch, "download", no_network)
     assert fetch.fetch(tmp_path, ["sherpa-560ms"]) == 0
