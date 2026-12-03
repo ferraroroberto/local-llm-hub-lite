@@ -3,7 +3,7 @@
 The kit carries the code, the sample clips, a trimmed whisper.cpp, cuBLAS 12,
 the P1000 profile's models and every Python wheel, so the other PC downloads
 nothing. Each component is its own zip and its own set of parts, so one can be
-left behind. ``rejoin.bat`` (kit_files/) rebuilds and verifies them there.
+left behind. ``rejoin.bat`` (assets/asr-bench-kit/) rebuilds and verifies them there.
 """
 
 from __future__ import annotations
@@ -30,7 +30,7 @@ from .fetch import FAILURES, cached
 
 logger = logging.getLogger(__name__)
 
-KIT_FILES = Path(__file__).resolve().parent / "kit_files"
+KIT_FILES = PROJECT_ROOT / "assets" / "asr-bench-kit"
 PYTHONS = ("3.12", "3.13", "3.14")
 PART_MB = 15.0
 APP, WHISPER_CPP, CUDA_LIBS = "app", "whisper-cpp", "cuda-libs"

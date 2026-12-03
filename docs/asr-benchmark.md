@@ -136,7 +136,7 @@ py -m venv data\convert-venv
 
 Without `--faster-whisper-model`, the kit carries the pinned float16 download, which is 800 MB larger before the encoding.
 
-On the other PC: `rejoin.bat` checks every part's SHA-256 before writing anything, names each missing or corrupted file, then rebuilds each component's zip, checks it and unpacks it into `bench\`. It uses only Windows PowerShell 5.1. A component whose parts were not sent is left out with `rejoin.bat -Skip <name>`. Then `bench\run-bench.bat` makes a fresh `.venv`, installs from `wheels\` with `--no-index`, runs the P1000 profile and writes `table.md` beside itself. That PC needs 64-bit Python (one of the carried versions) and an NVIDIA driver 551.61 or newer. The wheel pins are in `src/audio/bench/kit_files/`.
+On the other PC: `rejoin.bat` checks every part's SHA-256 before writing anything, names each missing or corrupted file, then rebuilds each component's zip, checks it and unpacks it into `bench\`. It uses only Windows PowerShell 5.1. A component whose parts were not sent is left out with `rejoin.bat -Skip <name>`. Then `bench\run-bench.bat` makes a fresh `.venv`, installs from `wheels\` with `--no-index`, runs the P1000 profile and writes `table.md` beside itself. That PC needs 64-bit Python (one of the carried versions) and an NVIDIA driver 551.61 or newer. The scripts and wheel pins the kit is built from are in `assets/asr-bench-kit/`.
 
 ## Results
 
