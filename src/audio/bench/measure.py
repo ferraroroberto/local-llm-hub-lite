@@ -1,7 +1,8 @@
 """Run each candidate on the clips and turn what was observed into one row per candidate.
 
-A candidate that is not installed, or that fails, gets a row with a status and
-a reason and no measurement: a number appears only when it was observed.
+A candidate that is not installed, that fails, or that does not fit the free
+VRAM gets a row with a status and a reason and no measurement: a number appears
+only when it was observed.
 """
 
 from __future__ import annotations
@@ -13,7 +14,7 @@ import threading
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Callable, Dict, FrozenSet, List, Optional, Sequence
+from typing import Callable, Dict, FrozenSet, List, Mapping, Optional, Sequence
 
 import psutil
 
@@ -25,6 +26,7 @@ from .sessions import EngineError
 logger = logging.getLogger(__name__)
 
 OK, NOT_INSTALLED, FAILED = "ok", "not installed", "failed"
+SKIPPED_VRAM = "skipped (vram)"
 _SAMPLE_S = 0.25
 _NVIDIA_SMI_TIMEOUT_S = 5.0
 # Below this a CUDA candidate's VRAM rise is noise: the engine fell back to the CPU.
@@ -58,6 +60,13 @@ class GpuProbe:
     def name(self) -> Optional[str]:
         parts = self._query("name,memory.total")
         return f"{parts[0]} ({parts[1]} MiB)" if parts and len(parts) == 2 else None
+
+    def free_mb(self) -> Optional[float]:
+        parts = self._query("memory.free")
+        try:
+            return float(parts[0]) if parts else None
+        except ValueError:
+            return None
 
     def read(self) -> Optional[tuple[float, float]]:
         """``(memory used in MiB, utilisation %)``."""
@@ -182,8 +191,13 @@ SamplerFactory = Callable[[int], Sampler]
 
 def run_candidate(candidate: Candidate, clips: Sequence[Clip], *, scratch: Path,
                   avoid: FrozenSet[int], language: str, gpu: Optional[GpuProbe],
-                  sampler_factory: Optional[SamplerFactory] = None) -> Row:
-    """One row: ``not installed``, ``failed`` with the reason, or the measurements."""
+                  sampler_factory: Optional[SamplerFactory] = None,
+                  need_vram_mb: Optional[int] = None) -> Row:
+    """One row: ``not installed``, ``skipped (vram)``, ``failed`` with the reason, or the measurements.
+
+    With ``need_vram_mb`` the engine starts only when that much VRAM is free. A
+    free amount that cannot be read does not skip the row; the row says so.
+    """
     try:
         reason = candidate.missing()
     except Exception as exc:  # noqa: BLE001 — a broken install is reported, never fatal
@@ -191,6 +205,15 @@ def run_candidate(candidate: Candidate, clips: Sequence[Clip], *, scratch: Path,
     if reason:
         logger.info("ℹ️ %s: not installed (%s)", candidate.id, reason)
         return Row(candidate, NOT_INSTALLED, reason)
+    unchecked = ""
+    if need_vram_mb is not None:
+        free = gpu.free_mb() if gpu else None
+        if free is None:
+            unchecked = "free VRAM not checked: nvidia-smi gave no reading"
+        elif free < need_vram_mb:
+            reason = f"needs {need_vram_mb} MiB of free VRAM, {free:.0f} MiB free"
+            logger.warning("⚠️ %s: skipped (%s)", candidate.id, reason)
+            return Row(candidate, SKIPPED_VRAM, reason)
     make_sampler = sampler_factory or (lambda pid: Sampler(pid, gpu))
     baseline = gpu.read() if gpu else None
     session = candidate.open(scratch, avoid)
@@ -207,22 +230,25 @@ def run_candidate(candidate: Candidate, clips: Sequence[Clip], *, scratch: Path,
         samples = sampler.stop()
     except (EngineError, OSError, ValueError) as exc:
         logger.error("❌ %s failed: %s", candidate.id, exc)
-        return Row(candidate, FAILED, str(exc))
+        return Row(candidate, FAILED, "; ".join(filter(None, (str(exc), unchecked))))
     finally:
         if sampler:
             sampler.stop()
         session.stop()
     row = Row(candidate, OK, load_s=load_s)
     _summarise(row, clips, results, samples, baseline[0] if baseline else None)
+    row.note = "; ".join(filter(None, (row.note, unchecked)))
     logger.info("✅ %s: load %.1f s, RTF %.3f", candidate.id, load_s, row.rtf or 0.0)
     return row
 
 
 def run_all(candidates: Sequence[Candidate], clips: Sequence[Clip], *, avoid: FrozenSet[int],
             language: str, gpu: Optional[GpuProbe],
-            sampler_factory: Optional[SamplerFactory] = None) -> List[Row]:
+            sampler_factory: Optional[SamplerFactory] = None,
+            vram_needs: Optional[Mapping[str, Optional[int]]] = None) -> List[Row]:
     """Each candidate in turn, so no two engines compete for the CPU or the GPU."""
     # A log still held open must never cost the measurements already taken.
     with tempfile.TemporaryDirectory(prefix="asr-bench-", ignore_cleanup_errors=True) as tmp:
         return [run_candidate(c, clips, scratch=Path(tmp), avoid=avoid, language=language,
-                              gpu=gpu, sampler_factory=sampler_factory) for c in candidates]
+                              gpu=gpu, sampler_factory=sampler_factory,
+                              need_vram_mb=(vram_needs or {}).get(c.id)) for c in candidates]

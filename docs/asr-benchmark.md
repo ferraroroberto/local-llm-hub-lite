@@ -19,9 +19,15 @@ What is known about each before any measurement:
 - **whisper.cpp.** The hub installs whisper.cpp's CUDA 12 Windows build (`scripts/install_whisper_cpp.py`). CUDA 12 still supports Pascal (CUDA 13 dropped it). The quantized `q5_0` and `q8_0` weights come from [ggerganov/whisper.cpp](https://huggingface.co/ggerganov/whisper.cpp). All three weight files fit in 4 GB with room to spare. The server runs with the registry's `whisper` row arguments, so the measured decoder carries the same anti-hallucination settings the hub serves.
 - **faster-whisper.** CTranslate2 runs int8 on compute capability 6.1, but float16 needs 7.0 or newer ([CTranslate2 quantization](https://opennmt.net/CTranslate2/quantization.html)), so int8 is the only GPU type the benchmark uses. The benchmark hands it the clip's samples rather than the file, because faster-whisper's own decoding fails with the current PyAV release. The weights are [mobiuslabsgmbh/faster-whisper-large-v3-turbo](https://huggingface.co/mobiuslabsgmbh/faster-whisper-large-v3-turbo), the repo faster-whisper itself maps `large-v3-turbo` to.
 
+## The P1000 profile
+
+`run --profile p1000` keeps the rows that suit a Pascal GPU with 4 GB: whisper.cpp turbo `q8_0` and `q5_0`, and faster-whisper turbo int8, each on CUDA and on the CPU. It leaves out the float16 weights (Pascal has no fast fp16 path) and the sherpa-onnx rows. Before a CUDA row starts, the free VRAM is read from `nvidia-smi`; a row that needs more than is free reads `skipped (vram)` with both numbers and no measurement. A free amount that cannot be read does not skip the row: it runs, and its note says the check did not happen. The floor for each row is in `src/audio/bench/profiles.py`.
+
 ## CUDA libraries
 
 Both CUDA engines in Python (sherpa-onnx and faster-whisper) need the CUDA 12 runtime and cuDNN 9, which a CUDA 13 toolkit or a bare driver does not provide. They come from NVIDIA's PyPI wheels, and the benchmark puts those, then `vendor/whisper.cpp/`, on the `PATH` of the engine it starts, so nothing is installed system-wide. cuDNN stays on 9.10: [9.11 removed Pascal](https://docs.nvidia.com/deeplearning/cudnn/backend/latest/release-notes.html), the P1000's architecture. The whisper.cpp rows use the libraries shipped beside `whisper-server`.
+
+faster-whisper on its own needs less: with CTranslate2 4.9.1, int8 Whisper loads cuBLAS and neither cuDNN nor cuFFT. Its Windows library holds native Pascal code (`sm_60`, `sm_61`). whisper.cpp 1.8.6's holds `sm_52` code and PTX, which the driver compiles for Pascal at the first start, so that cold load can be slower than later ones.
 
 ## What the table reports
 
@@ -97,6 +103,40 @@ On a PC with normal internet, fill one folder with the pinned files, then copy i
 `fetch --from` checks each file's size and hash before it installs it, and unpacks the models into `models/` and `whisper-server` into `vendor/whisper.cpp/`. `bundle` takes the same item names as `fetch`, plus `whisper-cpp`, `sherpa-wheel` and `cuda-runtime`; run it again to finish an interrupted one. The wheels are pinned for Python 3.12, 3.13 and 3.14 on 64-bit Windows.
 
 The bundle carries no Python package from PyPI other than the CUDA libraries: install `requirements.txt` and `faster-whisper` the usual way on that PC. The clips need nothing, as they are in the repo.
+
+## The offline kit, sent as text parts
+
+For a PC that takes no USB drive and cannot download, `kit` builds the P1000 run into a folder of base64 text files. Nothing on the other PC reaches the network.
+
+```powershell
+# On the PC with internet. --bundle is the download cache; files already there are reused.
+.\.venv\Scripts\python.exe -m src.audio.bench kit --out data\asr-bench-kit --bundle data\asr-bench-bundle --faster-whisper-model data\asr-bench-int8
+```
+
+The folder holds `parts\`, `manifest.json`, `rejoin.bat`, `rejoin.ps1` and a `README.txt` with the steps for the other PC. `--out` must be new or empty. `--part-mb` sets the size of one part (default 15, MB meaning 1,000,000 bytes). `--python` limits the wheels to some of 3.12, 3.13 and 3.14; all three are carried by default, and each one past the first adds about 55 MB. `--drop` leaves out `whisper-q8_0`, `whisper-q5_0` or `faster-whisper`. The build prints each component's size and part count.
+
+| Component | Holds | About, as text |
+| --- | --- | --- |
+| `app` | this repo's code, the sample clips, `run-bench.bat`, the benchmark's own wheels | 3 MB |
+| `whisper-cpp` | `whisper-server`, its libraries and the Visual C++ runtime | 52 MB |
+| `cuda-libs` | cuBLAS 12.9, used by both engines | 750 MB |
+| `whisper-q8_0` | the `q8_0` weights | 1,095 MB |
+| `whisper-q5_0` | the `q5_0` weights | 720 MB |
+| `faster-whisper` | its wheels and the int8-stored model | 1,180 MB |
+
+That is 3.8 GB in 256 parts of 15 MB. sherpa-onnx is not carried: it would add its CUDA wheel (200 MB), one 500 MB model per chunk size, cuDNN (690 MB) and cuFFT (200 MB), before the text encoding adds a third.
+
+**The int8-stored model.** The pinned faster-whisper weights are float16 (1.6 GB) and the benchmark always runs them as int8. Storing them as int8 halves the file and gives the same transcripts on the sample clips at the same speed. Make it once, in a throwaway environment, from OpenAI's own weights:
+
+```powershell
+py -m venv data\convert-venv
+.\data\convert-venv\Scripts\python.exe -m pip install torch transformers ctranslate2==4.9.1
+.\data\convert-venv\Scripts\ct2-transformers-converter.exe --model openai/whisper-large-v3-turbo --revision 41f01f3fe87f28c78e2fbf8b568835947dd65ed9 --output_dir data\asr-bench-int8 --copy_files tokenizer.json preprocessor_config.json --quantization int8_float16
+```
+
+Without `--faster-whisper-model`, the kit carries the pinned float16 download, which is 800 MB larger before the encoding.
+
+On the other PC: `rejoin.bat` checks every part's SHA-256 before writing anything, names each missing or corrupted file, then rebuilds each component's zip, checks it and unpacks it into `bench\`. It uses only Windows PowerShell 5.1. A component whose parts were not sent is left out with `rejoin.bat -Skip <name>`. Then `bench\run-bench.bat` makes a fresh `.venv`, installs from `wheels\` with `--no-index`, runs the P1000 profile and writes `table.md` beside itself. That PC needs 64-bit Python (one of the carried versions) and an NVIDIA driver 551.61 or newer. The scripts and wheel pins the kit is built from are in `assets/asr-bench-kit/`.
 
 ## Results
 

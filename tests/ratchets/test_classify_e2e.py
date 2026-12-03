@@ -170,6 +170,8 @@ def test_real_rules_route_representative_paths() -> None:
     assert tier("scripts/download_models.py") == "skip"
     assert tier("config/models.yaml") == "skip"
     assert tier("launchers/openai_console.py") == "skip"
+    assert tier("assets/asr-bench-kit/rejoin.ps1") == "skip"
+    assert tier("assets/asr-bench-kit/README.txt") == "skip"
     assert tier("README.md") == "skip"
     assert tier(".fleet.toml") == "skip"
     # Search-tool tuning, rewritten by every re-vendor; the app never reads it.

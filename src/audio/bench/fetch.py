@@ -34,7 +34,7 @@ from .download import ArtifactError, WrongSize, download, verify
 
 logger = logging.getLogger(__name__)
 
-_FAILURES = (ArtifactError, httpx.HTTPError, OSError, tarfile.TarError, zipfile.BadZipFile)
+FAILURES = (ArtifactError, httpx.HTTPError, OSError, tarfile.TarError, zipfile.BadZipFile)
 
 
 def items() -> List[str]:
@@ -104,6 +104,14 @@ def _have(file: Path, artifact: Artifact) -> bool:
     return True
 
 
+def cached(folder: Path, artifact: Artifact) -> Path:
+    """The pinned file inside ``folder``, downloaded unless one there already passes."""
+    file = checked_write_path(folder / artifact.name)
+    if not _have(file, artifact):
+        download(artifact, file)
+    return file
+
+
 def _from_network(root: Path, artifact: Artifact) -> None:
     target = checked_write_path(root / artifact.target)
     if not artifact.unpacks:
@@ -160,7 +168,7 @@ def fetch(root: Path, names: Optional[List[str]] = None, *, source: Optional[Pat
                 else:
                     _from_bundle(root, artifact, source)
                 logger.info("✅ %s", artifact.target)
-        except _FAILURES as exc:
+        except FAILURES as exc:
             logger.error("❌ %s: %s", name, exc)
             failed += 1
     if wheels and not failed:
@@ -178,11 +186,8 @@ def bundle(out: Path, names: Optional[List[str]] = None, *, python: Optional[str
     for name in selected:
         try:
             for artifact in artifacts(name, python):
-                file = checked_write_path(out / artifact.name)
-                if not _have(file, artifact):
-                    download(artifact, file)
-                logger.info("✅ %s", file)
-        except _FAILURES as exc:
+                logger.info("✅ %s", cached(out, artifact))
+        except FAILURES as exc:
             logger.error("❌ %s: %s", name, exc)
             failed += 1
     if not failed:
