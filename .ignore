@@ -1,10 +1,12 @@
 # BEGIN vendored-copies (generated from .fleet.toml [vendored]; edit the manifest, not this block)
+/app_web/static/_vendored/auto-update
 /app_web/static/_vendored/build-watch
 /app_web/static/_vendored/button
 /app_web/static/_vendored/card
 /app_web/static/_vendored/data-structure
 /app_web/static/_vendored/disclosure
 /app_web/static/_vendored/empty-state
+/app_web/static/_vendored/home-head
 /app_web/static/_vendored/icon-button
 /app_web/static/_vendored/modal
 /app_web/static/_vendored/nav
@@ -72,6 +74,7 @@
 /src/self_restart.py
 /src/usage_log.py
 /tests/e2e/_paced_browser.py
+/tests/e2e/_surface.py
 /tests/e2e/budget/_request_budget.py
 /tray/single_instance.py
 # END vendored-copies
