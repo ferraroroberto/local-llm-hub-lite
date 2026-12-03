@@ -40,7 +40,7 @@ The hub serves <http://127.0.0.1:8020/admin/> once `tray.bat` has started it; th
 
 ### Uninstall
 
-1. Quit the tray icon from its menu; that stops the hub and its backends.
+1. Stop each running model on the Models tab, then quit the tray icon from its menu. A model server left running across a restart is not stopped by Quit.
 2. Remove the `tray.bat` shortcut from `shell:startup`, if you added one.
 3. Delete the usage log folder `C:\sqlite\local-llm-hub-lite\` if you do not want the history.
 4. Delete the repo folder. Keep a copy of the files listed under "Migrate" first if you may want them back.
@@ -54,6 +54,8 @@ git pull --ff-only
 .\setup.bat
 .\tray.bat --restart
 ```
+
+The restart leaves running model servers as they are: Stop and Start a model on the Models tab when the update changed its row or its server binary.
 
 No tracked file is rewritten at runtime, so the pull always fast-forwards. `setup.bat` on a configured PC is safe, and it is how a new setting arrives:
 

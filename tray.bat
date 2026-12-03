@@ -14,13 +14,14 @@ REM  Launch this on login (Startup folder) for an always-on service.
 REM
 REM  Idempotent:
 REM    tray.bat              -> no-op if a Local LLM Hub tray is already running
-REM    tray.bat --restart    -> stop the running tray (and its tree: the hub on
-REM                             :8020) and start a fresh one
+REM    tray.bat --restart    -> stop the running tray and the hub on :8020, leave
+REM                             the model servers running, start a fresh tray
 REM
 REM  Detection matches the tray process by command line + this project's .venv
-REM  path via CIM, then kills BY PID with /T. We never blanket-kill pythonw, so
-REM  sister-app trays (AppLauncher, PhotoOCR, VoiceTranscriber, ...) and any
-REM  other unrelated python processes are untouched.
+REM  path via CIM, then kills its process tree BY PID, minus the model servers
+REM  (SPARE_MATCH below). We never blanket-kill pythonw, so sister-app trays
+REM  (AppLauncher, PhotoOCR, VoiceTranscriber, ...) and any other unrelated
+REM  python processes are untouched.
 REM
 REM  The full detect -> kill -> reclaim -> start -> verify lifecycle lives in
 REM  the repo-local vendored scripts\tray_lifecycle.ps1 (lite fork: zero
@@ -46,10 +47,11 @@ REM  still carries the .venv path. Matching the image path would miss the real
 REM  hub; the CommandLine scope keeps the sweep on THIS repo's children only.
 REM  See project-scaffolding#29.
 REM
-REM  IMPORTANT: the model backend ports (llama-server :8021, whisper-server
-REM  :8022) are separate native exes managed by the hub itself. They are
-REM  never reclaimed here -- only :8020, which this tray definitively owns,
-REM  is in the reclaim list below.
+REM  IMPORTANT: the model servers (llama-server :8021, whisper-server :8022, a
+REM  Foundry Local worker) are managed by the hub itself and are its children,
+REM  so they sit inside the tray's tree. A restart never stops them: SPARE_MATCH
+REM  leaves them out of the tree, and only :8020, which this tray definitively
+REM  owns, is in the reclaim list below. The fresh hub inherits them.
 REM
 REM  The helper is started through this repo's src\ps_script.py (vendored from
 REM  the scaffold): under AllSigned / Restricted, where `-File` refuses an
@@ -91,6 +93,10 @@ if /i "%~1"=="-r"        set "WANT_RESTART=1"
 REM === ADAPT (3/4): a regex matching THIS app's tray invocation. Keep it that
 REM     specific: a bare word such as `tray` also matches the script launcher.
 set "TRAY_MATCH=-m\s+tray"
+REM  A command line in the tray's tree that a restart leaves running: a llama.cpp
+REM  or whisper.cpp server (matched on the program, never on an argument) or the
+REM  Foundry Local worker. \x22 is a double quote.
+set "SPARE_MATCH=^(\x22[^\x22]*|[^\x22\s]*)[\\/](llama|whisper)-server(\.exe)?(\x22|\s|$)|\s-m\s+src\.foundry\.worker(\s|$)"
 set "PS=C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe"
 set "TRAY_VENV=%SCRIPT_DIR%.venv"
 REM  Repo-local vendored copy (lite fork: zero external dependencies).
@@ -130,6 +136,7 @@ set "PSL_ARG_TrayMatch=%TRAY_MATCH%"
 set "PSL_ARG_Ports=%OWNED_PORTS%"
 set "PSL_ARG_TrayLaunch=%TRAY_LAUNCH%"
 set "PSL_ARG_VersionUrl=%VERSION_URL%"
+set "PSL_ARG_SpareMatch=%SPARE_MATCH%"
 set "PSL_SWITCH_Restart="
 if defined WANT_RESTART set "PSL_SWITCH_Restart=1"
 "%TRAY_VENV%\Scripts\python.exe" -m src.ps_script "%TRAY_PS%" launch

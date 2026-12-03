@@ -64,7 +64,7 @@ foundry:
   model_cache_dir: "~/my-foundry-cache"
 ```
 
-A relative path is read from the repo root; `~` and environment variables expand. A path that is a file is refused. A folder that does not exist yet is not: the SDK downloads into it, so check the spelling. The hub reads the setting at start, so restart it after a change.
+A relative path is read from the repo root; `~` and environment variables expand. A path that is a file is refused. A folder that does not exist yet is not: the SDK downloads into it, so check the spelling. The hub reads the setting at start, so restart it after a change, then Stop and Start a Foundry model that was already running.
 
 To opt in on a PC that already has such a folder, copy `config/models.foundry.yaml` to `config/models.local.yaml`, set the key there, then run `setup`: it leaves the existing overlay alone and fetches nothing the folder already holds.
 

@@ -4,7 +4,9 @@
       Source: ferraroroberto/fleet-config, tray/tray_lifecycle.ps1
       Copied: 2026-08-02 (via app-launcher-lite's vendored copy), byte-for-byte
       except: two em-dashes in comments normalized to "--" per the ASCII-only
-      rule below. This fork's tray owns port 8020. No code changes.
+      rule below, and one local change: -SpareMatch, which keeps the model
+      servers (grandchildren of this tray) running across a restart. A refresh
+      from the source must carry it over. This fork's tray owns port 8020.
       Vendored for the lite fork so the tray has zero external dependencies;
       this repo-local copy replaces the machine-shared
       %USERPROFILE%\.claude\tray\tray_lifecycle.ps1. Keep ASCII-only.
@@ -92,7 +94,11 @@ param(
     [string] $VersionUrl,
 
     # launch: bounded stale-serve detection.
-    [int] $VerifyTimeoutSeconds = 30
+    [int] $VerifyTimeoutSeconds = 30,
+
+    # launch: regex over a command line. A matching process in the tray's tree,
+    # and everything it started, survives the restart. Blank stops the whole tree.
+    [string] $SpareMatch
 )
 
 # Scope every match by the holder's CommandLine containing this repo's .venv path
@@ -139,10 +145,39 @@ function Invoke-ReclaimPorts {
     }
 }
 
+# The trays and everything they started, parents first, minus each -SpareMatch
+# process and its own children. A "child" created before its parent is a stranger
+# holding a reused parent PID. `taskkill /T` cannot leave a branch out.
+function Select-TreeProcessIds {
+    param([int[]] $RootIds)
+    $all = @(Get-CimInstance Win32_Process)
+    $queue = New-Object System.Collections.Queue
+    $seen = @{}
+    foreach ($process in $all) {
+        if ($RootIds -contains $process.ProcessId) { $queue.Enqueue($process) }
+    }
+    while ($queue.Count -gt 0) {
+        $process = $queue.Dequeue()
+        $id = [int] $process.ProcessId
+        if ($seen.ContainsKey($id)) { continue }
+        $seen[$id] = $true
+        if ($SpareMatch -and $process.CommandLine -match $SpareMatch) {
+            Write-Host ("Leaving {0} (PID {1}) running" -f $process.Name, $id)
+            continue
+        }
+        $id
+        foreach ($child in $all) {
+            if ($child.ParentProcessId -eq $id -and $child.CreationDate -ge $process.CreationDate) {
+                $queue.Enqueue($child)
+            }
+        }
+    }
+}
+
 function Stop-TrayProcesses {
     param([int[]] $ProcessIds)
-    foreach ($trayProcessId in $ProcessIds) {
-        & taskkill /T /F /PID $trayProcessId > $null 2>&1
+    foreach ($treeProcessId in @(Select-TreeProcessIds -RootIds $ProcessIds)) {
+        & taskkill /F /PID $treeProcessId > $null 2>&1
     }
 }
 
