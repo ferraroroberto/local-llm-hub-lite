@@ -52,10 +52,10 @@ def test_restart_spares_every_backend_command(argv: list[str]) -> None:
 @pytest.mark.parametrize(
     "command",
     [
-        r"C:\repo\.venv\Scripts\pythonw.exe -m tray",
-        r"C:\repo\.venv\Scripts\pythonw.exe -m src.server",
-        r"C:\Python\python.exe -m scripts.install_llama_cpp",
-        r"C:\Python\python.exe tool.py C:\repo\vendor\llama.cpp\llama-server.exe",
+        r"<root>\.venv\Scripts\pythonw.exe -m tray",
+        r"<root>\.venv\Scripts\pythonw.exe -m src.server",
+        r"<root>\.venv\Scripts\python.exe -m scripts.install_llama_cpp",
+        r"<root>\.venv\Scripts\python.exe tool.py <root>\vendor\llama.cpp\llama-server.exe",
     ],
 )
 def test_restart_does_not_spare_the_hub_or_its_helpers(command: str) -> None:
