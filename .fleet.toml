@@ -421,6 +421,9 @@ tier   = "none"
 prefix = "launchers/"
 [[e2e.rule]]
 tier   = "none"
+prefix = "assets/asr-bench-kit/"
+[[e2e.rule]]
+tier   = "none"
 prefix = ".github/"
 [[e2e.rule]]
 tier       = "none"
