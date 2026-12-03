@@ -8,7 +8,6 @@ import logging
 import ssl
 import tarfile
 import zipfile
-from pathlib import Path
 
 import httpx
 import pytest
