@@ -103,6 +103,7 @@ def test_a_failed_port_lookup_is_unknown_not_stopped():
 
 def test_a_confirmed_foreign_listener_reads_adopted_with_its_pid(monkeypatch):
     monkeypatch.setattr(bp, "holder_confirmed", lambda model, pid: True)
+    monkeypatch.setattr(bp, "command_matches", lambda model, pid: True)
     got = bp.serving(_model(), True, {_model().port: [777]})
     assert got.state is S.ADOPTED
     assert (got.ownership, got.pid) == ("external", 777)

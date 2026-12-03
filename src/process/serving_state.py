@@ -14,13 +14,16 @@ States:
   inside the load deadline.
 * ``ready`` — ours and answering.
 * ``adopted`` — someone else's process holds the port, confirmed to be this
-  engine's binary (the hub routes to it but did not start it).
+  engine's binary running this row's command (the hub routes to it but did not
+  start it).
+* ``mismatched`` — an engine binary the hub did not spawn (inherited, or on the
+  port) runs a different command line than the row launches now.
 * ``failed`` — ours died on its own, never answered within the deadline, or
   stopped answering after it was ready; ``reason`` says which.
 * ``unknown`` — a fact needed to tell the states apart could not be gathered
-  (the listening-port snapshot, the readiness probe or the port holder's
-  identity), the port holder is not this engine's binary, or the facts
-  contradict each other.
+  (the listening-port snapshot, the readiness probe, the port holder's
+  identity or its command line), the port holder is not this engine's binary,
+  or the facts contradict each other.
 
 :func:`derive` is pure: it reads one frozen :class:`Observation` and returns
 a :class:`Serving`. ``backend_process.serving`` gathers the observation and
@@ -48,6 +51,7 @@ class ServingState(str, Enum):
     LOADING = "loading"
     READY = "ready"
     ADOPTED = "adopted"
+    MISMATCHED = "mismatched"
     FAILED = "failed"
     UNKNOWN = "unknown"
 
@@ -75,9 +79,10 @@ class Observation:
     """What a reader saw for one model at one moment.
 
     ``probe`` is ``None`` when the readiness probe could not be run;
-    ``port_held`` is ``None`` when the listening-port snapshot failed; and
+    ``port_held`` is ``None`` when the listening-port snapshot failed;
     ``holder_confirmed`` is ``None`` when the holder's identity could not be
-    read. Each is unknown, never a negative.
+    read; and ``command_matches`` is ``None`` when the process's command line
+    could not be read. Each is unknown, never a negative.
     """
 
     alive: bool                         # our Popen, or an adopted PID whose identity still matches
@@ -92,6 +97,9 @@ class Observation:
     # program, None could not be established. Unset is unconfirmed, so a
     # reader that skips the check cannot produce ``adopted``.
     holder_confirmed: Optional[bool] = None
+    # The process (ours, or the confirmed holder) runs the row's launch command.
+    # Unset is unconfirmed, so it cannot produce ``ready`` or ``adopted``.
+    command_matches: Optional[bool] = None
 
 
 @dataclass(frozen=True)
@@ -118,6 +126,16 @@ def _exited(exit_code: Optional[int], was_ready: bool) -> str:
 
 def _derive_alive(obs: Observation, deadline_s: float) -> Serving:
     ours = {"ownership": OWNERSHIP_OURS, "pid": obs.pid}
+    if obs.command_matches is None:
+        return Serving(
+            ServingState.UNKNOWN,
+            "server's command line could not be read; not confirmed as this row's", **ours,
+        )
+    if not obs.command_matches:
+        return Serving(
+            ServingState.MISMATCHED,
+            "running a different command line than this row's: Stop, then Start", **ours,
+        )
     if obs.probe is None:
         return Serving(ServingState.UNKNOWN, "readiness probe could not be run", **ours)
     if obs.probe:
@@ -135,9 +153,18 @@ def _derive_alive(obs: Observation, deadline_s: float) -> Serving:
 
 
 def _derive_foreign_holder(obs: Observation) -> Serving:
-    """Someone else holds the port: ``adopted`` only once it is confirmed to be the backend."""
+    """Someone else holds the port: ``adopted`` only once it is confirmed to be this row's backend."""
     if obs.holder_confirmed:
-        return Serving(ServingState.ADOPTED, ownership=OWNERSHIP_EXTERNAL, pid=obs.pid)
+        if obs.command_matches is None:
+            return Serving(ServingState.UNKNOWN, "port holder's command line could not be read")
+        external = {"ownership": OWNERSHIP_EXTERNAL, "pid": obs.pid}
+        if not obs.command_matches:
+            return Serving(
+                ServingState.MISMATCHED,
+                "port holder runs a different command line than this row's: Force stop, then Start",
+                **external,
+            )
+        return Serving(ServingState.ADOPTED, **external)
     if obs.holder_confirmed is False:
         return Serving(ServingState.UNKNOWN, "port holder is not this model's server binary")
     return Serving(ServingState.UNKNOWN, "port holder's identity could not be confirmed")

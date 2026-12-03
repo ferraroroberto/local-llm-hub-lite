@@ -80,7 +80,7 @@ Nothing in the hub imports the SDK at load. On a PC without it:
 
 ## How an ASR row runs
 
-Both rows are `backend: whisper` (the OpenAI audio shape) and `engine: foundry-local`, each with its exact `runtime_model`. The hub's process manager spawns `python -m src.foundry.worker <row id>` like any backend: same per-backend log, start, stop, adoption across a hub restart. The worker:
+Both rows are `backend: whisper` (the OpenAI audio shape) and `engine: foundry-local`, each with its exact `runtime_model`. The hub's process manager spawns `python -m src.foundry.worker <row id>` (with the row's port, runtime model and ASR mode, so a restarted hub can tell a worker the row no longer describes) like any backend: same per-backend log, start, stop, adoption across a hub restart. The worker:
 
 - resolves exactly that catalog variant: an alias (no `:version`), an unknown id or a catalog that hands back another variant is refused, with a message naming what was asked and what it resolved to;
 - loads it (reusing it when already loaded, downloading it when missing) before it opens the port, so a reachable port means ready;

@@ -98,6 +98,10 @@ def test_audio_health_ok_when_reachable(monkeypatch):
     monkeypatch.setattr(
         "src.process.backend_process.is_reachable", lambda m, timeout=1.0: True
     )
+    # Never read whatever really listens on this machine's whisper port.
+    monkeypatch.setattr(
+        "src.process.server_process.snapshot_listening_pids", lambda *_ports: {}
+    )
 
     client = TestClient(server_mod.app)
     resp = client.get("/v1/audio/health")

@@ -14,12 +14,13 @@ Three engine families share this manager:
   - `foundry-local` for an ASR variant run by the optional Foundry Local
     SDK in a Python worker (`src.foundry.worker`)
 The shape differences (binary location, -m vs --model flag, health
-endpoint, how a holder is recognised) are absorbed in `build_command`,
+endpoint, how a holder is recognised) are absorbed in `launch_command`,
 `is_reachable` and `_holder_matches`.
 
 ``start(model_id)`` adopts an already-reachable backend on the model's
 port instead of spawning a duplicate, but only once the listener is
-confirmed to be that engine's binary; ``stop(model_id)`` only stops what
+confirmed to be that engine's binary running the row's launch command
+(`command_matches`); ``stop(model_id)`` only stops what
 we spawned or inherited. Both return a :class:`~.outcomes.Result` whose
 ``outcome`` is the declared value callers branch on. Use
 :func:`force_stop_external` to reclaim a port held by someone else.
@@ -338,6 +339,11 @@ def serving(
         if state.proc is not None:
             exit_code = state.proc.poll()
     launch = state.launch
+    confirmed = None if alive or not holders else holder_confirmed(model, pid_)
+    if state.proc is not None and state.proc.poll() is None:
+        command: Optional[bool] = True  # our own spawn: launched with the row's command
+    else:
+        command = command_matches(model, pid_) if alive or confirmed else None
     obs = Observation(
         alive=alive,
         exit_code=exit_code,
@@ -347,7 +353,8 @@ def serving(
         probe=reachable,
         port_held=None if listening is None and model.port else bool(holders),
         pid=pid_,
-        holder_confirmed=None if alive or not holders else holder_confirmed(model, pid_),
+        holder_confirmed=confirmed,
+        command_matches=command,
     )
     result = derive(obs)
     if result.state is ServingState.READY and launch is not None:
@@ -373,53 +380,58 @@ def log_lines(model_id: str, limit: int = LOG_TAIL_LINES) -> list[str]:
     return lines[-limit:] if limit else lines
 
 
+def launch_command(model: Model) -> list[str]:
+    """The command line ``model``'s row launches, whether or not its files exist.
+
+    It names everything a running server is checked against, so a foundry row's
+    port, runtime model and ASR mode are on it although the worker reads them
+    from the registry.
+    """
+    if _is_foundry(model):
+        from .. import host_profile
+
+        # The worker reads the same registry file this process loaded.
+        return [_worker_python()[0], "-m", FOUNDRY_WORKER_MODULE, model.id,
+                "--config", str(host_profile.CONFIG_PATH),
+                "--port", str(model.port),
+                "--runtime-model", str(model.runtime_model),
+                "--asr-mode", model.asr_mode]
+    if not model.model_path:
+        raise RuntimeError(f"model {model.id} has no model_path")
+    model_path = str((PROJECT_ROOT / model.model_path).resolve())
+    listen = ["--host", BACKEND_LISTEN_HOST, "--port", str(model.port)]
+    if _is_whisper(model):
+        cmd = [str(whisper_server_binary()), *listen, "--model", model_path]
+    else:
+        cmd = [str(llama_server_binary()), "-m", model_path, *listen]
+    cmd.extend(model.args or [])
+    return cmd
+
+
 def build_command(model: Model) -> list[str]:
+    """:func:`launch_command`, once what it needs on disk is there."""
     if _is_foundry(model):
         from ..foundry import runtime
 
         if runtime.sdk_version() is None:
             raise RuntimeError(runtime.NOT_INSTALLED)
-        from .. import host_profile
-
-        # The worker reads the same registry file this process loaded.
-        return [_worker_python()[0], "-m", FOUNDRY_WORKER_MODULE, model.id,
-                "--config", str(host_profile.CONFIG_PATH)]
+        return launch_command(model)
     if not model.model_path:
         raise RuntimeError(f"model {model.id} has no model_path")
     model_path = (PROJECT_ROOT / model.model_path).resolve()
-
     if _is_whisper(model):
-        bin_path = whisper_server_binary()
-        if not bin_path.exists():
-            raise RuntimeError(
-                f"whisper-server not found at {bin_path} - run scripts/install_whisper_cpp.py"
-            )
-        if not model_path.exists():
-            raise RuntimeError(
-                f"whisper model not found at {model_path} - run scripts/download_models.py --only {model.id}"
-            )
-        cmd = [
-            str(bin_path),
-            "--host", BACKEND_LISTEN_HOST,
-            "--port", str(model.port),
-            "--model", str(model_path),
-        ]
-        cmd.extend(model.args or [])
-        return cmd
-
-    bin_path = llama_server_binary()
+        what, bin_path, script, weights = (
+            "whisper-server", whisper_server_binary(), "install_whisper_cpp", "whisper model")
+    else:
+        what, bin_path, script, weights = (
+            "llama-server", llama_server_binary(), "install_llama_cpp", "GGUF")
     if not bin_path.exists():
-        raise RuntimeError(f"llama-server not found at {bin_path} - run scripts/install_llama_cpp.py")
+        raise RuntimeError(f"{what} not found at {bin_path} - run scripts/{script}.py")
     if not model_path.exists():
-        raise RuntimeError(f"GGUF not found at {model_path} - run scripts/download_models.py --only {model.id}")
-    cmd = [
-        str(bin_path),
-        "-m", str(model_path),
-        "--host", BACKEND_LISTEN_HOST,
-        "--port", str(model.port),
-    ]
-    cmd.extend(model.args or [])
-    return cmd
+        raise RuntimeError(
+            f"{weights} not found at {model_path} - run scripts/download_models.py --only {model.id}"
+        )
+    return launch_command(model)
 
 
 def start(model_id: str) -> Result:
@@ -431,24 +443,8 @@ def start(model_id: str) -> Result:
     if is_running(model_id):
         return Result(Outcome.ALREADY_RUNNING)
 
-    # Adopt an external instance already listening on this model's port, but
-    # only once it is confirmed to be this engine's binary: a stranger that
-    # answers on the port is not a backend we may route to as ours.
     if is_reachable(model, timeout=0.4):
-        ext = external_pid(model_id)
-        if holder_confirmed(model, ext) is not True:
-            who = f"PID {ext}" if ext else "an unidentified process"
-            logger.warning(
-                "⚠️ %s: :%s answers but its holder (%s) is not confirmed as the model's server; not adopting",
-                model_id, model.port, who,
-            )
-            return Result(
-                Outcome.UNCONFIRMED_LISTENER,
-                f"port {model.port} answers but its holder ({who}) is not confirmed "
-                f"as this model's server binary",
-                ext,
-            )
-        return Result(Outcome.ADOPTED, pid=ext)
+        return _adopt_listener(model)
 
     state = _state_for(model_id)
 
@@ -485,6 +481,31 @@ def start(model_id: str) -> Result:
     state.proc = proc
     state.launch = LaunchRecord(spawned_at=time.monotonic())
     return Result(Outcome.STARTED, pid=proc.pid)
+
+
+def _adopt_listener(model: Model) -> Result:
+    """``start`` over a port that already answers: adopt it, or say why not.
+
+    Only a listener confirmed to be this engine's binary, running the row's
+    launch command, is a backend the hub may report as this model's.
+    """
+    ext = external_pid(model.id)
+    who = f"PID {ext}" if ext else "an unidentified process"
+    outcome = Outcome.UNCONFIRMED_LISTENER
+    if holder_confirmed(model, ext) is not True:
+        why = f"its holder ({who}) is not confirmed as this model's server binary"
+    else:
+        matches = command_matches(model, ext)
+        if matches:
+            return Result(Outcome.ADOPTED, pid=ext)
+        if matches is None:
+            why = f"the command line of its holder ({who}) could not be read"
+        else:
+            outcome = Outcome.MISMATCHED_LISTENER
+            why = f"its holder ({who}) runs a different command line than this row's"
+    detail = f"port {model.port} answers but {why}"
+    logger.warning("⚠️ %s: %s; not adopting", model.id, detail)
+    return Result(outcome, detail, ext)
 
 
 def stop(model_id: str) -> Result:
@@ -544,6 +565,12 @@ def inherit_running_backends() -> int:
     state. With inheritance, the new hub treats them as ours, the UI
     shows them as running, and Stop force-kills the PID directly.
 
+    A server still loading may not listen yet (whisper-server and a foundry
+    worker open their port once the model is in), so a port nothing listens on
+    is also looked up by command line. One whose command line differs from its
+    row's is still inherited, so Stop works and nothing is launched beside it;
+    ``serving`` reports it as ``mismatched``.
+
     Returns the number of backends inherited.
     """
     from .server_process import snapshot_listening_pids
@@ -557,8 +584,7 @@ def inherit_running_backends() -> int:
         m.port for m in enabled_models() if is_launchable(m) and m.port
     )
     if not snapshot_is_known(listening):
-        logger.warning("⚠️ listening ports unknown; backends left running are not inherited")
-        return 0
+        logger.warning("⚠️ listening ports unknown; running backends are looked up by command line only")
     count = 0
     for m in enabled_models():
         if not is_launchable(m):
@@ -568,9 +594,9 @@ def inherit_running_backends() -> int:
         if is_running(m.id):
             continue  # already ours (Popen or earlier-inherited)
         pids = listening.get(m.port) or []
-        if not pids:
+        candidate = pids[0] if pids else _find_launched(m)
+        if candidate is None:
             continue
-        candidate = pids[0]
         try:
             proc = psutil.Process(candidate)
             identity = _process_identity(proc)
@@ -584,10 +610,59 @@ def inherit_running_backends() -> int:
             state.launch = LaunchRecord(spawned_at=time.monotonic())
             count += 1
             logger.info(
-                "📎 Inherited %s on :%s (PID %s) — log tail at %s",
-                m.id, m.port, candidate, _log_path(m.id),
+                "📎 Inherited %s on :%s (PID %s, %s) — log tail at %s",
+                m.id, m.port, candidate, "listening" if pids else "not listening yet",
+                _log_path(m.id),
             )
+            command = command_matches(m, candidate)
+            if command is not True:
+                logger.warning(
+                    "⚠️ %s (PID %s): %s; Stop and Start it on the Models tab", m.id, candidate,
+                    "its command line could not be read" if command is None
+                    else "it runs a different command line than its row's",
+                )
     return count
+
+
+def _find_launched(model: Model) -> Optional[int]:
+    """PID of a server launched for ``model``'s port, listening or not."""
+    import psutil
+
+    for proc in psutil.process_iter():
+        try:
+            if _holder_matches(proc, model) is not True:
+                continue
+            args = list(proc.cmdline() or [])
+        except psutil.NoSuchProcess:
+            continue
+        except (psutil.AccessDenied, OSError) as exc:
+            # Most processes refuse the read, so this stays below warning level.
+            logger.debug("%s: PID %s could not be read, so whether it is this row's server is unknown: %s",
+                         model.id, proc.pid, exc)
+            continue
+        if ("--port", str(model.port)) in zip(args, args[1:]):
+            return proc.pid
+    return None
+
+
+def command_matches(model: Model, holder_pid: Optional[int]) -> Optional[bool]:
+    """Does ``holder_pid`` run the command line ``model``'s row launches now?
+
+    ``None`` when that could not be established. The program itself is not
+    compared: ``_holder_matches`` owns it, and macOS framework Python rewrites it.
+    """
+    if holder_pid is None:
+        return None
+    try:
+        import psutil
+
+        running = list(psutil.Process(holder_pid).cmdline() or [])
+        expected = [str(a) for a in launch_command(model)]
+    except Exception:  # noqa: BLE001 — an unread side is unknown, never a match
+        return None
+    if not running:
+        return None
+    return running[1:] == expected[1:]
 
 
 def _holder_matches(proc: "psutil.Process", model: "Model") -> Optional[bool]:
