@@ -17,6 +17,10 @@ class ClipError(ValueError):
     """A clip folder or file the benchmark cannot use."""
 
 
+class NoClips(ClipError):
+    """There is no clip to read: the folder is missing or holds no WAV."""
+
+
 @dataclass(frozen=True)
 class Clip:
     path: Path
@@ -41,14 +45,14 @@ def _duration(path: Path) -> float:
 def load_clips(folder: Path) -> List[Clip]:
     """Every ``*.wav`` in ``folder``, sorted, each with its same-stem ``.txt`` reference when present."""
     if not folder.is_dir():
-        raise ClipError(f"clip folder not found: {folder}")
+        raise NoClips(f"clip folder not found: {folder}")
     clips = []
     for path in sorted(folder.glob("*.wav")):
         ref_path = path.with_suffix(".txt")
         reference = ref_path.read_text(encoding="utf-8").strip() if ref_path.is_file() else None
         clips.append(Clip(path, _duration(path), reference or None))
     if not clips:
-        raise ClipError(f"no .wav clips in {folder}")
+        raise NoClips(f"no .wav clips in {folder}")
     return clips
 
 

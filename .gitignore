@@ -22,8 +22,8 @@ __pycache__/
 Thumbs.db
 
 # Project artefacts
-data/logs/
-data/output/
+# Run-time output: logs, the usage database, benchmark tables, transcripts and bundles
+data/
 tmp_server.log
 *.log
 

@@ -54,13 +54,20 @@ class Candidate:
     open: Opener
 
 
-def _python_env(extra_path: Optional[Path] = None) -> Dict[str, str]:
+def _python_env(*extra_path: Path) -> Dict[str, str]:
     env = os.environ.copy()
     env.update(PYTHONUTF8="1", PYTHONUNBUFFERED="1", PYTHONIOENCODING="utf-8")
-    if extra_path is not None:
-        # The CUDA runtime DLLs ship beside whisper-server.exe.
-        env["PATH"] = str(extra_path) + os.pathsep + env.get("PATH", "")
+    if extra_path:
+        env["PATH"] = os.pathsep.join([*map(str, extra_path), env.get("PATH", "")])
     return env
+
+
+def _cuda_library_dirs(root: Path) -> List[Path]:
+    """Where the CUDA 12 runtime and cuDNN 9 may be: NVIDIA's pip packages, then whisper.cpp's own copies."""
+    spec = importlib.util.find_spec("nvidia")
+    bases = (spec.submodule_search_locations or []) if spec else []
+    return [*(d for base in bases for d in sorted(Path(base).glob("*/bin"))),
+            _whisper_binary(root).parent]
 
 
 def _row(model_id: str) -> Optional[Model]:
@@ -151,11 +158,12 @@ def _package_missing(module: str, install: str) -> Optional[str]:
     return None
 
 
-def _runner(engine: str, model_dir: Path, device: str, log_name: str) -> Opener:
+def _runner(root: Path, engine: str, model_dir: Path, device: str, log_name: str) -> Opener:
     def open_session(scratch: Path, avoid: FrozenSet[int]) -> Session:
         cmd = [sys.executable, "-m", "src.audio.bench.runner", "--engine", engine,
                "--model-dir", str(model_dir), "--provider", device]
-        return RunnerSession(cmd, env=_python_env(), cwd=PROJECT_ROOT, log_path=scratch / log_name)
+        env = _python_env(*(_cuda_library_dirs(root) if device == CUDA else []))
+        return RunnerSession(cmd, env=env, cwd=PROJECT_ROOT, log_path=scratch / log_name)
 
     return open_session
 
@@ -175,7 +183,7 @@ def _sherpa(root: Path, latency: str, device: str) -> Candidate:
 
     return Candidate(f"parakeet-unified-{latency}-{device}",
                      f"sherpa-onnx Parakeet Unified int8 {latency}", device, True, missing,
-                     _runner("sherpa", model_dir, device, f"sherpa-{latency}-{device}.log"))
+                     _runner(root, "sherpa", model_dir, device, f"sherpa-{latency}-{device}.log"))
 
 
 def _faster_whisper(root: Path, device: str) -> Candidate:
@@ -195,7 +203,7 @@ def _faster_whisper(root: Path, device: str) -> Candidate:
         return None
 
     return Candidate(f"faster-whisper-turbo-int8-{device}", "faster-whisper large-v3-turbo int8",
-                     device, False, missing, _runner("faster-whisper", model_dir, device,
+                     device, False, missing, _runner(root, "faster-whisper", model_dir, device,
                                                      f"faster-whisper-{device}.log"))
 
 

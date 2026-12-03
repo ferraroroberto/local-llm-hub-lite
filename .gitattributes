@@ -2,3 +2,6 @@
 # yields the classic "bad interpreter: /bin/bash^M". Independent of any
 # host's core.autocrlf.
 *.sh text eol=lf
+
+# Benchmark sample clips are audio, never text
+*.wav binary
