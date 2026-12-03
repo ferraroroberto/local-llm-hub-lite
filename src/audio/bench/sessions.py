@@ -33,6 +33,8 @@ from ...runtime_files import checked_write_path
 logger = logging.getLogger(__name__)
 
 LOOPBACK = "127.0.0.1"
+# Requests to the engine never leave this PC, so a configured proxy must not see them.
+_NO_PROXY = {"trust_env": False}
 # A model loading from a cold disk on a slow PC (the 0.6 B ONNX exports, or
 # whisper large-v3-turbo on CPU) can take minutes; past this it is stuck.
 READY_TIMEOUT_S = 600.0
@@ -177,7 +179,7 @@ class HttpServerSession:
             if self.child.exited() is not None:
                 raise self.child.failure("server stopped before it was ready")
             try:
-                if httpx.get(f"{self.base}/health", timeout=2.0).status_code == 200:
+                if httpx.get(f"{self.base}/health", timeout=2.0, **_NO_PROXY).status_code == 200:
                     return
             except httpx.HTTPError:
                 pass
@@ -191,7 +193,7 @@ class HttpServerSession:
             with clip.open("rb") as fh:
                 resp = httpx.post(f"{self.base}/v1/audio/transcriptions", data=data,
                                   files={"file": (clip.name, fh, "audio/wav")},
-                                  timeout=TRANSCRIBE_TIMEOUT_S)
+                                  timeout=TRANSCRIBE_TIMEOUT_S, **_NO_PROXY)
         except httpx.HTTPError as exc:
             raise self.child.failure(f"transcription request failed: {exc}") from exc
         seconds = time.perf_counter() - started
