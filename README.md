@@ -32,17 +32,7 @@ Models can be `startup: eager` (autostart with the hub) or `startup: on_demand` 
 
 ## Quick start
 
-```bat
-git clone https://github.com/ferraroroberto/local-llm-hub-lite
-cd local-llm-hub-lite
-setup.bat                                      REM .venv + requirements + configs + checklist
-.venv\Scripts\python.exe -m src.install --fix  REM download llama.cpp + whisper.cpp + weights
-tray.bat                                       REM tray icon -> hub on :8020
-```
-
-`python -m src.install` reports what's missing (venv, deps, GPU, vendored binaries, model weights, free ports); `--fix` downloads the platform llama.cpp/whisper.cpp release binaries into `vendor/` and the GGUF/BIN weights into `models/` (several GB — grab a coffee). Everything is idempotent; run it again any time. Moving to another PC, updating, migrating an existing copy and uninstalling are in [docs/install.md](docs/install.md). The same checks live in the admin Hub tab with per-item **Fix** buttons.
-
-Open the admin at <http://127.0.0.1:8020/admin/>. `GET /health` and `GET /healthz` return 200 once the hub is up (`GET /api/version` serves the build identity, `git_sha` and `built_at`; `/healthz` is open to every caller, `/api/version` needs the token off loopback); `GET /v1/audio/health` preflights the transcription backend specifically (its `engine` and `model` included) — 200 `ok` when reachable, 503 `degraded`/`none`/`refused` when it is down, disabled or refused by the registry, so a caller can branch on the status code alone before sending a clip.
+To install and run the hub, follow [docs/start-here.md](docs/start-here.md); how it works behind the screens is in [docs/quick-reference.md](docs/quick-reference.md), and updating, migrating and uninstalling are in [docs/install.md](docs/install.md).
 
 ## Calling it
 
