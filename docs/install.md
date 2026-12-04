@@ -4,6 +4,8 @@ Local LLM Hub Lite installs, updates and migrates the way any app in the toolbox
 
 ## Install
 
+For a guided first run, one step and one check at a time: [start-here.md](start-here.md).
+
 You need:
 
 - Windows 10 or 11, `git`, and Python 3.12 or newer (the `py` launcher, or `python` on `PATH`).
