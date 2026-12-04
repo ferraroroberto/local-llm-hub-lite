@@ -4,7 +4,7 @@ This page takes Local LLM Hub Lite from a fresh clone to a hub that answers a ch
 
 ## 1. Check the prerequisites
 
-You need Windows 10 or 11, `git`, Python 3.12 or newer, several GB of free disk and the bandwidth to download it. A GPU is optional; the checks in step 3 report what they find. On an NVIDIA GPU the two default models take about 4 GB of VRAM. Node.js is needed only for the pre-ship gate, never to run the hub.
+You need Windows 10 or 11, `git`, Python 3.12 or newer, several GB of free disk and the bandwidth to download it. A GPU is optional; the checks in step 3 report what they find. On an NVIDIA GPU the two default models take about 4 GB of VRAM. Node.js is needed only for the gate, never to run the hub.
 
 ```powershell
 git --version
