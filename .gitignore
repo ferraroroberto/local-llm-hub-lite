@@ -62,3 +62,6 @@ config/app_password.json
 
 # Top-up backups of a settings file hold its values (src/installer.py)
 *.json.bak-*
+
+# Launcher scratch (pasted images and uploads written into the project folder)
+.launcher-tmp/
