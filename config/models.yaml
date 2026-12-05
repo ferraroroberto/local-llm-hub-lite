@@ -45,6 +45,8 @@
 #                  unset = Lite's own ~/.local-llm-hub-lite/cache/models.
 #                  Env override: LOCAL_LLM_HUB_LITE_FOUNDRY_CACHE_DIR
 #                  (docs/foundry-local.md)
+#   foundry.cpu_threads  native CPU threads (1-64) for Foundry workers only;
+#                  unset = the inherited environment (docs/foundry-local.md)
 #
 # Field reference (hosts row):
 #   enabled        registry keys this host serves (autostarted/offered)

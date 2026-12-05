@@ -108,6 +108,23 @@ def hub_bind_host() -> str:
     return str((cfg.get("hub") or {}).get("bind_host", "0.0.0.0"))
 
 
+# A count above this is a typo, not a CPU: refuse it rather than oversubscribe a worker.
+MAX_FOUNDRY_CPU_THREADS = 64
+
+
+def foundry_cpu_threads() -> Optional[int]:
+    """Native CPU threads for a Foundry worker; ``None`` leaves its environment as inherited."""
+    value = (_load_config().get("foundry") or {}).get("cpu_threads")
+    if value is None:
+        return None
+    # ``bool`` is an ``int`` subclass: ``cpu_threads: true`` must not mean one thread.
+    if type(value) is not int or not 1 <= value <= MAX_FOUNDRY_CPU_THREADS:
+        raise ValueError(
+            f"`foundry.cpu_threads` must be a whole number from 1 to {MAX_FOUNDRY_CPU_THREADS}, got {value!r}"
+        )
+    return value
+
+
 if __name__ == "__main__":
     # The .bat launchers ask for the port here, so no script repeats the number.
     sys.stdout.write(f"{hub_port()}\n")
