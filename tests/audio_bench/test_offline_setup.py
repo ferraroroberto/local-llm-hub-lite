@@ -8,6 +8,7 @@ import logging
 import ssl
 import tarfile
 import zipfile
+from pathlib import Path
 
 import httpx
 import pytest
@@ -126,7 +127,8 @@ def fake_files(monkeypatch, network):
         out = []
         for artifact in real(item, "3.12"):
             if artifact.name.endswith(".tar.bz2"):
-                body = _tar(artifact.target.name, artifact.unpacks)
+                # Any inner folder name unpacks; a short one keeps the staged path short.
+                body = _tar("m", artifact.unpacks)
             elif artifact.name.endswith(".zip"):
                 body = _zip("Release", artifact.unpacks)
             else:
@@ -145,9 +147,30 @@ def _offline(monkeypatch):
     monkeypatch.setattr(httpx, "stream", refuse)
 
 
-def test_a_bundle_installs_everything_with_no_downloads(tmp_path, fake_files, monkeypatch, caplog):
+# Where long paths are off, Windows refuses a path of 260 characters. What lies below
+# pytest's base temp folder is this budget; the rest is left for %TEMP% and the user name.
+_MAX_BELOW_BASETEMP = 150
+
+
+@pytest.fixture
+def unpacked(monkeypatch):
+    """Every path a tar unpack writes: the deepest ones an install makes."""
+    paths: list = []
+    extractall = tarfile.TarFile.extractall
+
+    def record(tar, path=".", *args, **kwargs):
+        paths.extend(Path(path) / name for name in tar.getnames())
+        extractall(tar, path, *args, **kwargs)
+
+    monkeypatch.setattr(tarfile.TarFile, "extractall", record)
+    return paths
+
+
+def test_a_bundle_installs_everything_with_no_downloads(tmp_path_factory, unpacked, fake_files,
+                                                        monkeypatch, caplog):
     caplog.set_level(logging.INFO)
-    pack, root = tmp_path / "bundle", tmp_path / "checkout"
+    short = tmp_path_factory.mktemp("b")  # tmp_path would spend 31 characters on the test's name
+    pack, root = short / "bundle", short / "checkout"
     assert fetch.bundle(pack, python="3.12") == 0
     assert all((pack / a.name).is_file() for a in fake_files)
 
@@ -161,6 +184,8 @@ def test_a_bundle_installs_everything_with_no_downloads(tmp_path, fake_files, mo
     assert (root / "vendor" / "whisper.cpp" / "whisper-server.exe").is_file()
     assert all((pack / a.name).is_file() for a in fake_files)  # the bundle is left whole
     assert fetch.fetch(root, source=pack, python="3.12") == 0  # and a second run changes nothing
+    base = tmp_path_factory.getbasetemp()
+    assert max(len(str(p.relative_to(base))) for p in unpacked) <= _MAX_BELOW_BASETEMP
 
 
 @pytest.mark.parametrize("suffix, item", [(".whl", "sherpa-wheel"), (".tar.bz2", "sherpa-560ms")])
