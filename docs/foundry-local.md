@@ -70,6 +70,21 @@ To opt in on a PC that already has such a folder, copy `config/models.foundry.ya
 
 The worker's log and `src.foundry status` name the folder in use, and the worker's `/health` reports it as `model_cache`: `path`, `source` (`env`, `config` or `default`) and `state` (`present`, `missing`, `not_a_folder`, or `unknown` when the folder cannot be read).
 
+## CPU threads
+
+A Foundry worker takes its CPU thread count from the environment it starts in. A PC that measures a better count sets it in the gitignored `config/models.local.yaml`:
+
+```yaml
+foundry:
+  cpu_threads: 8
+```
+
+The hub then starts each `foundry-local` worker with `OMP_NUM_THREADS`, `MKL_NUM_THREADS`, `ORT_NUM_THREADS` and `ORT_INTEROP_NUM_THREADS` set to that number, over any inherited value. Other backends are untouched, and with the key omitted the worker inherits the environment unchanged. No count is committed: the best one depends on the CPU (the measured case is in [asr-benchmark.md](asr-benchmark.md#results)).
+
+The value is a whole number from 1 to 64. Anything else refuses the start of a Foundry model, naming the key. The hub reads the setting at start, so restart the hub, then Stop and Start a Foundry model that was already running.
+
+The benchmark (`src.audio.bench`) does not read this key; it measures with the environment of the shell it runs in.
+
 ## Without Foundry Local
 
 Nothing in the hub imports the SDK at load. On a PC without it:

@@ -130,6 +130,8 @@ def vendor_dir_for(model: Model) -> Path:
 
 # The module a foundry-local row runs; its cmdline is the worker's identity.
 FOUNDRY_WORKER_MODULE = "src.foundry.worker"
+# The thread counts the worker's native libraries read when they load.
+FOUNDRY_THREAD_VARS = ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "ORT_NUM_THREADS", "ORT_INTEROP_NUM_THREADS")
 
 
 def _worker_python() -> tuple[str, Dict[str, str]]:
@@ -154,6 +156,11 @@ def backend_env(model: Model) -> Dict[str, str]:
     env["PYTHONUTF8"] = "1"
     if _is_foundry(model):
         env.update(_worker_python()[1])
+        from .. import host_profile
+
+        threads = host_profile.foundry_cpu_threads()
+        if threads is not None:
+            env.update(dict.fromkeys(FOUNDRY_THREAD_VARS, str(threads)))
     elif sys.platform == "win32":
         # Help the server find the cudart DLLs shipped next to its binary.
         env["PATH"] = str(vendor_dir_for(model)) + os.pathsep + env.get("PATH", "")
@@ -450,10 +457,9 @@ def start(model_id: str) -> Result:
 
     try:
         cmd = build_command(model)
+        env = backend_env(model)
     except Exception as e:
         return Result(Outcome.NOT_LAUNCHABLE, str(e))
-
-    env = backend_env(model)
 
     # Redirect stdout/stderr to a child-owned log file instead of a hub-owned
     # pipe. The child keeps its own fd, so the log survives a hub restart and

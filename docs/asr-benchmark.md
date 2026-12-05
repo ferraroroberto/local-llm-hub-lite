@@ -1,6 +1,6 @@
 # Speech-to-text benchmark for a 4 GB Pascal GPU
 
-`python -m src.audio.bench` measures every speech-to-text candidate installed on a PC, on the same clips, and writes one Markdown table. It exists to pick the transcription engine for a PC whose only GPU is a Quadro P1000 (4 GB, Pascal, compute capability 6.1). Numbers mean something only for the machine they were measured on, so the table names that machine's CPU, RAM and GPU. Nemotron ASR stays the transcription role's target until a winner passes a live streaming and accuracy check.
+`python -m src.audio.bench` measures every speech-to-text candidate installed on a PC, on the same clips, and writes one Markdown table. It exists to pick the transcription engine for a PC whose only GPU is a Quadro P1000 (4 GB, Pascal, compute capability 6.1). Numbers mean something only for the machine they were measured on, so the table names that machine's CPU, RAM and GPU. The committed roster keeps Nemotron ASR as the transcription role's target; the P1000 PC sets its own pick in its machine-local overlay ([Results](#results)).
 
 ## Candidates
 
@@ -15,7 +15,7 @@
 What is known about each before any measurement:
 
 - **Foundry rows.** Both registry variants are CPU builds (`-generic-cpu`), so they never touch the GPU. Nemotron is today's default.
-- **Parakeet Unified (sherpa-onnx).** The model card is [nvidia/parakeet-unified-en-0.6b](https://huggingface.co/nvidia/parakeet-unified-en-0.6b). sherpa-onnx exports it at three chunk sizes ([export scripts](https://github.com/k2-fsa/sherpa-onnx/blob/master/scripts/nemo/parakeet-unified-en-0.6b/README.md)), published as about 500 MB archives in its [`asr-models` release](https://github.com/k2-fsa/sherpa-onnx/releases/tag/asr-models). `OnlineRecognizer` recognises the export from the decoder's `streaming_model_type` metadata, so it loads with the ordinary transducer call. sherpa-onnx 2.0.2 is the first release with the fix to its buffered streaming (its changelog). The CPU wheel on PyPI is newer than that. The newest Windows CUDA wheel, `2.0.1+cuda12.cudnn9` ([wheel index](https://k2-fsa.github.io/sherpa/onnx/cuda.html)), is older, and installing it replaces the CPU wheel, so every sherpa-onnx row runs without that fix: a 240 ms row with a high word error rate or an empty transcript may be the build rather than the model. Its documentation does not say whether its ONNX Runtime has Pascal kernels. The run shows it: sherpa-onnx only logs a CUDA failure and carries on with the CPU, so a row whose log says so reads `failed` with the missing library, and a CUDA row whose GPU memory does not rise is marked `no VRAM rise: ran on the CPU`. The streaming variants trade accuracy for delay: 240 ms is the most responsive, 1120 ms the most accurate. The run starts with 560 ms.
+- **Parakeet Unified (sherpa-onnx).** The model card is [nvidia/parakeet-unified-en-0.6b](https://huggingface.co/nvidia/parakeet-unified-en-0.6b). sherpa-onnx exports it at three chunk sizes ([export scripts](https://github.com/k2-fsa/sherpa-onnx/blob/master/scripts/nemo/parakeet-unified-en-0.6b/README.md)), published as about 500 MB archives in its [`asr-models` release](https://github.com/k2-fsa/sherpa-onnx/releases/tag/asr-models). `OnlineRecognizer` recognises the export from the decoder's `streaming_model_type` metadata, so it loads with the ordinary transducer call. sherpa-onnx 2.0.2 is the first release with the fix to its buffered streaming (its changelog). The CPU wheel on PyPI is newer than that. The newest Windows CUDA wheel, `2.0.1+cuda12.cudnn9` ([wheel index](https://k2-fsa.github.io/sherpa/onnx/cuda.html)), is older, and installing it replaces the CPU wheel, so every sherpa-onnx row runs without that fix: a 240 ms row with a high word error rate or an empty transcript may be the build rather than the model. Its documentation does not say whether its ONNX Runtime has Pascal kernels. The run shows it: sherpa-onnx only logs a CUDA failure and carries on with the CPU, so a row whose log says so reads `failed` with the missing library, and a CUDA row whose GPU memory does not rise is marked `no VRAM rise: ran on the CPU`. On the P1000 these exports fail on CUDA ([Results](#results)). The streaming variants trade accuracy for delay: 240 ms is the most responsive, 1120 ms the most accurate. The run starts with 560 ms.
 - **whisper.cpp.** The hub installs whisper.cpp's CUDA 12 Windows build (`scripts/install_whisper_cpp.py`). CUDA 12 still supports Pascal (CUDA 13 dropped it). The quantized `q5_0` and `q8_0` weights come from [ggerganov/whisper.cpp](https://huggingface.co/ggerganov/whisper.cpp). All three weight files fit in 4 GB with room to spare. The server runs with the registry's `whisper` row arguments, so the measured decoder carries the same anti-hallucination settings the hub serves.
 - **faster-whisper.** CTranslate2 runs int8 on compute capability 6.1, but float16 needs 7.0 or newer ([CTranslate2 quantization](https://opennmt.net/CTranslate2/quantization.html)), so int8 is the only GPU type the benchmark uses. The benchmark hands it the clip's samples rather than the file, because faster-whisper's own decoding fails with the current PyAV release. The weights are [mobiuslabsgmbh/faster-whisper-large-v3-turbo](https://huggingface.co/mobiuslabsgmbh/faster-whisper-large-v3-turbo), the repo faster-whisper itself maps `large-v3-turbo` to.
 
@@ -140,4 +140,25 @@ On the other PC: `rejoin.bat` checks every part's SHA-256 before writing anythin
 
 ## Results
 
-None recorded yet. The table from the P1000 PC goes here, with the pick. The winner gets its own implementation issue. A native streaming worker must define buffering, partial and final segments, utterance end, language and 16 kHz PCM handling, and keep the `/v1/audio/transcriptions` shape and the Whisper fallback.
+Measured on a PC with a Quadro P1000 (4 GB, compute capability 6.1), four clips. The numbers hold for that machine only.
+
+| Candidate | WER | Warm RTF | × realtime |
+| --- | ---: | ---: | ---: |
+| Foundry Parakeet TDT, CPU, 8 threads | 1.6% | 0.198 | 5.05× |
+| Foundry Parakeet TDT, CPU, default threads | 1.6% | 0.255 | 3.92× |
+| faster-whisper int8, CUDA | 0.0% | 0.310 | 3.23× |
+| whisper.cpp q5_0, CUDA | 0.0% | 0.463 | 2.16× |
+| whisper.cpp q8_0, CUDA | 0.0% | 0.530 | 1.89× |
+| whisper.cpp f16, CUDA | 0.0% | 0.548 | 1.82× |
+| Foundry Nemotron ASR, CPU | 3.3% | 0.525 | 1.90× |
+| sherpa-onnx Parakeet Unified 1120 ms, CPU | 1.6% | 1.198 | 0.83× |
+| faster-whisper int8, CPU | 0.0% | 1.801 | 0.55× |
+| sherpa-onnx Parakeet Unified 560 / 240 ms, CPU | 1.6% | 4.42 / 7.79 | 0.23× / 0.13× |
+| whisper.cpp, CPU (f16, q8_0, q5_0) | 0.0% | 4.8–8.3 | ≤0.21× |
+| sherpa-onnx Parakeet Unified 240 / 560 / 1120 ms, CUDA | — | failed | — |
+
+**Pick: Foundry Parakeet TDT on the CPU with 8 native threads.** It is the fastest row, and the thread count matters: 4 threads measure RTF 0.241 and 16 threads 0.218. Its 1.6% WER against Whisper's 0.0% rests on four clips, too few to rank accuracy. Live, an 11 s clip comes back with exact text: 1.77 s warm through the hub, and 1.72 s and 3.20 s through two client apps.
+
+That PC applies the pick in its machine-local overlay, not in a committed default: the `audio_transcribe` role points at Parakeet ([how](foundry-local.md#parakeet-tdt-offline-not-streaming)), on demand, with Nemotron and Whisper as on-demand fallbacks, [`foundry.cpu_threads`](foundry-local.md#cpu-threads) is 8, and clients send no concrete model. Parakeet is offline: it answers once, after the whole file, so the pick needs no streaming worker.
+
+**sherpa-onnx CUDA does not run on Pascal.** All three Parakeet Unified exports fail with `CUDA failure 209: no kernel image is available for execution on the device` at `/pre_encode/conv/Range`, with wheel `2.0.1+cuda12.cudnn9` verified by size and SHA-256. It is not a download, VRAM or cuDNN problem.
