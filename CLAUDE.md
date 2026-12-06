@@ -39,7 +39,7 @@
 
 ## CI expectations
 
-- Workflow `.github/workflows/e2e.yml` on every PR and push to `main`: byte-compile, unit pytest, Chromium e2e. **Advisory, not required** — the local gate is the contract.
+- No hosted workflow. The Mac Mini nightly is the fleet's one CI: it runs the unit suite and the Playwright WebKit e2e leg per `.fleet.toml [ci.nightly]`, skipping tests marked `windows_only`. Its verdict is advisory — the local gate is the contract.
 
 ## Naming
 

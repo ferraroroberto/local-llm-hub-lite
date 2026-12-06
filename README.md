@@ -229,7 +229,7 @@ A runtime request check (`tests/e2e/budget/`) loads `/admin/` on a fake clock an
 
 The fleet's design review measures the admin SPA on a disposable hub, never the live one: `scripts/design_review_synthetic.py` (named in `.fleet.toml [design.review.synthetic]`) boots a hub with two invented on-demand models, scratch settings and a scratch runtime-data folder on a free loopback port, prints its `URL=`, and exits when its stdin closes. Tests mark each surface they open with `surface(page, "<area>.<surface>")` (`tests/e2e/_surface.py`, inert outside a design-review run).
 
-CI (`.github/workflows/e2e.yml`) runs the same three steps on every PR/push to `main` — advisory, the local gate is the contract.
+There is no hosted CI workflow: the Mac Mini nightly runs the unit and e2e legs (`.fleet.toml [ci.nightly]`, WebKit, `windows_only` tests skipped) — advisory, the local gate is the contract.
 
 ## Scope & usage policy
 
