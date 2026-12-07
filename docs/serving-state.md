@@ -57,7 +57,7 @@ A hub stops only the backends it spawned (`bp.spawned_backends()`) when it shuts
 
 ## Who reads it
 
-- `GET /admin/api/models` adds `state` and `reason` to each controllable row. The older `ownership`, `pid` and `reachable` fields stay, derived from the same observation.
+- `GET /admin/api/models` adds `state` and `reason` to each controllable row. The older `ownership`, `pid` and `reachable` fields stay, derived from the same observation. The list is served from memory ([`src/process/hot_snapshot.py`](../src/process/hot_snapshot.py)) with its age in `age_s`: a read older than 1 s starts a background rebuild, one older than 15 s or after a start, stop or force-stop rebuilds inline, so a tile trails the backend by at most one 5 s poll and never shows the state a click replaced.
 - The Models tab ([`app_web/static/serving_state.js`](../app_web/static/serving_state.js)) builds the badge, the Start / Stop / Force stop / Ping enablement, the "Active only" filter and the on-demand badge from `state`. A row from an older hub, which has no `state`, falls back to its `ownership`.
 - `GET /v1/audio/health` reports the whisper backend's `state` and `reason` beside `reachable`; the `ok` / `degraded` verdict follows `reachable`, and a `mismatched` server is `degraded`.
 - `on_demand.ensure_ready` raises its not-ready error at once, with the reason, when the spawned process turns `failed`, instead of waiting out the deadline.
