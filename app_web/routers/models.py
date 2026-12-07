@@ -24,6 +24,7 @@ from src.model_registry import (
     resolve as resolve_model,
 )
 from src.process import backend_process as bp
+from src.process.hot_snapshot import HotSnapshot
 from src.process.outcomes import Result
 from src.process.server_process import (
     OWNERSHIP_NONE,
@@ -79,8 +80,7 @@ def _require_model(model_id: str) -> Model:
     return target
 
 
-@router.get("/api/models")
-async def list_models_for_admin() -> Dict[str, Any]:
+async def _build_tiles() -> Dict[str, Any]:
     """Per-tile state for every enabled model — all rows are local; every
     model operates purely on this host's ``backend_process``.
 
@@ -156,6 +156,19 @@ async def list_models_for_admin() -> Dict[str, Any]:
     return {"models": rows}
 
 
+# The tab polls every 5 s: each poll past 1 s starts a background rebuild, so the
+# tile list trails reality by at most one poll; past 15 s nobody was watching and
+# the read rebuilds inline rather than show an old answer as current.
+_TILES = HotSnapshot(_build_tiles, refresh_after_s=1.0, stale_after_s=15.0)
+
+
+@router.get("/api/models")
+async def list_models_for_admin() -> Dict[str, Any]:
+    """The tile list from memory (:mod:`src.process.hot_snapshot`), with its age in ``age_s``."""
+    body, age = await _TILES.read()
+    return {**body, "age_s": round(age, 3)}
+
+
 @router.post("/api/models/{model_id}/start")
 async def model_start(model_id: str) -> JSONResponse:
     target = _require_model(model_id)
@@ -170,13 +183,17 @@ async def model_start(model_id: str) -> JSONResponse:
             detail=f"backend {target.backend!r} has no managed process",
         )
     # A refusal (``already_running`` included) is a 409 carrying its outcome.
-    return _lifecycle_response(bp.start(model_id))
+    result = bp.start(model_id)
+    _TILES.mark_dirty()
+    return _lifecycle_response(result)
 
 
 @router.post("/api/models/{model_id}/stop")
 async def model_stop(model_id: str) -> JSONResponse:
     _require_model(model_id)
-    return _lifecycle_response(bp.stop(model_id))
+    result = bp.stop(model_id)
+    _TILES.mark_dirty()
+    return _lifecycle_response(result)
 
 
 @router.post("/api/models/{model_id}/force-stop")
@@ -191,6 +208,7 @@ async def model_force_stop(model_id: str) -> Dict[str, Any]:
     """
     _require_model(model_id)
     ok, msg = bp.force_stop_external(model_id)
+    _TILES.mark_dirty()
     if not ok:
         raise HTTPException(status_code=409, detail=msg)
     return {"ok": True, "detail": msg}

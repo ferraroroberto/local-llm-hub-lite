@@ -108,3 +108,17 @@ def _isolated_webapp_config(tmp_path, monkeypatch):
     webapp_config.reset_auth_token_cache()
     yield
     webapp_config.reset_auth_token_cache()
+
+
+@pytest.fixture(autouse=True)
+def _fresh_models_tile_snapshot():
+    """Start every test with no stored Models tile list.
+
+    ``GET /admin/api/models`` answers from an in-memory snapshot; a list built
+    under one test's fakes must not be served to the next test.
+    """
+    from app_web.routers import models as models_router
+
+    models_router._TILES.reset()
+    yield
+    models_router._TILES.reset()

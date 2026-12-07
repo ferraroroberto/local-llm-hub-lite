@@ -115,3 +115,28 @@ def test_battery_started_before_a_fix_does_not_store_its_report(monkeypatch) -> 
 
     install_mod.run_all_checks()
     assert install_mod.cached_report(300.0) is None
+
+
+def test_models_tiles_served_from_memory_until_a_stop(monkeypatch) -> None:
+    from app_web.routers import models as models_router
+    from src.process import backend_process as bp
+    from src.process.outcomes import Outcome, Result
+
+    scans = {"n": 0}
+
+    def _scan(*_ports):
+        scans["n"] += 1
+        return {}
+
+    monkeypatch.setattr(models_router, "snapshot_listening_pids", _scan)
+    monkeypatch.setattr(bp, "stop", lambda _mid: Result(Outcome.STOPPED))
+    client = TestClient(server_mod.app)
+    first = client.get("/admin/api/models").json()
+    second = client.get("/admin/api/models").json()
+    assert scans["n"] == 1
+    assert second["models"] == first["models"]
+    assert 0.0 <= second["age_s"] < 1.0
+    model_id = first["models"][0]["id"]
+    assert client.post(f"/admin/api/models/{model_id}/stop").status_code == 200
+    client.get("/admin/api/models")
+    assert scans["n"] == 2
