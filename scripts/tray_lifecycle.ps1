@@ -1,16 +1,5 @@
 #Requires -Version 5.1
 <#
-    VENDORED COPY -- provenance:
-      Source: ferraroroberto/fleet-config, scripts/tray/tray_lifecycle.ps1
-      Copied: 2026-12-03 at commit a0a5f07, byte-for-byte apart from this block.
-      Vendored so the tray has zero external dependencies: this repo-local copy
-      replaces the machine-shared %USERPROFILE%\.claude\tray\tray_lifecycle.ps1.
-      Do not edit it here; change the source and copy it again.
-
-    The original header follows (the "ONE MACHINE-LOCAL COPY" contract described
-    there applies to the fleet-config original, not this vendored copy):
-#>
-<#
     Canonical tray lifecycle helper.
 
     THE ONE MACHINE-LOCAL COPY, owned here (fleet-config).
