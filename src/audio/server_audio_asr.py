@@ -21,6 +21,7 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import Response
 
 from ..http_client import get_async_client
+from ..hub_observability import stamp_ctx_failure
 from ..model_registry import Model
 from ..request_pools import BACKEND_READY, run_in_pool
 from ..server_common import ensure_backend_ready_or_503
@@ -275,6 +276,14 @@ async def _dispatch_audio(
     if ctx is not None:
         ctx.served_model = served_model
         ctx.served_host = served_host
+    if upstream.status_code >= 400:
+        # Returned as-is, so no exception handler sees it: the ring's only
+        # reason for this row is the backend's own message.
+        stamp_ctx_failure(
+            ctx,
+            f"{target.engine or 'whisper-server'} answered {upstream.status_code}: "
+            f"{upstream.content[:200].decode('utf-8', 'replace')}",
+        )
 
     _drop = {
         "content-length", "transfer-encoding", "connection",

@@ -270,6 +270,18 @@ def test_upstream_404_survives_unchanged(monkeypatch, write_config):
     assert b"no such route" in resp.body
 
 
+def test_upstream_error_status_records_its_reason(monkeypatch, write_config):
+    _single_whisper_config(write_config, monkeypatch)
+    monkeypatch.setattr(
+        server_audio_asr, "get_async_client",
+        lambda: _FakeClient(lambda url, kwargs: _FakeResp(400, b'{"error":"bad audio"}')))
+    req = _req_with_ctx()
+    resp = _proxy(req)
+    assert resp.status_code == 400
+    detail = req.state.obs_ctx.error_detail
+    assert "400" in detail and "bad audio" in detail
+
+
 # --------------------------------------------------------------------------- #
 # observability: requested vs served (#412)
 # --------------------------------------------------------------------------- #
