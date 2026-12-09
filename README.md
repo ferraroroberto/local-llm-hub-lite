@@ -97,7 +97,7 @@ All four are CORS-exposed to browser callers (`src/cors_policy.py`).
 
 ### Hub
 
-A **load card** with the uptime, **live requests** (SSE stream of every `/v1/*` call with latency and status), per-model **counters**, recent **errors**, the **hub log** tail and, in the load card, **sparkline tiles for CPU, GPU utilization, RAM and VRAM** sampled every 2 s while the Hub tab is open and every 30 s otherwise, so an unwatched hub starts `nvidia-smi` twice a minute (`GET /admin/api/hub/stats`, whose read marks a viewer watching; GPU figures via `nvidia-smi` when present).
+A **load card** with the uptime, **live requests** (SSE stream of every `/v1/*` call with latency and status, and the caller: the `X-Client-Id` header, else the `User-Agent`, else "unknown caller"), per-model **counters**, recent **errors**, the **hub log** tail and, in the load card, **sparkline tiles for CPU, GPU utilization, RAM and VRAM** sampled every 2 s while the Hub tab is open and every 30 s otherwise, so an unwatched hub starts `nvidia-smi` twice a minute (`GET /admin/api/hub/stats`, whose read marks a viewer watching; GPU figures via `nvidia-smi` when present).
 
 The **Copilot usage** card counts GitHub Copilot sessions and requests over the last 7 and 30 days from Copilot's own session files on this computer, with no network call; what it counts: [docs/copilot.md](docs/copilot.md#usage-card).
 
