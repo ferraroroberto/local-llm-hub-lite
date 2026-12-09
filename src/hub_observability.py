@@ -53,6 +53,9 @@ class RequestRecord:
     out_tok: int = 0
     stop_reason: str = ""
     client: str = ""          # client IP (best-effort)
+    # Which app sent it: the ``X-Client-Id`` header, else the ``User-Agent``,
+    # else empty (the admin UI words that "unknown caller").
+    caller: str = ""
     error_detail: str = ""    # filled when status >= 400
 
 
@@ -104,6 +107,22 @@ class ObservabilityCtx:
         self.out_tok: int = 0
         self.stop_reason: str = ""
         self.error_detail: str = ""
+
+
+CALLER_MAX_LEN = 120  # a header is caller-controlled text; bound what the ring and the UI hold
+
+
+def caller_from_headers(headers: Any) -> str:
+    """Name the app behind a request: ``X-Client-Id``, else ``User-Agent``, else ``""``.
+
+    Control characters are dropped so a header cannot forge a line in the log.
+    """
+    for name in ("x-client-id", "user-agent"):
+        raw = str(headers.get(name) or "")
+        value = "".join(ch for ch in raw if ch.isprintable()).strip()
+        if value:
+            return value[:CALLER_MAX_LEN]
+    return ""
 
 
 def stamp_ctx_failure(ctx: Any, detail: str) -> None:
@@ -268,6 +287,7 @@ def _rec_to_dict(r: RequestRecord) -> Dict[str, Any]:
         "out_tok": r.out_tok,
         "stop_reason": r.stop_reason,
         "client": r.client,
+        "caller": r.caller,
         "error_detail": r.error_detail,
     }
 
@@ -304,6 +324,7 @@ class ObservatoryMiddleware(BaseHTTPMiddleware):
         ctx = ObservabilityCtx()
         request.state.obs_ctx = ctx
         client = request.client.host if request.client else ""
+        caller = caller_from_headers(request.headers)
 
         # Pull the model name out of the JSON body without consuming the
         # request — starlette caches the bytes on first read.
@@ -335,6 +356,7 @@ class ObservatoryMiddleware(BaseHTTPMiddleware):
                     out_tok=ctx.out_tok,
                     stop_reason=ctx.stop_reason,
                     client=client,
+                    caller=caller,
                     error_detail=ctx.error_detail,
                 )
             )

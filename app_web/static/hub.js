@@ -79,6 +79,11 @@ function prependRequest(rec) {
   }
 }
 
+// Who sent the request: the client id, else the user agent, else "unknown caller".
+function callerLabel(r) {
+  return '<br><span class="muted req-caller">' + escapeHtml(r.caller || 'unknown caller') + '</span>';
+}
+
 function renderRequests() {
   const items = state.liveRequests || [];
   const list = els.liveRequestsList;
@@ -91,7 +96,7 @@ function renderRequests() {
     const cls = r.status >= 500 ? 'err' : r.status >= 400 ? 'warn' : 'ok';
     li.innerHTML =
       '<span class="muted">' + fmtClock(r.ts) + '</span>' +
-      '<span>' + modelLabel(r, '(no model)') + ' <span class="muted">' + escapeHtml(r.backend || '') + '</span></span>' +
+      '<span>' + modelLabel(r, '(no model)') + ' <span class="muted">' + escapeHtml(r.backend || '') + '</span>' + callerLabel(r) + '</span>' +
       '<span class="req-status ' + cls + '">' + r.status + ' · ' + r.latency_ms + ' ms</span>' +
       '<span class="muted">' + (r.in_tok || 0) + ' / ' + (r.out_tok || 0) + ' tok</span>';
     list.appendChild(li);
@@ -109,7 +114,7 @@ function renderErrors() {
     const li = document.createElement('li');
     li.innerHTML =
       '<span class="muted">' + fmtClock(r.ts) + '</span>' +
-      '<span>' + modelLabel(r, '(no model)') + ' <span class="muted">' + escapeHtml(r.backend || '') + '</span></span>' +
+      '<span>' + modelLabel(r, '(no model)') + ' <span class="muted">' + escapeHtml(r.backend || '') + '</span>' + callerLabel(r) + '</span>' +
       '<span class="req-status err">' + r.status + '</span>' +
       '<span class="muted">' + escapeHtml((r.error_detail || '').slice(0, 80)) + '</span>';
     list.appendChild(li);

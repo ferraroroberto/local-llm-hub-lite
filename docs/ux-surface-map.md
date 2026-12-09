@@ -228,7 +228,7 @@ flowchart LR
 - **Reach:** the Hub tab's second card, folded
 - **Holds:**
   - a count badge
-  - the 50 newest requests, newest first, each with its time, model, backend, status and latency, and its token counts
+  - the 50 newest requests, newest first, each with its time, model, backend, the caller (client id, else user agent, else "unknown caller"), status and latency, and its token counts
   - a note that audio posted straight to the whisper port is not shown
 - **Does:** fills from an event stream that reconnects by itself and drops repeats
 - **States:** empty, see the empty state
@@ -255,7 +255,7 @@ flowchart LR
 - **Reach:** the Hub tab's fourth card, folded
 - **Holds:**
   - a count badge
-  - the newest non-2xx responses, each with its time, model, backend, status and the first 80 characters of the error
+  - the newest non-2xx responses, each with its time, model, backend, the caller (client id, else user agent, else "unknown caller"), status and the first 80 characters of the error
 - **Leads to:** [No errors](#huberrors-empty-no-errors) (none recorded)
 
 ### `hub.errors-empty` No errors

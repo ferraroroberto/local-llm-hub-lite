@@ -493,6 +493,7 @@ h2 { display: flex; align-items: center; gap: 8px; }
   gap: 8px;
 }
 .card-list.dense > li:last-child { border-bottom: 0; }
+.card-list .req-caller { overflow-wrap: anywhere; }
 .card-list .req-status.ok { color: var(--on); }
 .card-list .req-status.err { color: var(--danger); }
 .card-list .req-status.warn { color: var(--attention); }
