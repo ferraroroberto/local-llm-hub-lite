@@ -38,6 +38,7 @@ import httpx
 import pystray
 
 from src.host_profile import CONFIG_PATH, _load_config, hub_port
+from src.http_client import client_id_headers
 from src.model_registry import Model, enabled_models, is_launchable
 from src.no_window import NO_WINDOW
 from src.process.backend_process import STOP_KILL_WAIT_S, STOP_TERMINATE_WAIT_S
@@ -492,7 +493,12 @@ class TrayApp:
         """
         url = self.hub.base_url() + path
         try:
-            r = httpx.request(method, url, timeout=ADMIN_CALL_TIMEOUT_S)
+            r = httpx.request(
+                method,
+                url,
+                headers=client_id_headers("tray-admin"),
+                timeout=ADMIN_CALL_TIMEOUT_S,
+            )
         except httpx.HTTPError as exc:
             return False, f"hub unreachable: {exc}", None
         try:

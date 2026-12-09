@@ -43,6 +43,16 @@ _sync_client: Optional[httpx.Client] = None
 # the loser's connection pool.
 _sync_client_lock = threading.Lock()
 
+# The hub's request log names the sender by this header, so each feature that
+# calls a hub says which one it is.
+CLIENT_ID_HEADER = "X-Client-Id"
+CLIENT_ID_PREFIX = "local-llm-hub-lite"
+
+
+def client_id_headers(feature: str) -> dict[str, str]:
+    """Headers naming this repo's ``feature`` as the sender of a hub request."""
+    return {CLIENT_ID_HEADER: f"{CLIENT_ID_PREFIX}/{feature}"}
+
 
 def get_async_client() -> httpx.AsyncClient:
     """Return the shared async client, building it on first use.

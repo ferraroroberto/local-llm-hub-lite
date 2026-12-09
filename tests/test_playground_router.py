@@ -38,6 +38,7 @@ def _mock_upstream(monkeypatch, resp=None) -> dict:
             captured["url"] = url
             captured["payload"] = json
             captured["files"] = files
+            captured["headers"] = kw.get("headers")
             return resp or _FakeResp()
 
     monkeypatch.setattr(playground_router, "get_async_client", lambda: _FakeClient())
@@ -60,6 +61,7 @@ def test_playground_send_is_text_only(monkeypatch):
     # The upstream is addressed by the row's display_name over loopback.
     assert captured["payload"]["model"] == "qwen3.5-4b"
     assert captured["url"].endswith("/v1/messages")
+    assert captured["headers"] == {"X-Client-Id": "local-llm-hub-lite/playground-send"}
 
 
 def test_playground_send_forwards_system_prompt(monkeypatch):
@@ -149,6 +151,9 @@ def test_playground_transcribe_proxies_and_reports_served_model(monkeypatch):
     assert name == "clip.wav"
     assert payload == b"RIFFfake-wav-bytes"
     assert media == "audio/wav"
+    assert captured["headers"] == {
+        "X-Client-Id": "local-llm-hub-lite/playground-transcribe"
+    }
 
 
 def test_playground_transcribe_empty_file_400(monkeypatch):

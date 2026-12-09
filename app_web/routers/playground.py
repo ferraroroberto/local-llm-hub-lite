@@ -8,7 +8,7 @@ from typing import Any, Dict, List, Optional
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 
 from src.host_profile import hub_port
-from src.http_client import get_async_client
+from src.http_client import client_id_headers, get_async_client
 from src.model_registry import enabled_models
 from src.model_registry import resolve as resolve_model
 
@@ -71,7 +71,12 @@ async def playground_send(
 
     url = f"http://127.0.0.1:{hub_port()}/v1/messages"
     try:
-        r = await get_async_client().post(url, json=payload, timeout=120.0)
+        r = await get_async_client().post(
+            url,
+            json=payload,
+            headers=client_id_headers("playground-send"),
+            timeout=120.0,
+        )
     except httpx.HTTPError as exc:
         raise HTTPException(status_code=502, detail=f"upstream error: {exc}")
     body: Dict[str, Any] = {}
@@ -132,7 +137,12 @@ async def playground_transcribe(
     url = f"http://127.0.0.1:{hub_port()}/v1/audio/transcriptions"
     try:
         # Generous timeout: a lazy/CPU whisper backend may cold-load.
-        r = await get_async_client().post(url, files=files, timeout=300.0)
+        r = await get_async_client().post(
+            url,
+            files=files,
+            headers=client_id_headers("playground-transcribe"),
+            timeout=300.0,
+        )
     except httpx.HTTPError as exc:
         raise HTTPException(status_code=502, detail=f"upstream error: {exc}")
     body: Any = {}
