@@ -66,5 +66,5 @@ def test_the_ratchet_script_is_declared_vendored() -> None:
 
     fleet = tomllib.loads((REPO_ROOT / ".fleet.toml").read_text(encoding="utf-8"))
     entry = fleet["vendored"]["comment_ratchet"]
-    assert entry["src"] == "scripts/comment_ratchet.py"
+    assert entry["src"] == "scripts/ratchets/comment_ratchet.py"
     assert entry["dest"] == "scripts/comment_ratchet.py"

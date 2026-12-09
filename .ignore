@@ -24,6 +24,7 @@
 /scripts/classify_e2e.py
 /scripts/clean_tree_ratchet.py
 /scripts/comment_ratchet.py
+/scripts/conventions_hub.py
 /scripts/conventions_ratchet.py
 /scripts/conventions_readers.py
 /scripts/conventions_state.py
