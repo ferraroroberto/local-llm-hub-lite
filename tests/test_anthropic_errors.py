@@ -163,6 +163,38 @@ def test_error_still_lands_in_the_observability_ring():
     assert newest["status"] == 400
 
 
+def test_unknown_model_400_records_its_reason_in_the_ring():
+    from src.hub_observability import OBS
+
+    _unknown_model_request(_client())
+    detail = OBS.recent_errors(limit=1)[0]["error_detail"]
+    assert "does-not-exist" in detail
+    assert "available on this host" in detail
+
+
+def test_unknown_model_400_on_the_openai_route_records_its_reason():
+    from src.hub_observability import OBS
+
+    r = _client().post(
+        "/v1/chat/completions",
+        json={"model": "does-not-exist", "messages": [{"role": "user", "content": "hi"}]},
+    )
+    assert r.status_code == 400
+    newest = OBS.recent_errors(limit=1)[0]
+    assert newest["path"] == "/v1/chat/completions"
+    assert "does-not-exist" in newest["error_detail"]
+
+
+def test_validation_422_records_its_reason_in_the_ring():
+    from src.hub_observability import OBS
+
+    r = _client().post("/v1/messages", json={"model": "does-not-exist"})
+    assert r.status_code == 422
+    newest = OBS.recent_errors(limit=1)[0]
+    assert newest["status"] == 422
+    assert "max_tokens" in newest["error_detail"] or "messages" in newest["error_detail"]
+
+
 # ---- the anthropic SDK, driven for real ----
 
 def test_anthropic_sdk_raises_typed_error_with_envelope():

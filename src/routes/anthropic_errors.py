@@ -15,9 +15,10 @@ OpenAI envelope, not this one, so the handlers below delegate to FastAPI's
 defaults for every path that is not Anthropic-shaped. A blanket app-level
 rewrite would be a regression on the OpenAI route.
 
-Statuses are never rewritten — only the body. The observability ring,
-populated via ``request.state.obs_ctx`` around :func:`src.server.messages`,
-runs before/around the handler and is unaffected.
+Statuses are never rewritten — only the body. The handlers also record the
+message on the request ring's context (``request.state.obs_ctx``), because
+the ring's middleware only sees the response status once an exception has
+been turned into a response; without it the Errors card shows a blank reason.
 """
 
 from __future__ import annotations
@@ -34,6 +35,8 @@ from fastapi.exception_handlers import (
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, Response
 from starlette.exceptions import HTTPException as StarletteHTTPException
+
+from ..hub_observability import stamp_ctx_failure
 
 # Paths speaking the Anthropic wire shape. Prefix-matched so the siblings
 # (e.g. /v1/messages/count_tokens) are covered too.
@@ -106,10 +109,17 @@ def _validation_to_message(exc: RequestValidationError) -> str:
     return "; ".join(parts) or "invalid request body"
 
 
+def _stamp_ring(request: Request, message: str) -> None:
+    """Record ``message`` as the failure reason of an observed request."""
+    stamp_ctx_failure(getattr(request.state, "obs_ctx", None), message)
+
+
 async def anthropic_http_exception_handler(
     request: Request, exc: StarletteHTTPException
 ) -> Response:
     """Serialise HTTPExceptions from Anthropic-shape routes as the envelope."""
+    if exc.status_code >= 400:
+        _stamp_ring(request, _detail_to_message(exc.detail))
     if exc.status_code < 400 or not is_anthropic_shape_path(request.url.path):
         return await _default_http_exception_handler(request, exc)
     headers: Optional[Dict[str, str]] = getattr(exc, "headers", None)
@@ -124,6 +134,7 @@ async def anthropic_validation_exception_handler(
     request: Request, exc: RequestValidationError
 ) -> Response:
     """Serialise 422 body-validation failures as the Anthropic envelope."""
+    _stamp_ring(request, _validation_to_message(exc))
     if not is_anthropic_shape_path(request.url.path):
         return await _default_validation_exception_handler(request, exc)
     return JSONResponse(
