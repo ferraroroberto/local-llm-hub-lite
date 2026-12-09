@@ -74,6 +74,7 @@ def lan_ip() -> Optional[str]:
 
 def is_reachable(timeout: float = 1.5) -> bool:
     try:
+        # hub-client-id-exempt: the hub probing its own liveness; no feature sends this
         r = get_sync_client().get(f"{BASE_URL}/health", timeout=timeout)
         return r.status_code == 200
     except Exception:
