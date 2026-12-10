@@ -80,6 +80,7 @@
      dark theme's true-black well */
   --card-2: var(--input-bg);
   --layout-measure: 772px;
+  --measure: var(--layout-measure); /* the name the vendored components read */
   --layout-rail: 80px;
   /* canonical icon-size steps (icons.size.* — consumed by the vendored
      disclosure / empty-state components) */
