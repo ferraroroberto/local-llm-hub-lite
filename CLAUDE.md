@@ -24,6 +24,7 @@
   - `[runtime_write_ratchet]`: `docs/runtime-write-ratchet.md`.
   - `[usage_track_ratchet]`: `docs/usage-track-ratchet.md`.
   - `[ux_surface_ratchet]`: `docs/ux-surface-ratchet.md`.
+  - `[design_lint_ratchet]`: `docs/design-lint-ratchet.md`.
   - `[request_budget_ratchet]`: `docs/request-budget-ratchet.md`.
   - `[windows_only_ratchet]`: `docs/windows-only-ratchet.md`.
   - `[probe_fake_ratchet]`: `docs/probe-fake-ratchet.md`.

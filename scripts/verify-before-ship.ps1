@@ -277,6 +277,11 @@ Step "ux surface ratchet" {
     & $Python scripts\ux_surface_ratchet.py
 }
 
+Step "design lint ratchet" {
+    # Design lint: a new design-system contract finding, or a vendored UI file edited here, fails the ship; exit 3 (not confirmed) fails too.
+    & $Python scripts\design_lint_ratchet.py
+}
+
 Step "request budget ratchet" {
     # Called directly, like the ux surface ratchet: Step fails on any non-zero
     # exit, so exit 3 (a file that cannot be read, or JS that never closes) stops

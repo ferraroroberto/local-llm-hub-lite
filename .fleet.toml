@@ -24,6 +24,8 @@ extra_root_files = ["setup.bat"]
 # [e2e] table at all -- fails safe to the full suite; this table only ever
 # narrows what an *already-covered* diff runs, never what an unmatched one runs.
 [vendored]
+design_lint_ratchet = { src = "scripts/ratchets/design_lint_ratchet.py", sha = "9a69719c9234af0f8124d696fc8854c2f9cdcca3", dest = "scripts/design_lint_ratchet.py" }
+design_lint_ratchet_doc = { src = "docs/design-lint-ratchet.md", sha = "9a69719c9234af0f8124d696fc8854c2f9cdcca3", dest = "docs/design-lint-ratchet.md" }
 usage-log = { src = "app/webapp/static/_vendored/usage-log", sha = "6c8ae06472edc4c7448a767656060cd2b79cefe9", dest = "app_web/static/_vendored/usage-log" }
 usage_log = { src = "src/usage_log.py", sha = "78635aa74a92b9622326cb53992e0634fbaf6246", dest = "src/usage_log.py" }
 runtime_data = { src = "src/runtime_data.py", sha = "f911e1c5adc679fee1522e748d9f4fc4c140561d", dest = "src/runtime_data.py" }
@@ -680,3 +682,6 @@ exclude  = ["LICENSE"]
 url = "https://github.com/ferraroroberto/local-llm-hub"
 branch = "main"
 synced_sha = "adfc09e620ad1eec212663d39b309018d2c8105d"
+
+[design_lint_ratchet]
+enabled = true
