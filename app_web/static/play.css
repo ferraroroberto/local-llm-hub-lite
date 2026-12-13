@@ -1,0 +1,22 @@
+/* Local LLM Hub admin: the Play tab. One composer: the mode switch spans the
+ * column, then the active mode's composer and its result, side by side on a
+ * wide window (rows.css .wide-cols); one column below it. The form widgets
+ * (.opt-stack, .file-row, .maxtokens-row) live in styles.css.
+ */
+
+.play-cols, .play-col { display: flex; flex-direction: column; gap: var(--gap); min-width: 0; }
+.play-mode { display: flex; width: 100%; }
+.play-mode .segmented-item { flex: 1; }
+.play-result-empty { margin: 0; font-size: var(--font-body-sm); }
+/* The composer's labels, section titles and helper lines read at body-sm: on
+ * a form they are part of what you read, not side facts. */
+#panePlayground .small,
+#panePlayground .opt-stack > label,
+#panePlayground .opt-group-title { font-size: var(--font-body-sm); }
+.play-result > :first-child + * { margin-top: 0; }
+/* An empty card is its one sentence: the static headings and the reply box arrive with the reply. */
+.play-result.is-empty > [data-label],
+.play-result.is-empty > .logpane { display: none; }
+@media (min-width: 1100px) and (pointer: fine) {
+  .play-cols.wide-cols { display: grid; align-items: start; }
+}

@@ -18,24 +18,23 @@ router = APIRouter()
 
 @router.get("/api/playground/models")
 async def playground_models() -> Dict[str, Any]:
-    """List every enabled model that can answer chat-style requests.
+    """List every enabled model by what the Play tab can do with it.
 
-    Whisper rows are excluded — they're ASR-only and don't speak the
-    /v1/messages shape.
+    ``models`` holds the chat models. Whisper rows go to
+    ``transcribe_models`` instead: they speak only the transcription
+    shape, never /v1/messages.
     """
-    rows: List[Dict[str, Any]] = []
+    chat: List[Dict[str, Any]] = []
+    transcribe: List[Dict[str, Any]] = []
     for m in enabled_models():
-        if m.backend == "whisper":
-            continue
-        rows.append(
-            {
-                "id": m.id,
-                "display_name": m.display_name,
-                "backend": m.backend,
-                "aliases": list(m.aliases or []),
-            }
-        )
-    return {"models": rows}
+        row = {
+            "id": m.id,
+            "display_name": m.display_name,
+            "backend": m.backend,
+            "aliases": list(m.aliases or []),
+        }
+        (transcribe if m.backend == "whisper" else chat).append(row)
+    return {"models": chat, "transcribe_models": transcribe}
 
 
 @router.post("/api/playground/send")

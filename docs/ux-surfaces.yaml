@@ -820,65 +820,116 @@ surfaces:
     reach:
       - the Play tab
     holds:
-      - the Playground card and the Transcribe card, both folded
+      - the mode switch, then the shown mode's composer and its result, side by side on a wide window and one under the other on a phone
     links:
-      - to: playground.tester
-        via: Playground
+      - to: playground.mode
+        via: the mode switch
+
+  - id: playground.mode
+    area: playground
+    title: Mode switch
+    root: data-surface
+    reach:
+      - the top of the Play tab
+    holds:
+      - Chat and Transcribe, one pressed
+    does:
+      - a mode shows its own composer and result and hides the other's; a request in flight keeps running and each mode keeps its last result
+      - the header line names the mode and its model count, or "No chat model" or "No transcription model"
+      - the last mode is remembered on this device
+    links:
+      - to: playground.chat
+        via: Chat
       - to: playground.transcribe
         via: Transcribe
 
-  - id: playground.tester
+  - id: playground.chat
     area: playground
-    title: Playground
+    title: Chat
     root: data-surface
     reach:
-      - the Play tab's first card, folded
+      - the Chat mode's composer
     holds:
       - a model picker listing the chat backends
-      - a System field and a Prompt field
+      - a Prompt field
       - More options
       - Send and Clear
-      - the round-trip time, the Reply and a Usage grid of input, output and cache tokens
     does:
-      - Send posts the prompt and shows the reply, its time and its token usage
+      - Send posts the prompt and shows the reply, its time and its token usage in the Chat result
       - Clear empties the reply, the usage and the time
     states:
       - with no model or no prompt a toast says "Pick a model first." or "Prompt is empty." and nothing is sent
-      - the reply reads "…" while waiting and "[status] message" on a failure
     links:
       - to: playground.more-options
         via: More options
+      - to: playground.chat-result
+        via: Send
       - to: chrome.toast
         via: validation or failure
+
+  - id: playground.chat-result
+    area: playground
+    title: Chat result
+    root: data-surface
+    reach:
+      - beside the Chat composer on a wide window, under it on a phone
+    holds:
+      - the round-trip time, the Reply and a Usage grid of input, output and cache tokens
+    states:
+      - before any reply it reads "Press Send and the reply shows here."
+      - the reply reads "…" while waiting and "[status] message" on a failure
 
   - id: playground.more-options
     area: playground
     title: More options
     root: data-surface
     reach:
-      - the folded More options row inside the Playground card
+      - the folded More options row inside the Chat composer
     holds:
+      - a System field
       - the Max tokens presets 256, 512, 2048 and 8192, and a number field
     does:
-      - a preset fills the number field, and typing in the field lights the matching preset, or none
+      - a preset fills the number field, and typing in the field presses the matching preset, or none
 
   - id: playground.transcribe
     area: playground
     title: Transcribe
     root: data-surface
     reach:
-      - the Play tab's second card, folded
+      - the Transcribe mode's composer
     holds:
       - Choose file and the chosen name
       - Transcribe, disabled until a file is chosen
-      - the round-trip time, the Transcript and the model that served it
     does:
-      - Transcribe sends the audio through the hub and prints the text
-    states:
-      - the transcript reads "…" while waiting and "[status] message" on a failure
+      - Transcribe sends the audio through the hub and prints the text in the Transcribe result
     links:
       - to: playground.file-picker
         via: Choose file
+      - to: playground.transcribe-none
+        via: no transcription model
+      - to: playground.transcribe-result
+        via: Transcribe
+
+  - id: playground.transcribe-none
+    area: playground
+    title: No transcription model
+    root: data-surface
+    reach:
+      - the Transcribe composer when no whisper model is enabled
+    holds:
+      - '"No transcription model is configured on this hub." in place of the form'
+
+  - id: playground.transcribe-result
+    area: playground
+    title: Transcribe result
+    root: data-surface
+    reach:
+      - beside the Transcribe composer on a wide window, under it on a phone
+    holds:
+      - the round-trip time, the Transcript and the model that served it
+    states:
+      - before any transcript it reads "Press Transcribe and the text shows here."
+      - the transcript reads "…" while waiting and "[status] message" on a failure
 
   - id: playground.file-picker
     area: playground
