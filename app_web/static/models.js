@@ -13,7 +13,8 @@
  * beside the list on a wide window. Both render the same body: the full facts
  * (engine, process id, aliases, footprint, startup), the roles it serves, its
  * actions, then the log tail. The 5 s poll repaints only the facts, so an
- * open log tail survives it.
+ * open log tail survives it. A relaunch paints the last good list at once
+ * (last_good.js), marked not confirmed until the live read lands.
  */
 
 import { els, state, MODELS_ACTIVE_ONLY_KEY } from './state.js';
@@ -27,6 +28,7 @@ import {
   servingState, isServing, servingChip, canStart, canStop, canForceStop, onDemandWord,
 } from './serving_state.js';
 import { fetchMemory, renderMemory, hostBodyHtml, HOST_ID, HOST_LABEL } from './models_memory.js';
+import { LAST_GOOD_MODELS, saveLastGood, readLastGood } from './last_good.js';
 
 defineInfo('models-about', 'Models and memory',
   '<p>One row per backend enabled in <code>config/models.yaml</code>. Each <code>llama-server</code> '
@@ -37,7 +39,8 @@ defineInfo('models-about', 'Models and memory',
   + 'what runs now, with each model\u2019s declared footprint, and what is not running.</p>');
 
 let modelsLoaded = false;
-// Set when a read fails after a good load: the header line reads not confirmed.
+// Set when a read fails after a good load, or while the list is a cached copy:
+// the header line reads not confirmed.
 let modelsStale = false;
 
 // One controller for the whole list: at most one row's menu is open, and it
@@ -47,6 +50,7 @@ const rowMenu = createRowMenu();
 export async function fetchModels() {
   try {
     const body = await jsonApi('/admin/api/models');
+    saveLastGood(LAST_GOOD_MODELS, body);
     state.models = body.models || [];
     modelsLoaded = true;
     modelsStale = false;
@@ -56,6 +60,16 @@ export async function fetchModels() {
     if (modelsLoaded) modelsStale = true;
     else state.models = [];
   }
+  renderModels();
+}
+
+// Relaunch: paint the last good list while the live read is in flight; a live read that answered first wins.
+export function paintLastGoodModels() {
+  const body = modelsLoaded ? null : readLastGood(LAST_GOOD_MODELS);
+  if (!body) return;
+  state.models = body.models || [];
+  modelsLoaded = true;
+  modelsStale = true;
   renderModels();
 }
 

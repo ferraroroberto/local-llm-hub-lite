@@ -1,4 +1,5 @@
 # BEGIN vendored-copies (generated from .fleet.toml [vendored]; edit the manifest, not this block)
+/app_web/js_bundle.py
 /app_web/static/_vendored/auto-update
 /app_web/static/_vendored/build-watch
 /app_web/static/_vendored/button
@@ -82,6 +83,7 @@
 /scripts/windows_only_ratchet.py
 /setup.bat
 /src/build_info.py
+/src/compression.py
 /src/health_routes.py
 /src/installer.py
 /src/installer_declaration.py

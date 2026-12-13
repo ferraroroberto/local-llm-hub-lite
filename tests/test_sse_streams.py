@@ -57,6 +57,10 @@ class _FakeRequest:
         return self._checks > self._disconnect_after
 
 
+# The comment frame every stream opens with, so its head leaves through gzip at once.
+OPEN = ":open\n\n"
+
+
 async def _collect(async_gen):
     return [chunk async for chunk in async_gen]
 
@@ -74,7 +78,7 @@ def test_sse_stream_yields_seed_then_stops_on_disconnect():
         request = _FakeRequest(disconnect_after=0)
         resp = sse_stream(request, fanout.subscribe, fanout.unsubscribe, seed=["line1", "line2"])
         chunks = await _collect(resp.body_iterator)
-        assert chunks == ["data: line1\n\n", "data: line2\n\n"]
+        assert chunks == [OPEN, "data: line1\n\n", "data: line2\n\n"]
 
     _run(scenario())
 
@@ -89,7 +93,7 @@ def test_sse_stream_reverses_seed_when_requested():
             seed=["newest", "middle", "oldest"], reverse_seed=True,
         )
         chunks = await _collect(resp.body_iterator)
-        assert chunks == ["data: oldest\n\n", "data: middle\n\n", "data: newest\n\n"]
+        assert chunks == [OPEN, "data: oldest\n\n", "data: middle\n\n", "data: newest\n\n"]
 
     _run(scenario())
 
@@ -107,6 +111,7 @@ def test_sse_stream_applies_to_dict_to_live_items_only():
             poll_timeout=2.0,
         )
         gen = resp.body_iterator
+        assert await gen.__anext__() == OPEN
         chunks = []
         # Pull the seed frame, then push one live item before the generator's
         # next is_disconnected() check flips true and ends the loop.

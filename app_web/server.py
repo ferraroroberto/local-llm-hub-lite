@@ -10,6 +10,9 @@ Static-asset cache busting:
   * ``.webmanifest`` / ``.png`` / ``.ico`` get a day of cache
   * ``index.html`` itself is ``no-cache, must-revalidate`` so the page
     always picks up the latest hashed asset URLs after a deploy
+  * the ES modules are bundled at start (``js_bundle.py``) and served under
+    ``/static/js-bundle/``; the shell preloads the whole graph either way
+  * responses are gzipped by the parent hub's ``StreamSafeGZipMiddleware``
 """
 
 from __future__ import annotations
@@ -23,7 +26,6 @@ from typing import Dict
 
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
-from starlette.middleware.gzip import GZipMiddleware
 from starlette.responses import Response
 from starlette.types import Receive, Scope, Send
 
@@ -41,6 +43,7 @@ from src.static_versioning import (
 from src.usage_log import usage_router
 from src.webapp_config import current_auth_token, load_webapp_config
 
+from .js_bundle import BUNDLE_DIR, JsBundleHost
 from .login_alert import make_alert_owner
 from .routers import (
     auth,
@@ -139,6 +142,30 @@ async def _lifespan(app: FastAPI):
     yield
 
 
+def _js_bundle_enabled() -> bool:
+    """False when ``LLM_HUB_JS_BUNDLE=0``: the unit suite builds many apps and none needs esbuild."""
+    return os.environ.get("LLM_HUB_JS_BUNDLE", "1") != "0"
+
+
+def _wire_js_bundle(app: FastAPI) -> None:
+    """Build the ES-module bundle in the background and serve its files under ``/static/js-bundle/``."""
+    app.state.js_bundle = JsBundleHost(
+        STATIC_DIR,
+        runtime_data_dir("local-llm-hub-lite") / "js-bundle",
+        app.state.asset_fleet_hash,
+        url_prefix="/admin/static/",
+    )
+    if _js_bundle_enabled():
+        app.state.js_bundle.start()
+
+    @app.get(f"/static/{BUNDLE_DIR}/{{name}}", include_in_schema=False)
+    def js_bundle_file(name: str) -> Response:
+        hit = app.state.js_bundle.file(name)
+        if hit is None:
+            return Response(status_code=404)
+        return Response(hit[0], media_type=hit[1], headers={"Cache-Control": _LONG_CACHE})
+
+
 def create_app() -> FastAPI:
     webapp_cfg = load_webapp_config()
 
@@ -155,10 +182,6 @@ def create_app() -> FastAPI:
         openapi_url=None,
     )
 
-    # Registered first so it sits innermost, inside the bearer gate (a
-    # BaseHTTPMiddleware): outside it, gzip would see re-streamed chunks and
-    # ignore minimum_size. Starlette leaves text/event-stream uncompressed.
-    app.add_middleware(GZipMiddleware, minimum_size=1000)
     # The same token source as the parent hub (one auth boundary): re-read when
     # the config file changes, so a rotation reaches /admin without a restart.
     app.add_middleware(BearerTokenMiddleware, get_token=current_auth_token)
@@ -180,6 +203,9 @@ def create_app() -> FastAPI:
             app.state.asset_fleet_hash,
             len(asset_hashes),
         )
+
+    # Before the /static mount, which would claim every path under it.
+    _wire_js_bundle(app)
 
     if STATIC_DIR.exists():
         app.mount(
