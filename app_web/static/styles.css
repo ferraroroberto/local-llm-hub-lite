@@ -212,6 +212,12 @@ html, body {
   scrollbar-gutter: stable;
   min-height: 100vh;
 }
+/* No ::backdrop reaches the reserved gutter. A full-window page drops it (it
+ * covers the shift); under a sheet the canvas in it takes the backdrop's shade,
+ * once per stacked sheet, so nothing behind the sheet moves. */
+html:has(dialog.settings-page:modal) { scrollbar-gutter: auto; }
+html:has(dialog.detail-dialog:modal) { background: color-mix(in srgb, var(--bg) 50%, #000); }
+html:has(dialog.detail-dialog:modal ~ dialog.detail-dialog:modal) { background: color-mix(in srgb, var(--bg) 25%, #000); }
 
 /* Controls take the app font, not the UA's. */
 button, input, select, textarea { font: inherit; }
