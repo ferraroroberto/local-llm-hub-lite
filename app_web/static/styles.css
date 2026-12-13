@@ -298,38 +298,6 @@ h2 { display: flex; align-items: center; gap: 8px; }
   display: flex; gap: var(--space-sm); flex-wrap: wrap; margin-top: 10px;
   align-items: center;
 }
-/* Header-mounted icon action. Smaller than .icon-btn so it doesn't
- * dominate the card header. */
-.icon-header-btn {
-  position: relative;
-  width: 36px;
-  height: 36px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  background: transparent;
-  border: 0;
-  color: var(--muted);
-  font: inherit;
-  font-size: 16px;
-  cursor: pointer;
-  border-radius: var(--radius-sm);
-}
-/* Invisible hit-area expansion — keeps the compact 36px visual while the
- * effective pointer target reaches the 44px floor (36 + 2×4px), per
- * design.md Touch targets. Each .icon-header-btn is solo in its card header,
- * so the expanded rect never overlaps a neighbour. */
-.icon-header-btn::before {
-  content: "";
-  position: absolute;
-  inset: -4px;
-}
-.icon-header-btn:hover { color: var(--ink); background: var(--card-off); }
-.icon-header-btn:active { background: var(--bg); }
-/* Toggled-on state — same accent-tint recipe as .app-item .app-icons
- * .icon-btn.active (the Models tab's "Active only" filter). */
-.icon-header-btn.active { color: var(--accent); background: var(--accent-soft); }
-
 /* ---------- page header (vendored home-head) ----------
  * The disclosure's 52px is its content height inside two 1px borders (54px
  * outside); the header is border-box, so it adds the borders back to stay a
@@ -498,112 +466,6 @@ h2 { display: flex; align-items: center; gap: 8px; }
  * body — a button can't live in the <summary> without toggling it). */
 .logpane-actions { display: flex; justify-content: flex-end; margin-bottom: 8px; }
 
-/* ---------- Models tab: .app-item rows (canonical pattern) ----------
- * Flat full-bleed rows inside one wrapping `.card` (design.md `list-row`
- * contract) — never nested per-item cards. The card's own
- * `spacing.md` padding supplies the horizontal inset; rows only need
- * `list-row.rowPadding` (12px 0) and a top hairline on every row after
- * the first. */
-
-/* Card-header actions cluster for a `.card--collapsible` summary —
- * the toggle button sits before the chevron rather than its own row, so
- * per-app markup nests both inside grid-column 2 (the vendored
- * .collapse-chevron's own `grid-column: 2` is then a no-op, since it's no
- * longer a direct grid child — harmless). */
-.collapse-actions {
-  grid-column: 2;
-  display: flex;
-  align-items: center;
-  /* Same 14px as disclosure.summaryPadding — the gap from the card's left
-   * edge to the .collapse-main icon, mirrored here between the action
-   * button and the chevron (2px reads as the icon crowding the arrow). */
-  gap: 14px;
-}
-.models-list {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  display: flex;
-  flex-direction: column;
-}
-.app-item {
-  display: block;
-}
-.app-item + .app-item {
-  border-top: 1px solid var(--line-muted);
-}
-.app-item .app-main {
-  display: flex;
-  flex-direction: column;
-  padding: 12px 0;
-  gap: 4px;
-  width: 100%;
-}
-.app-item .app-title-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.app-item .app-title {
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: var(--font-label);
-  font-weight: 600;
-}
-/* Only the name ellipsises on narrow viewports; the status badge and the
- * adopted-PID note sit beside .app-title as title-row siblings, so they
- * are never clipped regardless of display-name length. */
-.app-item .app-name {
-  min-width: 0;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.app-item .badge { flex-shrink: 0; }
-.app-item .app-icons {
-  display: flex;
-  gap: 2px;
-  flex-shrink: 0;
-  /* Push the action icons to the right edge now that .app-title no longer
-   * grows to fill the row. */
-  margin-left: auto;
-}
-.app-item .app-icons .icon-btn {
-  width: 36px;
-  min-height: 36px;
-  border-radius: var(--radius-sm);
-}
-.app-item .app-meta {
-  font-size: var(--font-caption);
-  color: var(--muted);
-  overflow-wrap: anywhere;
-}
-.app-item .app-icons .icon-btn.active {
-  color: var(--accent);
-  background: var(--accent-soft);
-}
-
-/* ---------- Models tab: read-only placement cards ----------
- * A per-row intent section under the runtime meta line: host-chain pills in
- * priority order (owner = the accent-soft "selected" tint, same recipe as
- * .preset-tabs button.active), a startup-policy .badge, the static VRAM
- * estimate, and the owner host's budget bar. All caption-scale — placement
- * is context, never louder than the row's own title/status. */
-.placement {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin-top: 2px;
-}
-.placement-line {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  font-size: var(--font-caption);
-}
 /* ---------- playground ---------- */
 .opt-stack {
   display: flex;
@@ -683,20 +545,6 @@ h2 { display: flex; align-items: center; gap: 8px; }
   margin-top: 10px;
 }
 .playground-send-row > button { flex: 1; min-width: 0; }
-/* ---------- badges ---------- */
-.badge {
-  background: var(--input-bg);
-  color: var(--muted);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-pill);
-  padding: 2px 8px;
-  font-size: var(--font-caption);
-  white-space: nowrap;
-}
-.badge.good   { color: var(--on);   border-color: var(--success-border); }
-.badge.warn   { color: var(--attention); border-color: var(--attention-border); }
-.badge.danger { color: var(--danger);    border-color: var(--danger-border); }
-
 /* ---------- Startup card — per-item toggle rows ---------- */
 .startup-list {
   list-style: none;
@@ -722,7 +570,6 @@ h2 { display: flex; align-items: center; gap: 8px; }
   min-width: 0;
   font-size: var(--font-label);
 }
-.startup-row-label .badge { flex-shrink: 0; }
 /* Section labels reuse .opt-group-title (playground's existing group-label
  * pattern) rather than a new one-off class. */
 

@@ -15,7 +15,7 @@ import { jsonApi, escapeHtml } from './api.js';
 // role_key -> a human label without hardcoding every role name: split on the
 // audio.* dotted nesting and underscores, title-case each word. Works for
 // today's roles and whatever a future role adds later.
-function roleLabel(key) {
+export function roleLabel(key) {
   return String(key).split('.').map(function (part) {
     return part.split('_').map(function (w) {
       return w ? w.charAt(0).toUpperCase() + w.slice(1) : w;

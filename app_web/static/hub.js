@@ -13,7 +13,7 @@
  */
 
 import { els, state, STATS_POLL_MS } from './state.js';
-import { jsonApi, eventStream, escapeHtml, fmtClock, fmtDuration, renderCounterTable, shortGpu, modelLabelText, applyListFilter, tokPair } from './api.js';
+import { jsonApi, eventStream, escapeHtml, fmtClock, fmtDuration, renderCounterTable, shortGpu, modelLabelText, applyListFilter, tokPair, isAuthError } from './api.js';
 import { icon } from './_vendored/icons/icons.js';
 import { startPoll } from './_vendored/poll/poll.js';
 import { row, setHeadLine, setFilterTrigger, defineInfo } from './rows.js';
@@ -30,8 +30,6 @@ defineInfo('hub-activity', 'About activity',
   + 'reset when the hub restarts.</p>'
   + '<p>Audio posted straight to the speech server on <code>:8022</code> bypasses the hub, '
   + 'so it is neither listed nor counted.</p>');
-
-function isAuthError(exc) { return String(exc && exc.message) === 'auth required'; }
 
 function fmtMs(ms) {
   if (ms == null || !Number.isFinite(ms)) return '—';

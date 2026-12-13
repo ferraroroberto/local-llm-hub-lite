@@ -12,8 +12,8 @@ export const THEME_KEY = 'llmhub.theme';
 /* Active tab — persisted by the vendored nav so the installed PWA reopens
  * where you left it (fleet nav contract). */
 export const TAB_KEY = 'llmhub.tab';
-/* Models tab "Active only" filter — persisted in localStorage so the choice
- * survives a reload. */
+/* Models tab Active · All scope (true = Active) — persisted in localStorage so
+ * the choice survives a reload. */
 export const MODELS_ACTIVE_ONLY_KEY = 'llmhub.models.activeOnly';
 
 export const STATUS_POLL_MS = 4000;
@@ -38,8 +38,13 @@ export const state = {
   hubStreamCtl: null,     // EventSource abort handles
   hubLogStreamCtl: null,
 
-  // Models tab — "Active only" filter, default on.
+  // Models tab — the Active · All scope, Active by default.
   modelsActiveOnly: true,
+  modelsSelected: null,   // { kind: 'model' | 'host', id } open in the sheet / detail pane
+  roles: null,            // /admin/api/roles payload, read on tab open
+  memory: null,           // /admin/api/hub/stats payload behind the memory glance
+  memoryState: 'loading', // loading | ready | stale | error
+  memoryUpdated: 0,       // ms timestamp of the last good memory read
 };
 
 // ES modules are deferred; document.getElementById is safe at top level.
@@ -104,7 +109,14 @@ export const els = {
   // Models tab
   modelsList: document.getElementById('modelsList'),
   modelsEmpty: document.getElementById('modelsEmpty'),
-  modelsActiveToggle: document.getElementById('modelsActiveToggle'),
+  modelsScope: document.getElementById('modelsScope'),
+  modelsMemoryList: document.getElementById('modelsMemoryList'),
+  modelsMemoryNote: document.getElementById('modelsMemoryNote'),
+  modelsDetail: document.getElementById('modelsDetail'),
+  modelSheet: document.getElementById('modelSheet'),
+  modelSheetTitle: document.getElementById('modelSheetTitle'),
+  modelSheetBody: document.getElementById('modelSheetBody'),
+  modelSheetCloseBtn: document.getElementById('modelSheetCloseBtn'),
 
   // Model decisions card — Models tab, role → model list
   rolesCard: document.getElementById('rolesCard'),

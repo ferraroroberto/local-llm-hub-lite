@@ -1,7 +1,7 @@
 /* A model's serving state as the hub derives it (`state` and `reason` on each
  * controllable /admin/api/models row: stopped, loading, ready, adopted,
- * mismatched, failed, unknown). The Models tab reads the badge, the button
- * enablement and the on-demand label from here, so a tile never rebuilds the
+ * mismatched, failed, unknown). The Models tab reads the chip, the verb
+ * enablement and the on-demand label from here, so a row never rebuilds the
  * state from `ownership` and `reachable`. */
 
 /* A row from an older hub sends only `ownership`, read the way it always was. */
@@ -17,24 +17,22 @@ export function isServing(m) {
   return s === 'ready' || s === 'adopted';
 }
 
-/* The tile's badge: the label, its tone class and a tooltip (the reason a
- * failed or unknown state carries). */
-const BADGES = {
-  stopped: { text: 'stopped', tone: '' },
-  loading: { text: 'loading', tone: 'warn' },
-  ready: { text: 'running', tone: 'good' },
-  adopted: { text: 'adopted', tone: 'warn' },
-  mismatched: { text: 'mismatched', tone: 'warn' },
+/* The row's chip for a state that is not plain running or stopped, else null
+ * (the tone map in rows.css): failed is broken, mismatched and unknown need a
+ * look, loading is in progress, adopted is a plain fact. */
+const CHIPS = {
+  loading: { text: 'loading', tone: 'accent' },
+  adopted: { text: 'adopted' },
+  mismatched: { text: 'mismatched', tone: 'attention' },
   failed: { text: 'failed', tone: 'danger' },
-  unknown: { text: 'unknown', tone: 'warn' },
+  unknown: { text: 'unknown', tone: 'attention' },
 };
 
-export function servingBadge(m) {
-  const b = BADGES[servingState(m)] || BADGES.stopped;
-  return { text: b.text, tone: b.tone, title: m.reason || '' };
+export function servingChip(m) {
+  return CHIPS[servingState(m)] || null;
 }
 
-/* Start is for a tile with nothing running; a failed one may be a dead
+/* Start is for a row with nothing running; a failed one may be a dead
  * process (restart it) or a hung one (Start answers "already running"). */
 export function canStart(m) {
   const s = servingState(m);
