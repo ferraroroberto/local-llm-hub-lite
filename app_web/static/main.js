@@ -14,7 +14,7 @@ import { wireTabs, onTabChange } from './tabs.js';
 import { wireInfoSheet } from './rows.js';
 import { wireUsageLog } from './usage.js';
 import { wireHub, fetchHubStatus, startHubStreams, stopHubStreams, renderSparklines } from './hub.js';
-import { wireModels, fetchModels } from './models.js';
+import { wireModels, fetchModels, onModelsTabOpen } from './models.js';
 import { wireRolesCard } from './roles_card.js';
 import { wireTheme } from './theme.js';
 import { wireWorkerPools } from './pools.js';
@@ -57,6 +57,7 @@ async function boot() {
     } else {
       stopHubStreams();
     }
+    if (tab === 'models') onModelsTabOpen();
   });
   onTabChange(wireUsageLog().trackView);
   wireTabs();

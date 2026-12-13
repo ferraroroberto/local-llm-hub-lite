@@ -14,6 +14,7 @@
   <link rel="stylesheet" href="/admin/static/styles.css">
   <link rel="stylesheet" href="/admin/static/panels.css">
   <link rel="stylesheet" href="/admin/static/hub.css">
+  <link rel="stylesheet" href="/admin/static/models.css">
   <link rel="stylesheet" href="/admin/static/_vendored/select-native/select-native.css">
   <link rel="stylesheet" href="/admin/static/_vendored/button/button.css">
   <link rel="stylesheet" href="/admin/static/_vendored/card/card.css">
@@ -159,7 +160,7 @@
       </div>
     </section>
 
-    <section id="paneModels" data-surface="models.screen" class="pane" hidden role="tabpanel">
+    <section id="paneModels" data-surface="models.screen" class="pane" hidden role="tabpanel" data-wide="split">
       <!-- Page header: the vendored home-head (_vendored/home-head): title, the live
            header line (what is wrong, else one plain fact), theme toggle and gear. -->
       <div class="card home-head">
@@ -169,26 +170,32 @@
         <button type="button" class="icon-button home-toggle home-settings" data-track="settings-open" aria-label="Settings" title="Settings"><svg class="icon" aria-hidden="true"><use href="#i-settings"></use></svg></button>
       </div>
 
-      <!-- Vendored disclosure card (_vendored/disclosure), open by default —
-           the inventory is what you came to this tab to see. -->
-      <details class="card card--collapsible" id="modelsCard" data-surface="models.list" open>
-        <summary data-track="models-list" class="collapse-summary">
-          <span class="collapse-main">
-            <svg class="icon" aria-hidden="true"><use href="#i-boxes"></use></svg>
-            <h3 class="collapse-title">Models</h3>
-          </span>
-          <span class="collapse-actions">
-            <button data-track="models-active-toggle" id="modelsActiveToggle" type="button" class="icon-header-btn active" aria-pressed="true"><svg class="icon" aria-hidden="true"><use href="#i-activity"></use></svg></button>
-            <span class="collapse-chevron" aria-hidden="true">›</span>
-          </span>
-        </summary>
-        <div class="collapse-body">
-          <p class="muted small">One row per backend enabled for this host. Each <code>llama-server</code>
-            and <code>whisper-server</code> backend can be started or stopped individually.</p>
-          <ul id="modelsList" class="models-list"></ul>
-          <div id="modelsEmpty" class="empty-state" data-surface="models.empty" hidden><svg class="icon empty-state-icon" aria-hidden="true"><use href="#i-boxes"></use></svg><p class="empty-state-message">No models enabled for this host — check <code>config/models.yaml</code>.</p></div>
+      <!-- Glance card: "how much room is left" on this computer, one meter per GPU
+           and one for RAM, from the hub's resource sampler (read on tab open and once
+           after a Start / Stop settles, never polled). A row opens this computer's
+           running / loadable summary. -->
+      <section class="card action-list glance-card" id="modelsMemoryCard" data-surface="models.memory-glance" aria-labelledby="modelsMemoryTitle">
+        <div class="glance-head">
+          <h2 id="modelsMemoryTitle"><svg class="icon" aria-hidden="true"><use href="#i-cpu"></use></svg>Memory</h2>
+          <button data-track="info-models-about" type="button" class="icon-button info-button" data-info="models-about" aria-haspopup="dialog" aria-label="About models and memory" title="About models and memory"><svg class="icon" aria-hidden="true"><use href="#i-info"></use></svg></button>
         </div>
-      </details>
+        <ul id="modelsMemoryList" class="action-rows" aria-label="Memory on this computer"></ul>
+        <p id="modelsMemoryNote" class="glance-note muted" role="status" aria-live="polite" hidden></p>
+      </section>
+
+      <!-- Scope: Active · All (vendored segmented); Active hides only stopped
+           backends, so a loading or failed one always shows. -->
+      <div class="segmented models-scope" id="modelsScope" role="group" aria-label="Which models to list">
+        <button type="button" class="segmented-item" aria-pressed="true" data-scope="active" data-track="models-active">Active</button>
+        <button type="button" class="segmented-item" aria-pressed="false" data-scope="all" data-track="models-all">All</button>
+      </div>
+
+      <!-- One shared row per model (rows.js). A row opens the model's sheet
+           (phone) or fills #modelsDetail (wide window). -->
+      <section class="card action-list" id="modelsCard" data-surface="models.list" aria-label="Models">
+        <ul id="modelsList" class="action-rows models-list"></ul>
+        <div id="modelsEmpty" class="empty-state" data-surface="models.empty" hidden><svg class="icon empty-state-icon" aria-hidden="true"><use href="#i-boxes"></use></svg><p class="empty-state-message">No models enabled for this host — check <code>config/models.yaml</code>.</p></div>
+      </section>
 
       <!-- Model decisions: role -> model assignments. Folded by
            default and fetched only when expanded — mirrors app-launcher's
@@ -210,6 +217,10 @@
         </div>
       </details>
     </section>
+
+    <!-- The wide window's detail pane for the selected model or this computer
+         (rows.css data-wide="split"); the phone uses #modelSheet instead. -->
+    <aside id="modelsDetail" data-surface="models.detail-pane" class="card wide-detail" aria-label="Model detail"></aside>
 
     <section id="panePlayground" data-surface="playground.screen" class="pane" hidden role="tabpanel">
       <!-- Page header: the vendored home-head (_vendored/home-head): title, the live
@@ -424,6 +435,21 @@
   <!-- Hub sheets (hub.js). One request: its facts, the caller and any error.
        By model: the per-model counters since hub start. Server log: the live
        tail. Filters & sort: the Activity feed's Requests / Errors scope. -->
+  <!-- One model's sheet on the phone (or this computer's summary): facts,
+       roles, actions, then the log tail; Force stop last. The wide window
+       renders the same body in #modelsDetail instead. -->
+  <dialog data-surface="models.model-sheet" data-track-view="model-sheet" class="detail-dialog model-sheet" id="modelSheet" aria-labelledby="modelSheetTitle">
+    <div class="detail-card">
+      <div class="detail-header">
+        <h2 id="modelSheetTitle">Model</h2>
+        <button data-track="model-sheet-close" type="button" class="icon-button detail-close" id="modelSheetCloseBtn" aria-label="Close">
+          <svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg>
+        </button>
+      </div>
+      <div id="modelSheetBody"></div>
+    </div>
+  </dialog>
+
   <dialog data-surface="hub.request-sheet" data-track-view="request-sheet" class="detail-dialog" id="requestSheet" aria-labelledby="requestSheetTitle">
     <div class="detail-card">
       <div class="detail-header">

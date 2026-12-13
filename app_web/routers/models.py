@@ -13,6 +13,7 @@ import httpx
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import JSONResponse
 
+from src import on_demand
 from src.http_client import get_async_client
 from src.model_registry import (
     Model,
@@ -182,6 +183,7 @@ async def model_start(model_id: str) -> JSONResponse:
             status_code=400,
             detail=f"backend {target.backend!r} has no managed process",
         )
+    on_demand.arm_idle_clock(model_id)
     # A refusal (``already_running`` included) is a 409 carrying its outcome.
     result = bp.start(model_id)
     _TILES.mark_dirty()

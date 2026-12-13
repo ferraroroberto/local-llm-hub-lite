@@ -1,0 +1,54 @@
+/* Local LLM Hub admin: the Models tab. Linked after panels.css; the rows,
+ * sheets and wide split come from rows.css, the grouped lists and the row
+ * kebab from panels.css.
+ */
+
+/* Running · All, above the list. */
+.models-scope { align-self: flex-start; }
+
+/* The memory glance's note under its rows (stale or not confirmed). */
+.glance-note { margin: 0; padding: 0 14px 12px; font-size: var(--font-body-sm); }
+
+/* The meter (design.md `meter`): a 6px pill track on neutral-soft, the fill
+ * accent while there is room, attention past 75%, danger at 90%; the percent
+ * in tabular figures beside it. Unknown is words, never an empty track. */
+.memory-meter {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding-right: 14px;
+  font-variant-numeric: tabular-nums;
+  font-size: var(--font-body-sm);
+  font-weight: 600;
+  color: var(--ink);
+}
+.memory-meter.is-unknown { color: var(--muted); font-weight: 400; }
+.meter-track {
+  width: 72px;
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background: var(--neutral-soft);
+  overflow: hidden;
+}
+.meter-fill { display: block; height: 100%; border-radius: inherit; background: var(--accent); }
+.memory-meter[data-level="warn"] .meter-fill { background: var(--attention); }
+.memory-meter[data-level="high"] .meter-fill { background: var(--danger); }
+.memory-meter[data-level="warn"] .meter-pct { color: var(--attention-text); }
+.memory-meter[data-level="high"] .meter-pct { color: var(--danger-text); }
+.meter-pct { min-width: 3.2em; text-align: right; }
+
+/* A model's log tail in its sheet or detail pane. */
+.model-log-tail {
+  margin: 0;
+  max-height: 320px;
+  overflow: auto;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--card);
+  font-size: var(--font-caption);
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+

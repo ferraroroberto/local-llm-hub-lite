@@ -44,6 +44,10 @@ export async function api(path, opts) {
   return res;
 }
 
+/* A read refused for want of sign-in: the sign-in sheet is already open, so
+ * the caller shows nothing of its own. */
+export function isAuthError(exc) { return String(exc && exc.message) === 'auth required'; }
+
 export async function jsonApi(path, opts) {
   const res = await api(path, opts);
   let body = null;

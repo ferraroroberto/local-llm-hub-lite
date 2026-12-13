@@ -4,7 +4,7 @@
 
 Every surface a person can reach in this app, each under a stable id that its root element carries as `data-surface`. Each area has a diagram of how its surfaces connect; a rounded node is a surface in another area.
 
-The admin SPA served at /admin/ is one page with three tabs, Hub, Models and Play, switched by the floating nav pill (a left rail from 1100 px on a fine pointer). A folded card is a native details disclosure, so Enter and Space on its summary open and close it; a sheet closes on its close button or Esc. Loopback callers are trusted and never see the sign-in sheet; a caller from another address sees it on the first 401. Settings has no tab of its own; the gear in every tab's header opens it. The text-size and theme choices are stored in the browser (localStorage), the open tab too, and the Models tab's Active only filter. A ?token= query parameter on the page URL is stored as the bearer token and then stripped from the address bar.
+The admin SPA served at /admin/ is one page with three tabs, Hub, Models and Play, switched by the floating nav pill (a left rail from 1100 px on a fine pointer). A folded card is a native details disclosure, so Enter and Space on its summary open and close it; a sheet closes on its close button or Esc. Loopback callers are trusted and never see the sign-in sheet; a caller from another address sees it on the first 401. Settings has no tab of its own; the gear in every tab's header opens it. The text-size and theme choices are stored in the browser (localStorage), the open tab too, and the Models tab's Active · All scope. A ?token= query parameter on the page URL is stored as the bearer token and then stripped from the address bar.
 
 Walked 2026-11-18 against build `03ee6f3`, at widths 390, 1280, themes light, dark.
 
@@ -14,7 +14,7 @@ Walked 2026-11-18 against build `03ee6f3`, at widths 390, 1280, themes light, da
 |---|---|
 | [Chrome](#chrome) | 10 |
 | [Hub tab](#hub-tab) | 10 |
-| [Models tab](#models-tab) | 5 |
+| [Models tab](#models-tab) | 11 |
 | [Play tab](#play-tab) | 5 |
 | [Settings](#settings) | 9 |
 | [Keys and gestures](#keys-and-gestures) | 1 |
@@ -37,22 +37,27 @@ flowchart LR
   s9["Token in the address"]
   s10(["Hub tab · Hub tab"])
   s29(["Models tab · Models tab"])
-  s34(["Play tab · Play tab"])
+  s40(["Play tab · Play tab"])
   s20(["Settings page · Settings"])
   s12(["Activity · Hub tab"])
   s25(["Health and install · Settings"])
-  s31(["Backend tile · Models tab"])
-  s35(["Playground · Play tab"])
+  s30(["Memory card · Models tab"])
+  s33(["Model row · Models tab"])
+  s34(["Model row menu · Models tab"])
+  s35(["Model sheet · Models tab"])
+  s41(["Playground · Play tab"])
   s0 -->|"Hub"| s10
   s0 -->|"Models"| s29
-  s0 -->|"Play"| s34
+  s0 -->|"Play"| s40
   s1 -->|"gear"| s20
   s8 -->|"Signed in."| s2
   s12 -->|"info button"| s4
   s25 -->|"Fix, Fix all"| s2
-  s31 -->|"Force stop"| s3
-  s31 -->|"Start, Stop, Ping"| s2
-  s35 -->|"validation or failure"| s2
+  s30 -->|"the info button"| s4
+  s33 -->|"Start, Stop"| s2
+  s34 -->|"Force stop"| s3
+  s35 -->|"Force stop"| s3
+  s41 -->|"validation or failure"| s2
 ```
 
 ### `chrome.nav` Nav
@@ -102,7 +107,7 @@ flowchart LR
 ### `chrome.confirm-dialog` Confirm dialog
 
 - **Root:** `data-surface`
-- **Reach:** Force stop on an adopted or mismatched backend tile
+- **Reach:** Force stop in an adopted or mismatched backend's row menu, sheet or detail pane
 - **Holds:** a title naming the action and the model, one line saying what it will do (for Force stop, the port and the process id that will be killed), and the action's own button
 - **Does:** the action button runs it, the close button or Esc changes nothing
 - **States:** the action button is the outlined danger button, never a filled one
@@ -191,7 +196,7 @@ flowchart LR
   s19["Copilot usage"]
   s0(["Nav · Chrome"])
   s4(["Info sheet · Chrome"])
-  s34(["Play tab · Play tab"])
+  s40(["Play tab · Play tab"])
   s0 -->|"Hub"| s10
   s10 -->|"top card"| s11
   s10 -->|"Activity"| s12
@@ -203,8 +208,8 @@ flowchart LR
   s12 -->|"Server log"| s18
   s12 -->|"no requests"| s13
   s12 -->|"no errors"| s14
-  s13 -->|"Send a test request"| s34
-  s14 -->|"Send a test request"| s34
+  s13 -->|"Send a test request"| s40
+  s14 -->|"Send a test request"| s40
 ```
 
 ### `hub.screen` Hub tab
@@ -342,20 +347,38 @@ One tile per backend the registry enables on this machine, and the role assignme
 ```mermaid
 flowchart LR
   s29["Models tab"]
-  s30["Models card"]
-  s31["Backend tile"]
-  s32["No models"]
-  s33["Model decisions"]
+  s30["Memory card"]
+  s31["This computer"]
+  s32["Models list"]
+  s33["Model row"]
+  s34["Model row menu"]
+  s35["Model sheet"]
+  s36["Model detail pane"]
+  s37["Model log"]
+  s38["No models"]
+  s39["Model decisions"]
   s0(["Nav · Chrome"])
-  s3(["Confirm dialog · Chrome"])
+  s4(["Info sheet · Chrome"])
   s2(["Toast · Chrome"])
+  s3(["Confirm dialog · Chrome"])
   s0 -->|"Models"| s29
-  s29 -->|"Models"| s30
-  s29 -->|"Model decisions"| s33
-  s30 -->|"each backend"| s31
-  s30 -->|"nothing to show"| s32
-  s31 -->|"Force stop"| s3
-  s31 -->|"Start, Stop, Ping"| s2
+  s29 -->|"Memory"| s30
+  s29 -->|"Models"| s32
+  s29 -->|"a wide window"| s36
+  s29 -->|"Model decisions"| s39
+  s30 -->|"a row"| s31
+  s30 -->|"the info button"| s4
+  s31 -->|"a model row"| s35
+  s32 -->|"each backend"| s33
+  s32 -->|"nothing to show"| s38
+  s33 -->|"the menu button"| s34
+  s33 -->|"the row"| s35
+  s33 -->|"Start, Stop"| s2
+  s34 -->|"Model log"| s37
+  s34 -->|"Force stop"| s3
+  s35 -->|"Model log"| s37
+  s35 -->|"Force stop"| s3
+  s36 -->|"Model log"| s37
 ```
 
 ### `models.screen` Models tab
@@ -363,60 +386,139 @@ flowchart LR
 - **Root:** `data-surface`
 - **Reach:** the Models tab
 - **Holds:**
-  - the Models card, open
-  - Model decisions, folded
+  - the header line, failed, mismatched or not confirmed backends, else how many are running
+  - the Memory card, the Active · All scope, the Models list and Model decisions, folded
+  - on a wide window, the detail pane beside them
 - **Leads to:**
-  - [Models card](#modelslist-models-card) (Models)
+  - [Memory card](#modelsmemory-glance-memory-card) (Memory)
+  - [Models list](#modelslist-models-list) (Models)
+  - [Model detail pane](#modelsdetail-pane-model-detail-pane) (a wide window)
   - [Model decisions](#modelsdecisions-model-decisions) (Model decisions)
 
-### `models.list` Models card
+### `models.memory-glance` Memory card
 
 - **Root:** `data-surface`
-- **Reach:** the Models tab's first card under the header, open by default
+- **Reach:** the Models tab's first card under the header
 - **Holds:**
-  - an Active only toggle in the header
-  - one explanatory line
-  - one tile per enabled backend
+  - an info button that explains models and memory
+  - one row per GPU with its name, used and total memory and a meter, then one for RAM
+  - a note under the rows when the reading is stale or could not be read
 - **Does:**
-  - Active only hides tiles that are stopped, leaving loading, failed, adopted, mismatched, unknown and ready ones; the choice is remembered
-  - refreshes every 5 s while the tab is open, keeping each tile's element so focus survives
-- **States:** Active only is on by default, so a hub with nothing running opens on the empty state
-- **Why:** the toggle sits in the card header so the filter is one tap from the list it filters
+  - reads the hub's resource reading when the tab opens and once after a Start, Stop or Force stop settles, with no timer
+  - a row opens this computer's summary
+- **States:**
+  - before the first reading, a GPU row and a RAM row read not confirmed
+  - the meter fills accent, attention past 75% and danger at 90%
+  - a failed read after a good one keeps the figures and says when they were last updated
+- **Why:** an unread meter is words, never an empty bar that would look like free memory
 - **Leads to:**
-  - [Backend tile](#modelsrow-backend-tile) (each backend)
+  - [This computer](#modelshost-summary-this-computer) (a row)
+  - [Info sheet](#chromeinfo-sheet-info-sheet) (the info button)
+
+### `models.host-summary` This computer
+
+- **Root:** `data-surface`
+- **Reach:** a row in the Memory card, as a sheet on a phone or in the detail pane on a wide window
+- **Holds:**
+  - each GPU's and the RAM's used and total memory, and the declared footprint of the running models
+  - Running now and Not running, one row per model with its backend and footprint
+- **Does:** a model row opens that model's sheet or detail
+- **Leads to:** [Model sheet](#modelsmodel-sheet-model-sheet) (a model row)
+
+### `models.list` Models list
+
+- **Root:** `data-surface`
+- **Reach:** the Models tab, under the Active · All scope
+- **Holds:** one row per enabled backend
+- **Does:**
+  - Active hides stopped backends, leaving loading, failed, adopted, mismatched, unknown and ready ones; All shows every row; the choice is remembered
+  - refreshes every 5 s while the tab is open and repaints only what changed, so focus and an open menu survive
+- **States:** Active is the default, so a hub with nothing running opens on the empty state
+- **Leads to:**
+  - [Model row](#modelsrow-model-row) (each backend)
   - [No models](#modelsempty-no-models) (nothing to show)
 
-### `models.row` Backend tile
+### `models.row` Model row
 
 - **Root:** `data-surface`
-- **Reach:** one per backend inside the Models card
+- **Reach:** one per backend inside the Models list
 - **Holds:**
+  - an avatar for the kind, with the alive badge while it serves
   - the display name
-  - a state pill, one of stopped, loading, running, adopted, mismatched, failed or unknown, or the backend name for an alias with no process of its own
-  - Start, Stop and Ping glyph buttons, and Force stop on an adopted tile or a mismatched one the hub did not start
-  - a meta line with the backend, the engine and exact runtime model for a Foundry Local row, the port, the process id beside Force stop, the mismatched, failed or unknown reason, the aliases and the estimated memory
-  - a startup badge, eager or on-demand with its live word
+  - a meta line with the backend, the port and the declared footprint
+  - at most one chip, loading, adopted, mismatched, failed, unknown or on demand
+  - one verb, Stop for a process the hub started (loading, running or failed) and Start otherwise, and the menu button
 - **Does:**
-  - Start launches the backend and toasts, Stop ends it, Ping probes it and toasts the status and latency
-  - Force stop asks first, then kills whatever holds the port
+  - the row opens the model's sheet on a phone or its detail pane on a wide window
+  - Start launches the backend, Stop ends it, each with a toast, and the Memory card is read again once it settles
 - **States:**
-  - Start is on for a stopped or failed tile, Stop for anything the hub started or is loading, Ping once it serves
-  - mismatched means the server on the port was started with another command line than the row now launches
-  - an alias tile has Ping only
-  - on-demand reads loaded while it answers and idle-unloaded when not
-- **Why:** every control is a glyph with a title so a tile stays one line on a phone
+  - Start is disabled with the reason as its tooltip for an adopted, mismatched or unknown backend
+  - an alias row has no verb; its menu has Ping only
+- **Why:** one visible verb keeps a row one line on a phone; every other action is in the menu
 - **Leads to:**
+  - [Model row menu](#modelsrow-menu-model-row-menu) (the menu button)
+  - [Model sheet](#modelsmodel-sheet-model-sheet) (the row)
+  - [Toast](#chrometoast-toast) (Start, Stop)
+
+### `models.row-menu` Model row menu
+
+- **Root:** `data-surface`
+- **Reach:** the menu button on a model row
+- **Holds:**
+  - a header line with the startup policy, always on or on demand with its live word, and the roles the model serves
+  - Ping, Model log for a backend the hub manages, and Force stop last, in danger, for one it did not start
+- **Does:**
+  - Ping probes the backend and toasts the status and latency
+  - Model log opens the model's sheet or detail with the log tail
+  - Force stop asks first, then kills whatever holds the port
+- **States:** Ping is disabled while the backend does not answer
+- **Leads to:**
+  - [Model log](#modelsmodel-log-model-log) (Model log)
   - [Confirm dialog](#chromeconfirm-dialog-confirm-dialog) (Force stop)
-  - [Toast](#chrometoast-toast) (Start, Stop, Ping)
+
+### `models.model-sheet` Model sheet
+
+- **Root:** `data-surface`
+- **Reach:** a model row on a phone
+- **Holds:**
+  - the model's name and its chips
+  - kind, the engine and runtime model of a Foundry Local row, port, status with its reason, the process id Force stop would end, aliases, footprint, startup policy and roles
+  - Ping and Model log, then Force stop last for a backend the hub did not start
+- **Does:**
+  - the close button or Esc closes it
+  - refreshes with the list while open, leaving an open log tail as it is
+- **Leads to:**
+  - [Model log](#modelsmodel-log-model-log) (Model log)
+  - [Confirm dialog](#chromeconfirm-dialog-confirm-dialog) (Force stop)
+
+### `models.detail-pane` Model detail pane
+
+- **Root:** `data-surface`
+- **Reach:** the Models tab on a window 1100 px wide or more with a fine pointer
+- **Holds:**
+  - the selected model's name and its worded Start or Stop, then the same body as the model sheet
+  - or this computer's summary, when a Memory row was chosen
+- **Does:** shows the first listed model until another row is chosen, and marks the chosen row
+- **States:** with nothing listed it reads "Select a model."
+- **Leads to:** [Model log](#modelsmodel-log-model-log) (Model log)
+
+### `models.model-log` Model log
+
+- **Root:** `data-surface`
+- **Reach:** Model log in a model's menu, sheet or detail pane
+- **Holds:** the last 200 lines of the backend's log, and Refresh
+- **States:**
+  - a backend that never started reads "No log yet — this backend has not started."
+  - a failed read reads "Could not read the log."
 
 ### `models.empty` No models
 
 - **Root:** `data-surface`
-- **Reach:** inside the Models card when no tile is visible
+- **Reach:** inside the Models list when no row is visible
 - **Holds:** a glyph and one line
 - **States:**
   - an empty registry reads "No models enabled for this host — check config/models.yaml."
-  - a filter that hides every tile reads "No active models right now — turn off “Active only” to see the full list."
+  - a scope that hides every row reads "No active models right now — choose All to see every model."
 
 ### `models.decisions` Model decisions
 
@@ -435,23 +537,23 @@ One-off requests through the admin API (never counted as client traffic in the h
 
 ```mermaid
 flowchart LR
-  s34["Play tab"]
-  s35["Playground"]
-  s36["More options"]
-  s37["Transcribe"]
-  s38["File picker"]
+  s40["Play tab"]
+  s41["Playground"]
+  s42["More options"]
+  s43["Transcribe"]
+  s44["File picker"]
   s0(["Nav · Chrome"])
   s13(["No requests yet · Hub tab"])
   s14(["No errors · Hub tab"])
   s2(["Toast · Chrome"])
-  s0 -->|"Play"| s34
-  s13 -->|"Send a test request"| s34
-  s14 -->|"Send a test request"| s34
-  s34 -->|"Playground"| s35
-  s34 -->|"Transcribe"| s37
-  s35 -->|"More options"| s36
-  s35 -->|"validation or failure"| s2
-  s37 -->|"Choose file"| s38
+  s0 -->|"Play"| s40
+  s13 -->|"Send a test request"| s40
+  s14 -->|"Send a test request"| s40
+  s40 -->|"Playground"| s41
+  s40 -->|"Transcribe"| s43
+  s41 -->|"More options"| s42
+  s41 -->|"validation or failure"| s2
+  s43 -->|"Choose file"| s44
 ```
 
 ### `playground.screen` Play tab
@@ -663,7 +765,7 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-  s39["Nav keys"]
+  s45["Nav keys"]
 ```
 
 ### `keys.nav-arrows` Nav keys
@@ -702,12 +804,23 @@ flowchart LR
 | [Health group](#settingshealth-health-group) | Health & install | [Health and install](#settingshealth-page-health-and-install) |
 | [Health and install](#settingshealth-page-health-and-install) | Fix, Fix all | [Toast](#chrometoast-toast) |
 | [Data structure group](#settingsdata-structure-data-structure-group) | a database row | [Data structure sheet](#settingsdata-structure-sheet-data-structure-sheet) |
-| [Models tab](#modelsscreen-models-tab) | Models | [Models card](#modelslist-models-card) |
+| [Models tab](#modelsscreen-models-tab) | Memory | [Memory card](#modelsmemory-glance-memory-card) |
+| [Models tab](#modelsscreen-models-tab) | Models | [Models list](#modelslist-models-list) |
+| [Models tab](#modelsscreen-models-tab) | a wide window | [Model detail pane](#modelsdetail-pane-model-detail-pane) |
 | [Models tab](#modelsscreen-models-tab) | Model decisions | [Model decisions](#modelsdecisions-model-decisions) |
-| [Models card](#modelslist-models-card) | each backend | [Backend tile](#modelsrow-backend-tile) |
-| [Models card](#modelslist-models-card) | nothing to show | [No models](#modelsempty-no-models) |
-| [Backend tile](#modelsrow-backend-tile) | Force stop | [Confirm dialog](#chromeconfirm-dialog-confirm-dialog) |
-| [Backend tile](#modelsrow-backend-tile) | Start, Stop, Ping | [Toast](#chrometoast-toast) |
+| [Memory card](#modelsmemory-glance-memory-card) | a row | [This computer](#modelshost-summary-this-computer) |
+| [Memory card](#modelsmemory-glance-memory-card) | the info button | [Info sheet](#chromeinfo-sheet-info-sheet) |
+| [This computer](#modelshost-summary-this-computer) | a model row | [Model sheet](#modelsmodel-sheet-model-sheet) |
+| [Models list](#modelslist-models-list) | each backend | [Model row](#modelsrow-model-row) |
+| [Models list](#modelslist-models-list) | nothing to show | [No models](#modelsempty-no-models) |
+| [Model row](#modelsrow-model-row) | the menu button | [Model row menu](#modelsrow-menu-model-row-menu) |
+| [Model row](#modelsrow-model-row) | the row | [Model sheet](#modelsmodel-sheet-model-sheet) |
+| [Model row](#modelsrow-model-row) | Start, Stop | [Toast](#chrometoast-toast) |
+| [Model row menu](#modelsrow-menu-model-row-menu) | Model log | [Model log](#modelsmodel-log-model-log) |
+| [Model row menu](#modelsrow-menu-model-row-menu) | Force stop | [Confirm dialog](#chromeconfirm-dialog-confirm-dialog) |
+| [Model sheet](#modelsmodel-sheet-model-sheet) | Model log | [Model log](#modelsmodel-log-model-log) |
+| [Model sheet](#modelsmodel-sheet-model-sheet) | Force stop | [Confirm dialog](#chromeconfirm-dialog-confirm-dialog) |
+| [Model detail pane](#modelsdetail-pane-model-detail-pane) | Model log | [Model log](#modelsmodel-log-model-log) |
 | [Play tab](#playgroundscreen-play-tab) | Playground | [Playground](#playgroundtester-playground) |
 | [Play tab](#playgroundscreen-play-tab) | Transcribe | [Transcribe](#playgroundtranscribe-transcribe) |
 | [Playground](#playgroundtester-playground) | More options | [More options](#playgroundmore-options-more-options) |

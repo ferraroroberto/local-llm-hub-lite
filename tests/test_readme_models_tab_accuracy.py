@@ -1,10 +1,9 @@
 """Structural check for the recurring documentation-audit bucket (issue #55).
 
 The README's "### Models" paragraph drifted from the shipped SPA twice in a
-row (2026-08-13, 2026-10-22): it listed a per-card ``engine`` field the tile
-never renders, and promised "a log-tail drawer" the SPA never shipped.
-Both claims are checked against their ground truth in ``models.js`` instead
-of being hand-verified per audit pass.
+row: it listed a per-row ``engine`` field the row never renders, and promised
+a log tail the SPA did not show. Both claims are checked against their ground
+truth in ``models.js`` instead of being hand-verified per audit pass.
 """
 
 from __future__ import annotations
@@ -23,24 +22,13 @@ def _models_tab_section() -> str:
     return match.group(1)
 
 
-def test_models_tab_does_not_claim_a_log_drawer():
-    """models.js states explicitly there is no per-model log tailing — the
-    README's Models-tab paragraph must not promise a log drawer the SPA
-    never shipped."""
-    # Strip the block comment's " * " line leaders before collapsing
-    # whitespace, so a disclaimer wrapped across comment lines still reads
-    # as one sentence.
-    normalized_js = re.sub(r"\n\s*\*\s?", " ", MODELS_JS)
-    normalized_js = re.sub(r"\s+", " ", normalized_js)
-    assert "No per-model log tailing" in normalized_js, (
-        "models.js dropped its no-per-model-log-tailing disclaimer — "
-        "re-check whether a log drawer shipped and update the README to match"
-    )
-    section = _models_tab_section().lower()
-    claims_a_drawer = re.search(r"\ba\s+log(?:-tail)?\s+drawer\b", section)
-    assert not claims_a_drawer, (
-        "README's Models-tab paragraph claims a log-tail drawer that "
-        "models.js's own header comment says was never shipped"
+def test_models_tab_log_claim_matches_the_spa():
+    """The README names the model log exactly when models.js reads it."""
+    reads_the_log = "/log?limit=" in MODELS_JS
+    names_the_log = "model log" in _models_tab_section().lower()
+    assert reads_the_log == names_the_log, (
+        "README's Models-tab paragraph and models.js disagree on whether the "
+        "SPA shows a model's log tail (app_web/static/models.js)"
     )
 
 
@@ -49,7 +37,7 @@ def test_models_tab_field_list_matches_rendered_meta_fields():
     meta line actually renders (``backend``), not the unrendered registry
     field (``engine``) that caused the prior drift."""
     section = _models_tab_section()
-    sentence = section.split(".", 1)[0]  # "One card per registry row: ..."
+    sentence = section.split(".", 1)[0]  # "One row per registry row: ..."
     assert "engine" not in sentence.lower(), (
         "README lists 'engine' as a per-card field, but models.js's meta "
         "line renders m.backend, never m.engine (app_web/static/models.js)"

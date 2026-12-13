@@ -1,7 +1,7 @@
 """End-to-end test for the shared confirm dialog (confirm_dialog.js).
 
-Force stop on an adopted backend tile is the destructive action that awaits
-it. The models list and the force-stop endpoint are route-intercepted, so no
+Force stop on an adopted backend, the last item of its row's menu, is the
+destructive action that awaits it. The models list and the force-stop endpoint are route-intercepted, so no
 backend runs and nothing is killed.
 
 What this locks in:
@@ -42,10 +42,16 @@ def test_force_stop_asks_in_the_confirm_dialog(page, admin_url):
     # wait_until="load" so wireTabs() has attached before the click.
     page.goto(admin_url, wait_until="load")
     page.click("#tabModels")
-    button = page.locator('#modelsList [data-act="force-stop"]')
-    button.wait_for(state="visible", timeout=10000)
+    kebab = page.locator('#modelsList .row-kebab')
+    kebab.wait_for(state="visible", timeout=10000)
+    button = page.locator('[role="menu"] [data-act="force-stop"]')
 
-    button.click()
+    def open_force_stop():
+        kebab.click()
+        button.wait_for(state="visible", timeout=5000)
+        button.click()
+
+    open_force_stop()
     dialog = page.locator("#confirmDialog")
     dialog.wait_for(state="visible", timeout=5000)
     assert "Chat Model" in page.inner_text("#confirmDialogTitle")
@@ -55,7 +61,7 @@ def test_force_stop_asks_in_the_confirm_dialog(page, admin_url):
     page.wait_for_timeout(200)
     assert posts == [], "closing the dialog must not force-stop"
 
-    button.click()
+    open_force_stop()
     dialog.wait_for(state="visible", timeout=5000)
     page.click("#confirmDialogBtn")
     dialog.wait_for(state="hidden", timeout=5000)

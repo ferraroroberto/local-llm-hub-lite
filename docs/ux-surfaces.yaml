@@ -22,7 +22,7 @@ notes: >
   never see the sign-in sheet; a caller from another address sees it on the first 401. Settings has no
   tab of its own; the gear in every tab's header opens it. The text-size and
   theme choices are stored in the browser (localStorage), the open tab too, and the Models tab's
-  Active only filter. A ?token= query parameter on the page URL is stored as the bearer token and then
+  Active · All scope. A ?token= query parameter on the page URL is stored as the bearer token and then
   stripped from the address bar.
 
 walk:
@@ -115,7 +115,7 @@ surfaces:
     title: Confirm dialog
     root: data-surface
     reach:
-      - Force stop on an adopted or mismatched backend tile
+      - Force stop in an adopted or mismatched backend's row menu, sheet or detail pane
     holds:
       - a title naming the action and the model, one line saying what it will do (for Force stop, the port and the process id that will be killed), and the action's own button
     does:
@@ -545,30 +545,71 @@ surfaces:
     reach:
       - the Models tab
     holds:
-      - the Models card, open
-      - Model decisions, folded
+      - the header line, failed, mismatched or not confirmed backends, else how many are running
+      - the Memory card, the Active · All scope, the Models list and Model decisions, folded
+      - on a wide window, the detail pane beside them
     links:
+      - to: models.memory-glance
+        via: Memory
       - to: models.list
         via: Models
+      - to: models.detail-pane
+        via: a wide window
       - to: models.decisions
         via: Model decisions
 
-  - id: models.list
+  - id: models.memory-glance
     area: models
-    title: Models card
+    title: Memory card
     root: data-surface
     reach:
-      - the Models tab's first card under the header, open by default
+      - the Models tab's first card under the header
     holds:
-      - an Active only toggle in the header
-      - one explanatory line
-      - one tile per enabled backend
+      - an info button that explains models and memory
+      - one row per GPU with its name, used and total memory and a meter, then one for RAM
+      - a note under the rows when the reading is stale or could not be read
     does:
-      - Active only hides tiles that are stopped, leaving loading, failed, adopted, mismatched, unknown and ready ones; the choice is remembered
-      - refreshes every 5 s while the tab is open, keeping each tile's element so focus survives
+      - reads the hub's resource reading when the tab opens and once after a Start, Stop or Force stop settles, with no timer
+      - a row opens this computer's summary
     states:
-      - Active only is on by default, so a hub with nothing running opens on the empty state
-    why: the toggle sits in the card header so the filter is one tap from the list it filters
+      - before the first reading, a GPU row and a RAM row read not confirmed
+      - the meter fills accent, attention past 75% and danger at 90%
+      - a failed read after a good one keeps the figures and says when they were last updated
+    why: an unread meter is words, never an empty bar that would look like free memory
+    links:
+      - to: models.host-summary
+        via: a row
+      - to: chrome.info-sheet
+        via: the info button
+
+  - id: models.host-summary
+    area: models
+    title: This computer
+    root: data-surface
+    reach:
+      - a row in the Memory card, as a sheet on a phone or in the detail pane on a wide window
+    holds:
+      - each GPU's and the RAM's used and total memory, and the declared footprint of the running models
+      - Running now and Not running, one row per model with its backend and footprint
+    does:
+      - a model row opens that model's sheet or detail
+    links:
+      - to: models.model-sheet
+        via: a model row
+
+  - id: models.list
+    area: models
+    title: Models list
+    root: data-surface
+    reach:
+      - the Models tab, under the Active · All scope
+    holds:
+      - one row per enabled backend
+    does:
+      - Active hides stopped backends, leaving loading, failed, adopted, mismatched, unknown and ready ones; All shows every row; the choice is remembered
+      - refreshes every 5 s while the tab is open and repaints only what changed, so focus and an open menu survive
+    states:
+      - Active is the default, so a hub with nothing running opens on the empty state
     links:
       - to: models.row
         via: each backend
@@ -577,42 +618,111 @@ surfaces:
 
   - id: models.row
     area: models
-    title: Backend tile
+    title: Model row
     root: data-surface
     reach:
-      - one per backend inside the Models card
+      - one per backend inside the Models list
     holds:
+      - an avatar for the kind, with the alive badge while it serves
       - the display name
-      - a state pill, one of stopped, loading, running, adopted, mismatched, failed or unknown, or the backend name for an alias with no process of its own
-      - Start, Stop and Ping glyph buttons, and Force stop on an adopted tile or a mismatched one the hub did not start
-      - a meta line with the backend, the engine and exact runtime model for a Foundry Local row, the port, the process id beside Force stop, the mismatched, failed or unknown reason, the aliases and the estimated memory
-      - a startup badge, eager or on-demand with its live word
+      - a meta line with the backend, the port and the declared footprint
+      - at most one chip, loading, adopted, mismatched, failed, unknown or on demand
+      - one verb, Stop for a process the hub started (loading, running or failed) and Start otherwise, and the menu button
     does:
-      - Start launches the backend and toasts, Stop ends it, Ping probes it and toasts the status and latency
+      - the row opens the model's sheet on a phone or its detail pane on a wide window
+      - Start launches the backend, Stop ends it, each with a toast, and the Memory card is read again once it settles
+    states:
+      - Start is disabled with the reason as its tooltip for an adopted, mismatched or unknown backend
+      - an alias row has no verb; its menu has Ping only
+    why: one visible verb keeps a row one line on a phone; every other action is in the menu
+    links:
+      - to: models.row-menu
+        via: the menu button
+      - to: models.model-sheet
+        via: the row
+      - to: chrome.toast
+        via: Start, Stop
+
+  - id: models.row-menu
+    area: models
+    title: Model row menu
+    root: data-surface
+    reach:
+      - the menu button on a model row
+    holds:
+      - a header line with the startup policy, always on or on demand with its live word, and the roles the model serves
+      - Ping, Model log for a backend the hub manages, and Force stop last, in danger, for one it did not start
+    does:
+      - Ping probes the backend and toasts the status and latency
+      - Model log opens the model's sheet or detail with the log tail
       - Force stop asks first, then kills whatever holds the port
     states:
-      - Start is on for a stopped or failed tile, Stop for anything the hub started or is loading, Ping once it serves
-      - mismatched means the server on the port was started with another command line than the row now launches
-      - an alias tile has Ping only
-      - on-demand reads loaded while it answers and idle-unloaded when not
-    why: every control is a glyph with a title so a tile stays one line on a phone
+      - Ping is disabled while the backend does not answer
     links:
+      - to: models.model-log
+        via: Model log
       - to: chrome.confirm-dialog
         via: Force stop
-      - to: chrome.toast
-        via: Start, Stop, Ping
+
+  - id: models.model-sheet
+    area: models
+    title: Model sheet
+    root: data-surface
+    reach:
+      - a model row on a phone
+    holds:
+      - the model's name and its chips
+      - kind, the engine and runtime model of a Foundry Local row, port, status with its reason, the process id Force stop would end, aliases, footprint, startup policy and roles
+      - Ping and Model log, then Force stop last for a backend the hub did not start
+    does:
+      - the close button or Esc closes it
+      - refreshes with the list while open, leaving an open log tail as it is
+    links:
+      - to: models.model-log
+        via: Model log
+      - to: chrome.confirm-dialog
+        via: Force stop
+
+  - id: models.detail-pane
+    area: models
+    title: Model detail pane
+    root: data-surface
+    reach:
+      - the Models tab on a window 1100 px wide or more with a fine pointer
+    holds:
+      - the selected model's name and its worded Start or Stop, then the same body as the model sheet
+      - or this computer's summary, when a Memory row was chosen
+    does:
+      - shows the first listed model until another row is chosen, and marks the chosen row
+    states:
+      - with nothing listed it reads "Select a model."
+    links:
+      - to: models.model-log
+        via: Model log
+
+  - id: models.model-log
+    area: models
+    title: Model log
+    root: data-surface
+    reach:
+      - Model log in a model's menu, sheet or detail pane
+    holds:
+      - the last 200 lines of the backend's log, and Refresh
+    states:
+      - a backend that never started reads "No log yet — this backend has not started."
+      - a failed read reads "Could not read the log."
 
   - id: models.empty
     area: models
     title: No models
     root: data-surface
     reach:
-      - inside the Models card when no tile is visible
+      - inside the Models list when no row is visible
     holds:
       - a glyph and one line
     states:
       - an empty registry reads "No models enabled for this host — check config/models.yaml."
-      - a filter that hides every tile reads "No active models right now — turn off “Active only” to see the full list."
+      - a scope that hides every row reads "No active models right now — choose All to see every model."
 
   - id: models.decisions
     area: models
