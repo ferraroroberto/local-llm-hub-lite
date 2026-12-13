@@ -115,6 +115,28 @@ def test_start_unknown_model_404():
     assert resp.status_code == 404
 
 
+def test_start_arms_the_idle_clock_before_spawning(monkeypatch):
+    """A manual start restarts the idle window; otherwise the stale timestamp
+    from an earlier request lets the next sweep unload the fresh process."""
+    from src import on_demand
+    from src.process.outcomes import Outcome, Result
+
+    on_demand.reset()
+    seen: list[str] = []
+
+    def _start(mid):
+        # The clock is already armed when the process is launched.
+        seen.append("armed" if on_demand._idle_state(mid)[1] is not None else "stale")
+        return Result(Outcome.STARTED, "started (pid=12)")
+
+    monkeypatch.setattr(bp, "start", _start)
+    try:
+        assert _admin_client().post("/api/models/qwen35_4b/start").status_code == 200
+    finally:
+        on_demand.reset()
+    assert seen == ["armed"]
+
+
 def test_log_unknown_model_404():
     resp = _admin_client().get("/api/models/does-not-exist/log")
     assert resp.status_code == 404

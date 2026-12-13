@@ -12,7 +12,7 @@ Local LLM Hub Lite is one local HTTP hub in front of model servers on the same P
 | whisper.cpp `whisper-server` | the hub, the same way | transcribes audio |
 | Foundry Local worker (`python -m src.foundry.worker`), optional | the hub, for a `foundry-local` row | transcribes with a Foundry Local model ([foundry-local.md](foundry-local.md)) |
 
-An `on_demand` model with `idle_unload_minutes` is stopped after sitting idle. What each state on a Models tile means: [serving-state.md](serving-state.md).
+An `on_demand` model with `idle_unload_minutes` is stopped after sitting idle; every start the hub performs, a request's load or the Models tab's Start, restarts the idle window. What each state on a Models tile means: [serving-state.md](serving-state.md).
 
 ## Ports
 
