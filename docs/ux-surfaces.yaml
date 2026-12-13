@@ -265,7 +265,7 @@ surfaces:
       - the Filters & sort button, with a badge while Errors is shown
       - the 50 newest requests, newest first, each row the model, its latency, the backend, the token counts and the caller (client id, else user agent, else "unknown caller"), and the time
       - a failed request's status as a chip
-      - By model and Server log rows at the foot
+      - By model, Server log and Machine health rows at the foot
     does:
       - fills from an event stream that reconnects by itself and drops repeats
       - a row opens that request's sheet
@@ -283,6 +283,8 @@ surfaces:
         via: By model
       - to: hub.log-sheet
         via: Server log
+      - to: hub.health-row
+        via: Machine health
       - to: hub.requests-empty
         via: no requests
       - to: hub.errors-empty
@@ -364,6 +366,47 @@ surfaces:
     does:
       - Pause stops appending lines and Resume starts again, without closing the stream
 
+  - id: hub.health-row
+    area: hub
+    title: Machine health row
+    root: data-surface
+    reach:
+      - the last row at the foot of Activity
+    holds:
+      - the title Machine health and, under it, No pressure found or the verdict's reason
+    does:
+      - read every 30 s while the Hub tab is shown
+      - a verdict that is not fine also puts Machine under pressure or Machine needs action in the Hub header line
+      - opens the Machine health sheet
+    states:
+      - the reason takes the attention tone for watch and the danger tone for act
+      - when the read failed the row says the read failed and the header line says Machine health not confirmed
+    links:
+      - to: hub.health-sheet
+        via: the row
+
+  - id: hub.health-sheet
+    area: hub
+    title: Machine health sheet
+    root: data-surface
+    reach:
+      - the Machine health row at the foot of Activity
+    holds:
+      - the verdict (ok, watch, act or unknown), its reason, the suggested fix and when it was sampled, with an info button
+      - every finding, when there is more than one
+      - the ephemeral ports in use for TCP and UDP, the TCP time-wait count and the processes holding the most
+      - the port-exhaustion events Windows logged in the last hour
+      - free space on each fixed drive, toned when it is short
+      - the five newest alerts, each with how it was delivered (sent, sending, not re-sent, no channel, send failed)
+    does:
+      - reads again when opened and repaints on every 30 s read while open
+    states:
+      - a reading that was not taken says why, never that it is fine
+      - a failed read keeps the last answer under a not confirmed note with its time
+    links:
+      - to: chrome.info-sheet
+        via: info button
+
   - id: hub.copilot-usage
     area: hub
     title: Copilot usage
@@ -388,7 +431,7 @@ surfaces:
     reach:
       - the gear in any tab's header
     holds:
-      - Display, Performance, Health, Data structure and About groups
+      - Display, Startup, Performance, Health, Data structure and About groups
       - a close button
     does:
       - the gear opens it as the full Settings page; a row with a body opens it as a sheet
@@ -396,6 +439,7 @@ surfaces:
     desktop: a centred column at the layout measure
     links:
       - to: settings.display
+      - to: settings.startup
       - to: settings.performance
       - to: settings.health
       - to: settings.data-structure
@@ -412,6 +456,36 @@ surfaces:
       - Theme, System, Light or Dark
     does:
       - each choice applies at once and is remembered on this device
+
+  - id: settings.startup
+    area: settings
+    title: Startup group
+    root: data-surface
+    reach:
+      - the Startup group of Settings
+    holds:
+      - Models at startup, with how many of the models this computer launches start with the hub
+    does:
+      - opens the Models at startup sheet
+    states:
+      - not confirmed in the group's value when the read failed
+    links:
+      - to: settings.startup-page
+        via: Models at startup
+
+  - id: settings.startup-page
+    area: settings
+    title: Models at startup
+    root: data-surface
+    reach:
+      - Models at startup in Settings
+    holds:
+      - a note that a flip is saved to config/models.local.yaml and applies the next time the hub starts
+      - one switch per model this computer launches, on when it starts with the hub
+    does:
+      - a flip saves at once; the switch moves only once the save confirms, and a toast says it applies at the next start
+    states:
+      - a failed save puts the switch back and shows the reason in a toast
 
   - id: settings.performance
     area: settings

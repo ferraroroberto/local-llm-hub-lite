@@ -13,7 +13,8 @@ import { startPoll } from './_vendored/poll/poll.js';
 import { wireTabs, onTabChange } from './tabs.js';
 import { wireInfoSheet } from './rows.js';
 import { wireUsageLog } from './usage.js';
-import { wireHub, fetchHubStatus, startHubStreams, stopHubStreams, renderSparklines } from './hub.js';
+import { wireHub, fetchHubStatus, startHubStreams, stopHubStreams, renderSparklines, renderHeadLine } from './hub.js';
+import { wireHealth, fetchHealth, HEALTH_POLL_MS } from './health.js';
 import { wireModels, fetchModels, onModelsTabOpen, paintLastGoodModels } from './models.js';
 import { wireRolesCard } from './roles_card.js';
 import { wireTheme } from './theme.js';
@@ -40,6 +41,7 @@ async function boot() {
   wireTheme();
   wireInfoSheet();
   wireHub();
+  wireHealth();
   wireModels();
   wireRolesCard();
   wireCopilotUsage();
@@ -79,6 +81,7 @@ async function boot() {
     fetchModels(),
     fetchInstallStatus(),
     fetchPlaygroundModels(),
+    refreshHealth(),
   ]);
   initRestartSheet({
     fetchJson: jsonApi, postJson: postStatus,
@@ -96,10 +99,19 @@ async function boot() {
   // Self-scheduling, single-flight, paused while the page is hidden.
   startPoll(fetchHubStatus, STATUS_POLL_MS);
   startPoll(function () {
+    if (state.tab === 'hub') return refreshHealth();
+  }, HEALTH_POLL_MS);
+  startPoll(function () {
     if (state.tab === 'models') return fetchModels();
   }, MODELS_POLL_MS);
   // "New version available · Reload" when a deploy lands under an open page.
   initBuildWatch({ endpoint: '/admin/api/version', fetchJson: jsonApi });
+}
+
+/* The health read also repaints the Hub header line, which carries its verdict. */
+async function refreshHealth() {
+  await fetchHealth();
+  renderHeadLine();
 }
 
 async function resumeAfterLogin() {
@@ -109,6 +121,7 @@ async function resumeAfterLogin() {
     fetchModels(),
     fetchInstallStatus(),
     fetchPlaygroundModels(),
+    refreshHealth(),
   ]);
   if (state.tab === 'hub') startHubStreams();
 }

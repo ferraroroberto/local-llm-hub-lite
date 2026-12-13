@@ -1,11 +1,13 @@
-"""The four machine readings, each taken in-process once per tick.
+"""The machine readings, each taken in-process once per tick.
 
 The machine this runs on is slow, so no reading spawns a tool (no PowerShell,
-WMI, ``netstat`` or ``netsh``): commit charge is one ``GetPerformanceInfo``
-call, the port table one ``psutil.net_connections`` call (the OS's own
-endpoint tables), disk load one collection of the Windows performance
-counters (PDH) over a query kept open between ticks, and per-process memory
-one ``NtQuerySystemInformation`` call (psutil elsewhere).
+WMI, ``netstat``, ``netsh`` or ``wevtutil``): commit charge is one
+``GetPerformanceInfo`` call, the port table one ``psutil.net_connections``
+call (the OS's own endpoint tables), disk load one collection of the Windows
+performance counters (PDH) over a query kept open between ticks, per-process
+memory one ``NtQuerySystemInformation`` call (psutil elsewhere), free space
+one ``disk_usage`` per fixed drive, and the port-exhaustion events one
+``EvtQuery`` over the System log.
 
 A probe that cannot read raises: :class:`Unsupported` when the platform has no
 such counter, :class:`Warming` when it needs a second tick, any other
@@ -20,6 +22,9 @@ import logging
 import socket
 import struct
 import sys
+import time
+import xml.etree.ElementTree as ET
+from calendar import timegm
 from typing import Any, Callable, Dict, Iterable, List, Optional, Tuple
 
 import psutil
@@ -228,6 +233,171 @@ def top_memory(table: Optional[ProcessTable] = None) -> List[Dict[str, Any]]:
             for pid, name, size in top]
 
 
+Partitions = Callable[[], Iterable[Any]]
+Usage = Callable[[str], Any]
+
+
+def _drive_name(mountpoint: str) -> str:
+    """A Windows root such as ``C:\\`` reads as ``C:``; a POSIX mount point stays as it is."""
+    if len(mountpoint) <= 3 and mountpoint[1:2] == ":":
+        return mountpoint[:2]
+    return mountpoint
+
+
+def free_space(partitions: Optional[Partitions] = None, usage: Optional[Usage] = None) -> List[Dict[str, Any]]:
+    """Free space on each fixed drive: ``drive``, ``free_gb``, ``total_gb``, ``free_percent``.
+
+    A removable drive, an optical drive and a drive that is not ready are left
+    out: a full USB stick is no pressure on this machine. No fixed drive read
+    at all raises, so an empty list never reads as "every drive has room"."""
+    parts = list((partitions or (lambda: psutil.disk_partitions(all=False)))())
+    read = usage or psutil.disk_usage
+    rows: List[Dict[str, Any]] = []
+    for part in parts:
+        opts = (getattr(part, "opts", "") or "").split(",")
+        if not part.fstype or "cdrom" in opts or "removable" in opts:
+            continue
+        try:
+            got = read(part.mountpoint)
+        except OSError as exc:
+            logger.info("ℹ️ machine health: free space of %s unreadable: %s", part.mountpoint, exc)
+            continue
+        if not got.total:
+            continue
+        rows.append({"drive": _drive_name(part.mountpoint), "free_gb": round(got.free / _GIB, 1),
+                     "total_gb": round(got.total / _GIB, 1),
+                     "free_percent": round(100.0 * got.free / got.total, 1)})
+    if not rows:
+        raise OSError("no fixed drive's free space could be read")
+    return rows
+
+
+# Tcpip event id -> (protocol, what it means). Windows writes these the moment
+# an allocation fails, so a burst that drains between two port samples still
+# leaves its trace in the System log.
+EXHAUSTION_EVENTS: Dict[int, Tuple[str, str]] = {
+    4227: ("tcp", "TCP could not reuse a local port still in time wait"),
+    4231: ("tcp", "TCP ran out of ephemeral ports"),
+    4266: ("udp", "UDP ran out of ephemeral ports"),
+}
+# One hour back: long enough to show the last incident, short enough that an
+# old one stops counting against the verdict.
+EVENT_LOOKBACK_S = 3600.0
+_EVENT_NS = "{http://schemas.microsoft.com/win/2004/08/events/event}"
+_MAX_EVENTS = 50
+_EVT_QUERY_CHANNEL_PATH = 0x1
+_EVT_QUERY_REVERSE_DIRECTION = 0x200
+_EVT_RENDER_EVENT_XML = 1
+_ERROR_ACCESS_DENIED = 5
+_ERROR_INSUFFICIENT_BUFFER = 122
+_ERROR_NO_MORE_ITEMS = 259
+
+
+def exhaustion_query(lookback_s: float = EVENT_LOOKBACK_S) -> str:
+    """The System-log XPath for the Tcpip exhaustion events of the last ``lookback_s``."""
+    ids = " or ".join(f"EventID={i}" for i in EXHAUSTION_EVENTS)
+    return (f"*[System[Provider[@Name='Tcpip'] and ({ids}) "
+            f"and TimeCreated[timediff(@SystemTime) <= {int(lookback_s * 1000)}]]]")
+
+
+def parse_exhaustion_events(xml_events: Iterable[str]) -> List[Dict[str, Any]]:
+    """Each rendered ``<Event>`` as ``record_id``/``ts``/``event_id``/``protocol``/``reason``,
+    newest first. An event of another id is left out."""
+    out = []
+    for text in xml_events:
+        system = ET.fromstring(text).find(f"{_EVENT_NS}System")
+        if system is None:
+            continue
+        event_id = int(system.findtext(f"{_EVENT_NS}EventID") or 0)
+        created = system.find(f"{_EVENT_NS}TimeCreated")
+        record = system.findtext(f"{_EVENT_NS}EventRecordID")
+        if event_id not in EXHAUSTION_EVENTS or created is None or not record:
+            continue
+        protocol, reason = EXHAUSTION_EVENTS[event_id]
+        out.append({"record_id": int(record), "ts": _system_time(created.get("SystemTime", "")),
+                    "event_id": event_id, "protocol": protocol, "reason": reason})
+    return sorted(out, key=lambda e: e["ts"], reverse=True)
+
+
+def _system_time(text: str) -> float:
+    """``2026-11-15T00:42:27.0919579Z`` -> epoch seconds (UTC)."""
+    whole, _, frac = text.rstrip("Z").partition(".")
+    seconds = timegm(time.strptime(whole, "%Y-%m-%dT%H:%M:%S"))
+    return seconds + (float(f"0.{frac}") if frac.isdigit() else 0.0)
+
+
+def _wevtapi() -> Any:
+    api = ctypes.WinDLL("wevtapi", use_last_error=True)
+    handle = ctypes.c_void_p
+    api.EvtQuery.argtypes = [handle, ctypes.c_wchar_p, ctypes.c_wchar_p, ctypes.c_uint32]
+    api.EvtQuery.restype = handle
+    api.EvtNext.argtypes = [handle, ctypes.c_uint32, ctypes.POINTER(handle), ctypes.c_uint32,
+                            ctypes.c_uint32, ctypes.POINTER(ctypes.c_uint32)]
+    api.EvtNext.restype = ctypes.c_bool
+    api.EvtRender.argtypes = [handle, handle, ctypes.c_uint32, ctypes.c_uint32, ctypes.c_void_p,
+                              ctypes.POINTER(ctypes.c_uint32), ctypes.POINTER(ctypes.c_uint32)]
+    api.EvtRender.restype = ctypes.c_bool
+    api.EvtClose.argtypes = [handle]
+    api.EvtClose.restype = ctypes.c_bool
+    return api
+
+
+def _windows_event_xml(query: str) -> List[str]:
+    """The rendered XML of each System-log event ``query`` matches, newest first,
+    read through the Windows Event Log API in this process."""
+    api = _wevtapi()
+    results = api.EvtQuery(None, "System", query, _EVT_QUERY_CHANNEL_PATH | _EVT_QUERY_REVERSE_DIRECTION)
+    if not results:
+        err = ctypes.get_last_error()
+        if err == _ERROR_ACCESS_DENIED:
+            raise Unsupported("this user may not read the System event log")
+        raise OSError(f"EvtQuery failed (error {err})")
+    rendered: List[str] = []
+    try:
+        batch = (ctypes.c_void_p * _MAX_EVENTS)()
+        returned = ctypes.c_uint32(0)
+        if not api.EvtNext(results, _MAX_EVENTS, batch, 0, 0, ctypes.byref(returned)):
+            err = ctypes.get_last_error()
+            if err == _ERROR_NO_MORE_ITEMS:
+                return rendered
+            raise OSError(f"EvtNext failed (error {err})")
+        for i in range(returned.value):
+            try:
+                rendered.append(_render_event(api, batch[i]))
+            finally:
+                api.EvtClose(batch[i])
+    finally:
+        api.EvtClose(results)
+    return rendered
+
+
+def _render_event(api: Any, event: Any) -> str:
+    used, count = ctypes.c_uint32(0), ctypes.c_uint32(0)
+    # The first call only asks for the size; it fails with "insufficient buffer" by design.
+    api.EvtRender(None, event, _EVT_RENDER_EVENT_XML, 0, None, ctypes.byref(used), ctypes.byref(count))
+    if ctypes.get_last_error() != _ERROR_INSUFFICIENT_BUFFER:
+        raise OSError(f"EvtRender size read failed (error {ctypes.get_last_error()})")
+    buf = ctypes.create_string_buffer(used.value)
+    if not api.EvtRender(None, event, _EVT_RENDER_EVENT_XML, used.value, buf, ctypes.byref(used),
+                         ctypes.byref(count)):
+        raise OSError(f"EvtRender failed (error {ctypes.get_last_error()})")
+    return ctypes.wstring_at(buf, used.value // 2).rstrip("\x00")
+
+
+def exhaustion_events(read_xml: Optional[Callable[[str], Iterable[str]]] = None,
+                      lookback_s: float = EVENT_LOOKBACK_S) -> List[Dict[str, Any]]:
+    """The Tcpip port-exhaustion events of the last hour, newest first; ``[]`` when
+    there are none. The System log is a Windows log, so elsewhere this raises
+    :class:`Unsupported`."""
+    if read_xml is None:
+        if not _windows():
+            raise Unsupported("port exhaustion events are read from the Windows System log; "
+                              "not read on this platform")
+        read_xml = _windows_event_xml
+    return parse_exhaustion_events(read_xml(exhaustion_query(lookback_s)))
+
+
 def default_probes() -> Dict[str, Callable[[], Any]]:
     """The live probes, keyed by the reading they feed."""
-    return {"memory": memory, "ports": PortProbe(), "disk": DiskProbe(), "processes": top_memory}
+    return {"memory": memory, "ports": PortProbe(), "disk": DiskProbe(), "processes": top_memory,
+            "space": free_space, "port_events": exhaustion_events}

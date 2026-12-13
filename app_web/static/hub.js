@@ -8,8 +8,10 @@
  *     Requests or Errors, chosen in its Filters & sort sheet; every row opens
  *     that request's sheet. By model (the per-model counters and their
  *     summary) and the server log open from the feed's foot.
- * Health & install and the process id live in Settings; a failing install
- * check still reaches this tab's header line.
+ * Machine health (health.js) opens from the feed's foot too, and a verdict
+ * that is not fine reaches this tab's header line. Health & install and the
+ * process id live in Settings; a failing install check still reaches the
+ * header line.
  */
 
 import { els, state, STATS_POLL_MS } from './state.js';
@@ -17,6 +19,7 @@ import { jsonApi, eventStream, escapeHtml, fmtClock, fmtDuration, renderCounterT
 import { icon } from './_vendored/icons/icons.js';
 import { startPoll } from './_vendored/poll/poll.js';
 import { row, setHeadLine, setFilterTrigger, defineInfo } from './rows.js';
+import { healthHeadPart } from './health.js';
 
 // The ring the server keeps, and so the most rows a list here holds.
 const FEED_MAX = 50;
@@ -65,6 +68,8 @@ export function renderHeadLine() {
   if (state.hubStatusOk === null) { setHeadLine(el, [], 'Reading hub…'); return; }
   const parts = [];
   if (state.hubStatusOk === false) parts.push({ text: 'Hub unreachable', tone: 'danger' });
+  const health = healthHeadPart();
+  if (health) parts.push(health);
   const errs = (state.recentErrors || []).length;
   if (errs) parts.push({ text: errs + (errs === 1 ? ' error' : ' errors'), tone: 'attention' });
   const failing = (state.installChecks || []).filter(function (c) {

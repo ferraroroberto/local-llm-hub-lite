@@ -110,3 +110,8 @@
 @media (min-width: 1100px) and (pointer: fine) {
   .hub-cols.wide-cols { display: grid; align-items: start; }
 }
+
+/* Machine health: the row's meta takes the verdict's tone when it is not fine,
+ * and the sheet's "the last read failed" note reads as an exception. */
+.health-meta[data-tone] { color: var(--tone-text); font-weight: 600; }
+#healthSheetBody .sheet-meta[data-tone] { color: var(--tone-text); }

@@ -30,6 +30,7 @@ from starlette.responses import Response
 from starlette.types import Receive, Scope, Send
 
 from src.auth_middleware import BearerTokenMiddleware, require_authenticated
+from src.health import watch as health_watch
 from src.login_lockout import LoginLockout
 from src.request_timing import RequestTimingMiddleware
 from src.runtime_data import runtime_data_dir, runtime_db_path
@@ -44,7 +45,7 @@ from src.usage_log import usage_router
 from src.webapp_config import current_auth_token, load_webapp_config
 
 from .js_bundle import BUNDLE_DIR, JsBundleHost
-from .login_alert import make_alert_owner
+from .login_alert import APP_NAME, make_alert_owner, telegram_notifier
 from .routers import (
     auth,
     copilot,
@@ -54,6 +55,7 @@ from .routers import (
     models,
     playground,
     roles,
+    startup,
     version,
     worker_pools,
 )
@@ -193,6 +195,10 @@ def create_app() -> FastAPI:
     app.state.login_lockout = LoginLockout(
         on_alert=make_alert_owner(lambda: app.state.webapp_config)
     )
+    # The machine health watch pages through the same channel as the login alert.
+    health_watch.WATCH.set_alert_channel(
+        lambda: telegram_notifier(app.state.webapp_config), APP_NAME
+    )
 
     asset_hashes = compute_asset_hashes(STATIC_DIR)
     app.state.asset_hashes = asset_hashes
@@ -222,6 +228,7 @@ def create_app() -> FastAPI:
     app.include_router(machines.router)
     app.include_router(models.router)
     app.include_router(roles.router)
+    app.include_router(startup.router)
     app.include_router(playground.router)
     app.include_router(worker_pools.router)
     # Local-only view/tap log. Behind the bearer-token middleware like every /api route;
