@@ -486,7 +486,7 @@ flowchart LR
   - an avatar for the kind, with the alive badge while it serves
   - the display name
   - a meta line with the backend, the port and the declared footprint
-  - at most one chip, loading, adopted, mismatched, failed, unknown or on demand
+  - at most one chip, loading, adopted, mismatched, failed, unknown or on demand, on a second line where the meta line has no room for it
   - one verb, Stop for a process the hub started (loading, running or failed) and Start otherwise, and the menu button
 - **Does:**
   - the row opens the model's sheet on a phone or its detail pane on a wide window
