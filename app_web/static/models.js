@@ -9,6 +9,7 @@ import { els, state, MODELS_ACTIVE_ONLY_KEY } from './state.js';
 import { jsonApi, postJson, toast, escapeHtml, fmtGb } from './api.js';
 import { renderHeadStatus } from './_vendored/home-head/home-head.js';
 import { icon } from './_vendored/icons/icons.js';
+import { confirmDialog } from './confirm_dialog.js';
 import {
   servingState, isServing, servingBadge, canStart, canStop, canForceStop, onDemandWord,
 } from './serving_state.js';
@@ -245,7 +246,12 @@ async function handleAction(m, act) {
       fetchModels();
     } catch (exc) { toast(String(exc.message || exc), 'error'); }
   } else if (act === 'force-stop') {
-    if (!window.confirm('Force-kill the process on :' + m.port + '? This taskkills whoever holds the port (PID ' + (m.pid || '?') + ').')) return;
+    const ok = await confirmDialog({
+      title: 'Force stop ' + m.display_name + '?',
+      body: 'This kills whichever process holds port ' + m.port + ' (PID ' + (m.pid || '?') + '), even one the hub did not start.',
+      confirmLabel: 'Force stop',
+    });
+    if (!ok) return;
     try {
       await postJson('/admin/api/models/' + encodeURIComponent(m.id) + '/force-stop', {});
       toast('Force-stopped ' + m.display_name, 'good');

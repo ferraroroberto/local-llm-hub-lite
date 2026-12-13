@@ -48,6 +48,9 @@
   --danger-strong: color-mix(in srgb, var(--danger) 18%, transparent);
   --danger-border: color-mix(in srgb, var(--danger) 45%, transparent);
   --success-border: color-mix(in srgb, var(--on) 45%, transparent);
+  /* vendored action-row.css paints the avatar's alive badge with the spec's
+     --success name; this app's healthy hue is --on. */
+  --success: var(--on);
   --attention-border: color-mix(in srgb, var(--attention) 45%, transparent);
   /* chip / filter-pill fill (design.md neutral-soft) — the vendored
      _vendored/segmented/segmented.css track reads this too. */

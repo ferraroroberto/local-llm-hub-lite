@@ -110,6 +110,32 @@ surfaces:
       - success and neutral messages render untinted, errors render tinted
     why: one toast element at body level, outside the scrolling main, so it stays fixed on iOS
 
+  - id: chrome.confirm-dialog
+    area: chrome
+    title: Confirm dialog
+    root: data-surface
+    reach:
+      - Force stop on an adopted or mismatched backend tile
+    holds:
+      - a title naming the action and the model, one line saying what it will do (for Force stop, the port and the process id that will be killed), and the action's own button
+    does:
+      - the action button runs it, the close button or Esc changes nothing
+    states:
+      - the action button is the outlined danger button, never a filled one
+    why: one shared dialog for every destructive action, so it follows the theme and a phone browser cannot suppress it the way it can the native confirm
+
+  - id: chrome.info-sheet
+    area: chrome
+    title: Info sheet
+    root: data-surface
+    reach:
+      - an info button beside a value that needs an explanation; no tab carries one yet
+    holds:
+      - a title and a few short paragraphs explaining one value
+    does:
+      - the close button or Esc closes it
+    why: an explanation lives one tap away instead of as a permanent footnote on the page
+
   - id: chrome.build-readout
     area: chrome
     title: Build readout
@@ -549,22 +575,10 @@ surfaces:
       - on-demand reads loaded while it answers and idle-unloaded when not
     why: every control is a glyph with a title so a tile stays one line on a phone
     links:
-      - to: models.force-stop-confirm
+      - to: chrome.confirm-dialog
         via: Force stop
       - to: chrome.toast
         via: Start, Stop, Ping
-
-  - id: models.force-stop-confirm
-    area: models
-    title: Force stop confirmation
-    root:
-      none: "the browser's own confirm dialog, which has no element"
-    reach:
-      - Force stop on an adopted or mismatched tile
-    holds:
-      - the text naming the port and the process id that will be killed
-    does:
-      - OK kills the process on that port, Cancel changes nothing
 
   - id: models.empty
     area: models

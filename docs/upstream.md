@@ -21,3 +21,15 @@ The `[upstream]` table in `.fleet.toml` names the source repo, its branch and `s
 | Diagnostics | The Hub tab's health, stats, errors and log. |
 
 A merge that only touches these areas is skipped, with the area as its reason. A merge that also touches something Lite has is adapted: the shared part comes over and the rest stays out.
+
+## Ported by hand
+
+The admin page is being brought up to local-llm-hub's in steps, each one ported from local-llm-hub's own files with every peer-machine, tracing and container call left out. These ports cover files, not merges, so they do not move the watermark: a later `/upstream-sync` still reviews the merges they came from and skips the parts already here.
+
+| Piece | Lite files | From local-llm-hub at |
+| --- | --- | --- |
+| Shared rows, chips, header line, info sheet and wide split layout | `app_web/static/rows.js`, `app_web/static/rows.css` | `aa72a37` |
+| Confirm dialog, used by Force stop | `app_web/static/confirm_dialog.js`, the `#confirmDialog` markup | `aa72a37` |
+| Shared panel widgets: grouped lists, the row kebab, sheet labels | `app_web/static/panels.css` (the shared part only; tab-specific rules come with their tab) | `aa72a37` |
+| Status tone map and chip | `app_web/static/styles.css` | `aa72a37` |
+| The `action-row` and `row-menu` components | `app_web/static/_vendored/`, at the project-scaffolding sha in `.fleet.toml [vendored]` | `aa72a37` |

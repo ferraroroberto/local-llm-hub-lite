@@ -12,6 +12,7 @@
   <link rel="icon" href="/admin/static/favicon.ico" sizes="any">
   <link rel="apple-touch-icon" href="/admin/static/icon-180.png">
   <link rel="stylesheet" href="/admin/static/styles.css">
+  <link rel="stylesheet" href="/admin/static/panels.css">
   <link rel="stylesheet" href="/admin/static/_vendored/select-native/select-native.css">
   <link rel="stylesheet" href="/admin/static/_vendored/button/button.css">
   <link rel="stylesheet" href="/admin/static/_vendored/card/card.css">
@@ -32,6 +33,9 @@
   <link rel="stylesheet" href="/admin/static/_vendored/icon-button/icon-button.css">
   <link rel="stylesheet" href="/admin/static/_vendored/toast/toast.css">
   <link rel="stylesheet" href="/admin/static/_vendored/build-watch/build-watch.css">
+  <link rel="stylesheet" href="/admin/static/_vendored/action-row/action-row.css">
+  <link rel="stylesheet" href="/admin/static/_vendored/row-menu/row-menu.css">
+  <link rel="stylesheet" href="/admin/static/rows.css">
   <title>Local LLM Hub</title>
   <!-- Pre-paint boot: vendored _vendored/text-size/text-size-boot.html, which
        stamps html[data-theme] and html[data-textsize] before first paint.
@@ -436,6 +440,35 @@
         </div>
       </div>
       <div class="detail-actions"><button data-track="settings-health-done" type="button" class="button-primary detail-save-btn" data-sheet-close>Done</button></div>
+    </div>
+  </dialog>
+
+  <!-- The one confirm for a destructive action (confirm_dialog.js). -->
+  <dialog data-surface="chrome.confirm-dialog" data-track-view="confirm-dialog" class="detail-dialog" id="confirmDialog" aria-labelledby="confirmDialogTitle">
+    <div class="detail-card">
+      <div class="detail-header">
+        <h2 id="confirmDialogTitle">Confirm</h2>
+        <button data-track="confirm-dialog-close" type="button" class="icon-button detail-close" id="confirmDialogCloseBtn" aria-label="Close">
+          <svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg>
+        </button>
+      </div>
+      <p id="confirmDialogBody" class="confirm-dialog-body"></p>
+      <div class="detail-actions">
+        <button data-track="confirm-dialog" type="button" class="detail-save-btn button-tint danger" id="confirmDialogBtn">Confirm</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- The shared explanation sheet an info button opens (rows.js infoButton). -->
+  <dialog data-surface="chrome.info-sheet" data-track-view="info-sheet" class="detail-dialog" id="infoSheet" aria-labelledby="infoSheetTitle">
+    <div class="detail-card">
+      <div class="detail-header">
+        <h2 id="infoSheetTitle">About</h2>
+        <button data-track="info-sheet-close" type="button" class="icon-button detail-close" id="infoSheetCloseBtn" aria-label="Close">
+          <svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg>
+        </button>
+      </div>
+      <div id="infoSheetBody" class="info-sheet-body"></div>
     </div>
   </dialog>
 

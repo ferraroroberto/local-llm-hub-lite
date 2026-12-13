@@ -234,3 +234,5 @@ There is no hosted CI workflow: the Mac Mini nightly runs the unit and e2e legs 
 ## Scope & usage policy
 
 This is a **personal tool** for running open-weight models on hardware you own. The hub binds `0.0.0.0` so your other devices on a trusted network can reach it (token-gated); don't port-forward it to the public internet. Model weights come with their own licenses (Qwen: Apache 2.0; Whisper: MIT) — check before redistributing.
+
+The hub serves plain HTTP. HTTPS, for example across a VPN, comes from whatever terminates TLS in front of it; uvicorn's own `--ssl-keyfile`/`--ssl-certfile` work too. A self-signed certificate is enough: accept the browser's warning once (Proceed) and the admin loads as a secure context, so its copy buttons work. Over plain HTTP from another device they do not, because the browser keeps the clipboard from an insecure page. The admin uses only same-origin relative URLs and no service worker, so nothing else changes between the two.

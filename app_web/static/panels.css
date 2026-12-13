@@ -1,0 +1,37 @@
+/* Local LLM Hub admin: the tab panels' shared widgets. Linked directly after
+ * styles.css so every rule keeps its place in the cascade; the design tokens
+ * live in styles.css, the row, sheet and wide-window parts in rows.css.
+ */
+
+/* ---------- grouped lists ----------
+ * A list of shared rows (rows.js on the vendored action-row) split into groups
+ * under an overline header. */
+.group-overline {
+  padding: 14px 14px 4px;
+  color: var(--muted);
+  font-size: var(--font-caption);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.group-overline + .action-row { border-top: 0; }
+.action-row + .group-overline { border-top: 1px solid var(--line-muted); }
+
+/* The row's one trailing kebab (action-row: one accessory per row): an unpainted
+ * icon-button at the 44px row box. Its menu is the vendored row-menu, mounted on
+ * <body> (_vendored/row-menu); the open kebab takes the accent from that CSS. */
+.row-kebab { --icon-btn-box: var(--row-sm); flex: none; }
+
+/* A sheet's label over a block (a log tail, an editor). */
+.sheet-label { margin: 0; color: var(--muted); font-size: var(--font-body-sm); font-weight: 600; }
+.sheet-label-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm); }
+
+/* ---------- confirm dialog (confirm_dialog.js) ----------
+ * Built on the vendored .detail-dialog/.detail-card shell (_vendored/modal);
+ * this only adds the body copy spacing. The final action is the vendored
+ * outlined `.button-tint.danger` (_vendored/button), never a tint or fill. */
+.confirm-dialog-body {
+  margin: 4px 0 14px;
+  color: var(--ink);
+  font-size: var(--font-body);
+}

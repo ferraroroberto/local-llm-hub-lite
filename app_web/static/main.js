@@ -11,6 +11,7 @@ import { buildReadoutText } from './_vendored/page-foot/page-foot.js';
 import { initBuildWatch } from './_vendored/build-watch/build-watch.js';
 import { startPoll } from './_vendored/poll/poll.js';
 import { wireTabs, onTabChange } from './tabs.js';
+import { wireInfoSheet } from './rows.js';
 import { wireUsageLog } from './usage.js';
 import { wireHub, fetchHubStatus, startHubStreams, stopHubStreams, renderSparklines } from './hub.js';
 import { wireModels, fetchModels } from './models.js';
@@ -37,6 +38,7 @@ async function boot() {
 
   setSignInHandler(function () { return resumeAfterLogin(); });
   wireTheme();
+  wireInfoSheet();
   wireHub();
   wireModels();
   wireRolesCard();
