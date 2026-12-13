@@ -6,6 +6,12 @@
 /* Running · All, above the list. */
 .models-scope { align-self: flex-start; }
 
+/* A phone has no room for kind, port, footprint and a status chip on one
+ * line: the chip takes a second line, and on the narrowest ones the text
+ * wraps too, so none of the figures is cut. */
+.model-row .action-row-meta { flex-wrap: wrap; row-gap: 2px; }
+.model-row .action-row-meta > .action-row-meta-text { white-space: normal; }
+
 /* The memory glance's note under its rows (stale or not confirmed). */
 .glance-note { margin: 0; padding: 0 14px 12px; font-size: var(--font-body-sm); }
 

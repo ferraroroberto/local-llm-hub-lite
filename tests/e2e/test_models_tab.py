@@ -9,6 +9,7 @@ What this locks in:
     running model and one not running;
   * Active lists a running and a failed backend and hides a stopped one; All
     shows it; a failed row carries its chip;
+  * on a phone no row's meta line is cut off by its chip;
   * a row's one verb is Stop for a process of the hub's, failed included, and
     Start for a stopped one, which sends one request;
   * the kebab's menu names the startup policy and role in its header and
@@ -100,6 +101,13 @@ def test_models_memory_rows_menu_and_sheet(page, admin_url):
     page.wait_for_function(
         "document.querySelectorAll('#modelsList .model-row').length === 3", timeout=5000)
     assert rows.count() == 3
+
+    # On a phone a row's chip never cuts its meta line: the kind, port and
+    # footprint stay whole, the chip moving to a second line when it must.
+    cut = page.eval_on_selector_all(
+        "#modelsList .action-row-meta-text",
+        "els => els.filter(e => e.scrollWidth > e.clientWidth).map(e => e.textContent)")
+    assert not cut, f"row meta cut off at 390px: {cut}"
 
     # One verb: Stop on a process of the hub's (running, or failed and maybe
     # hung), Start on a stopped one, which sends one request.
