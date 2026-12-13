@@ -13,6 +13,7 @@
   <link rel="apple-touch-icon" href="/admin/static/icon-180.png">
   <link rel="stylesheet" href="/admin/static/styles.css">
   <link rel="stylesheet" href="/admin/static/panels.css">
+  <link rel="stylesheet" href="/admin/static/hub.css">
   <link rel="stylesheet" href="/admin/static/_vendored/select-native/select-native.css">
   <link rel="stylesheet" href="/admin/static/_vendored/button/button.css">
   <link rel="stylesheet" href="/admin/static/_vendored/card/card.css">
@@ -77,7 +78,7 @@
   </nav>
 
   <main class="app">
-    <section id="paneHub" data-surface="hub.screen" class="pane" role="tabpanel" aria-labelledby="tabHub">
+    <section id="paneHub" data-surface="hub.screen" class="pane" role="tabpanel" aria-labelledby="tabHub" data-wide="cols">
       <!-- Page header: the vendored home-head (_vendored/home-head): title, the live
            header line (what is wrong, else one plain fact), theme toggle and gear. -->
       <div class="card home-head" data-surface="chrome.header">
@@ -87,98 +88,75 @@
         <button type="button" class="icon-button home-toggle home-settings" data-track="settings-open" aria-label="Settings" title="Settings"><svg class="icon" aria-hidden="true"><use href="#i-settings"></use></svg></button>
       </div>
 
-      <!-- Load card: the resource tiles, and how long the hub has been up. -->
-      <section class="card" data-surface="hub.status">
-        <div class="card-header">
-          <h2><svg class="icon" aria-hidden="true"><use href="#i-activity"></use></svg>Load</h2>
-          <span class="muted hub-up">Up <span id="hubUptime">—</span></span>
-        </div>
-        <div class="sparklines" id="hubSparklines" data-surface="hub.sparklines"></div>
-      </section>
+      <!-- Two columns on a wide window (rows.css .wide-cols): the glance and Copilot
+           usage on the left, the Activity feed on the right. One column on a phone. -->
+      <div class="hub-cols wide-cols">
+        <div class="hub-col">
+          <!-- Glance: "is the hub serving, is anything failing": requests, errors
+               and median latency since hub start (the hub keeps no longer history,
+               so it names its window), one load sparkline whose series the control
+               below swaps, and the uptime. -->
+          <section class="card hub-glance" id="hubGlance" data-surface="hub.glance">
+            <div class="card-header">
+              <h2><svg class="icon" aria-hidden="true"><use href="#i-activity"></use></svg>Serving</h2>
+              <span id="hubWindow" class="muted hub-window">since start</span>
+            </div>
+            <div class="hub-figures" aria-live="polite">
+              <div class="hub-figure"><span class="hub-figure-value" id="hubReqCount">—</span><span class="hub-figure-label">Requests</span></div>
+              <div class="hub-figure"><span class="hub-figure-value" id="hubErrCount">—</span><span class="hub-figure-label">Errors</span></div>
+              <div class="hub-figure"><span class="hub-figure-value" id="hubP50">—</span><span class="hub-figure-label">Median</span></div>
+            </div>
+            <!-- Drawn at first paint with dashes (hub.js drawSparklines replaces them),
+                 so the card never grows when the first reading lands. -->
+            <div class="sparklines" id="hubSparklines"><div class="sparkline"><div class="sparkline-label"><span>CPU</span><span>—</span></div><svg viewBox="0 0 140 64" preserveAspectRatio="none" aria-hidden="true"></svg></div></div>
+            <div class="segmented hub-series" id="hubSeries" role="group" aria-label="Load history to show"><button data-track="hub-series-cpu" type="button" class="segmented-item" data-series="cpu" aria-pressed="true">CPU —</button><button data-track="hub-series-gpu" type="button" class="segmented-item" data-series="gpu" aria-pressed="false">GPU —</button><button data-track="hub-series-ram" type="button" class="segmented-item" data-series="ram" aria-pressed="false">RAM —</button><button data-track="hub-series-vram" type="button" class="segmented-item" data-series="vram" aria-pressed="false">VRAM —</button></div>
+            <p class="hub-proc muted">Up <span id="hubUptime">—</span></p>
+          </section>
 
-      <!-- Diagnostic surfaces: four vendored disclosure cards
-           (_vendored/disclosure), folded by default. -->
-      <details class="card card--collapsible" data-surface="hub.live-requests">
-        <summary data-track="hub-live-requests" class="collapse-summary">
-          <span class="collapse-main">
-            <svg class="icon" aria-hidden="true"><use href="#i-radio"></use></svg>
-            <h3 class="collapse-title">Live requests</h3>
-            <span id="liveRequestsBadge" class="collapse-count">0</span>
-          </span>
-          <span class="collapse-chevron" aria-hidden="true">›</span>
-        </summary>
-        <div class="collapse-body">
-          <ul id="liveRequestsList" class="card-list dense" aria-label="Live request stream"></ul>
-          <div id="liveRequestsEmpty" class="empty-state" data-surface="hub.live-requests-empty"><svg class="icon empty-state-icon" aria-hidden="true"><use href="#i-radio"></use></svg><p class="empty-state-message">No requests yet — the ring fills as clients call the hub.</p></div>
-          <p class="muted small" style="margin: 8px 0 0;">Audio calls posted directly to <code>:8022</code> bypass the hub and don't show here.</p>
+          <!-- Copilot usage: sessions and requests from Copilot's own files on this
+               computer; copilot_usage.js reads them when the card opens. -->
+          <details class="card card--collapsible" id="copilotUsageCard" data-surface="hub.copilot-usage">
+            <summary data-track="hub-copilot-usage" class="collapse-summary">
+              <span class="collapse-main">
+                <svg class="icon" aria-hidden="true"><use href="#i-code"></use></svg>
+                <h3 class="collapse-title">Copilot usage</h3>
+              </span>
+              <span class="collapse-chevron" aria-hidden="true">›</span>
+            </summary>
+            <div class="collapse-body">
+              <div id="copilotUsage" aria-live="polite"></div>
+            </div>
+          </details>
         </div>
-      </details>
 
-      <details class="card card--collapsible" data-surface="hub.counters">
-        <summary data-track="hub-counters" class="collapse-summary">
-          <span class="collapse-main">
-            <svg class="icon" aria-hidden="true"><use href="#i-chart-column"></use></svg>
-            <h3 class="collapse-title">Counters</h3>
-            <span class="collapse-count">since hub start</span>
-          </span>
-          <span class="collapse-chevron" aria-hidden="true">›</span>
-        </summary>
-        <div class="collapse-body">
-          <div class="counters-wrap">
-            <table id="countersTable" class="counters">
-              <thead><tr><th>Backend</th><th>Req</th><th>Err</th><th>p50</th><th>p95</th><th>I/O tok</th></tr></thead>
-              <tbody></tbody>
-            </table>
-          </div>
-          <p class="muted small" style="margin: 8px 0 0;">Resets on hub restart. Audio calls posted directly to <code>:8022</code> bypass the hub and aren't counted.</p>
+        <div class="hub-col">
+          <!-- Activity: live requests and errors in one feed of shared rows
+               (rows.js). Requests · Errors are true alternatives, chosen in the
+               Filters & sort sheet; a row opens that request's sheet. By model and
+               the server log open from the feed's foot. -->
+          <section class="card action-list" id="activityCard" data-surface="hub.activity" aria-labelledby="activityTitle">
+            <div class="glance-head">
+              <h2 id="activityTitle"><svg class="icon" aria-hidden="true"><use href="#i-radio"></use></svg>Activity</h2>
+              <button data-track="info-hub-activity" type="button" class="icon-button info-button" data-info="hub-activity" aria-haspopup="dialog" aria-label="About activity" title="About activity"><svg class="icon" aria-hidden="true"><use href="#i-info"></use></svg></button>
+            </div>
+            <div class="activity-tools">
+              <label class="action-row-filter">
+                <svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg>
+                <input id="liveRequestsFilter" type="search" placeholder="Filter requests" aria-label="Filter activity" autocomplete="off">
+              </label>
+              <button type="button" class="icon-button filter-trigger" id="activityFilterBtn" data-track="hub-activity-filters" aria-haspopup="dialog" aria-label="Filters &amp; sort" title="Filters &amp; sort"><svg class="icon" aria-hidden="true"><use href="#i-sliders-horizontal"></use></svg><span class="filter-badge" hidden></span></button>
+            </div>
+            <ul id="liveRequestsList" class="action-rows activity-list" aria-label="Live requests"></ul>
+            <div id="liveRequestsEmpty" class="empty-state" data-surface="hub.requests-empty"><svg class="icon empty-state-icon" aria-hidden="true"><use href="#i-radio"></use></svg><p class="empty-state-message">No requests yet — the ring fills as clients call the hub.</p><button type="button" data-track="hub-live-empty-playground" class="empty-state-action" data-open-tab="playground">Send a test request</button></div>
+            <ul id="recentErrorsList" class="action-rows activity-list" aria-label="Recent errors" hidden></ul>
+            <div id="recentErrorsEmpty" class="empty-state" data-surface="hub.errors-empty" hidden><svg class="icon empty-state-icon" aria-hidden="true"><use href="#i-circle-check"></use></svg><p class="empty-state-message">No failed requests yet — a failure shows here the moment a client gets a non-2xx answer.</p><button type="button" data-track="hub-errors-empty-playground" class="empty-state-action" data-open-tab="playground">Send a test request</button></div>
+            <ul class="action-rows activity-links">
+              <li class="action-row"><button type="button" class="action-row-main" id="byModelOpenBtn" data-track="hub-by-model" aria-haspopup="dialog"><span class="action-row-avatar" aria-hidden="true"><svg class="icon"><use href="#i-chart-column"></use></svg></span><span class="action-row-text"><span class="action-row-title">By model</span><span class="action-row-meta" id="byModelMeta">Requests, errors and latency per model</span></span></button></li>
+              <li class="action-row"><button type="button" class="action-row-main" id="logOpenBtn" data-track="hub-log" aria-haspopup="dialog"><span class="action-row-avatar" aria-hidden="true"><svg class="icon"><use href="#i-scroll-text"></use></svg></span><span class="action-row-text"><span class="action-row-title">Server log</span><span class="action-row-meta">The hub's own log, live</span></span></button></li>
+            </ul>
+          </section>
         </div>
-      </details>
-
-      <details class="card card--collapsible" data-surface="hub.errors">
-        <summary data-track="hub-errors" class="collapse-summary">
-          <span class="collapse-main">
-            <svg class="icon" aria-hidden="true"><use href="#i-triangle-alert"></use></svg>
-            <h3 class="collapse-title">Errors</h3>
-            <span id="recentErrorsBadge" class="collapse-count">0</span>
-          </span>
-          <span class="collapse-chevron" aria-hidden="true">›</span>
-        </summary>
-        <div class="collapse-body">
-          <ul id="recentErrorsList" class="card-list dense" aria-label="Recent errors"></ul>
-          <div id="recentErrorsEmpty" class="empty-state" data-surface="hub.errors-empty"><svg class="icon empty-state-icon" aria-hidden="true"><use href="#i-circle-check"></use></svg><p class="empty-state-message">No non-2xx responses in the ring.</p></div>
-        </div>
-      </details>
-
-      <details class="card card--collapsible" data-surface="hub.log">
-        <summary data-track="hub-log" class="collapse-summary">
-          <span class="collapse-main">
-            <svg class="icon" aria-hidden="true"><use href="#i-scroll-text"></use></svg>
-            <h3 class="collapse-title">Log</h3>
-          </span>
-          <span class="collapse-chevron" aria-hidden="true">›</span>
-        </summary>
-        <div class="collapse-body">
-          <div class="logpane-actions">
-            <button data-track="hub-log-pause" id="hubLogPauseBtn" type="button" class="ghost-btn"><svg class="icon" aria-hidden="true"><use href="#i-pause"></use></svg>Pause</button>
-          </div>
-          <pre id="hubLog" class="logpane" aria-label="Hub server log"></pre>
-        </div>
-      </details>
-
-      <!-- Copilot usage: sessions and requests from Copilot's own files on this
-           computer; copilot_usage.js reads them when the card opens. -->
-      <details class="card card--collapsible" id="copilotUsageCard" data-surface="hub.copilot-usage">
-        <summary data-track="hub-copilot-usage" class="collapse-summary">
-          <span class="collapse-main">
-            <svg class="icon" aria-hidden="true"><use href="#i-code"></use></svg>
-            <h3 class="collapse-title">Copilot usage</h3>
-          </span>
-          <span class="collapse-chevron" aria-hidden="true">›</span>
-        </summary>
-        <div class="collapse-body">
-          <div id="copilotUsage" aria-live="polite"></div>
-        </div>
-      </details>
+      </div>
     </section>
 
     <section id="paneModels" data-surface="models.screen" class="pane" hidden role="tabpanel">
@@ -440,6 +418,76 @@
         </div>
       </div>
       <div class="detail-actions"><button data-track="settings-health-done" type="button" class="button-primary detail-save-btn" data-sheet-close>Done</button></div>
+    </div>
+  </dialog>
+
+  <!-- Hub sheets (hub.js). One request: its facts, the caller and any error.
+       By model: the per-model counters since hub start. Server log: the live
+       tail. Filters & sort: the Activity feed's Requests / Errors scope. -->
+  <dialog data-surface="hub.request-sheet" data-track-view="request-sheet" class="detail-dialog" id="requestSheet" aria-labelledby="requestSheetTitle">
+    <div class="detail-card">
+      <div class="detail-header">
+        <h2 id="requestSheetTitle">Request</h2>
+        <button data-track="request-sheet-close" type="button" class="icon-button detail-close" data-close-dialog aria-label="Close">
+          <svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg>
+        </button>
+      </div>
+      <div id="requestSheetBody"></div>
+    </div>
+  </dialog>
+
+  <dialog data-surface="hub.by-model-sheet" data-track-view="by-model-sheet" class="detail-dialog wide-dialog" id="byModelSheet" aria-labelledby="byModelSheetTitle">
+    <div class="detail-card">
+      <div class="detail-header">
+        <h2 id="byModelSheetTitle">By model</h2>
+        <button data-track="by-model-sheet-close" type="button" class="icon-button detail-close" data-close-dialog aria-label="Close">
+          <svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg>
+        </button>
+      </div>
+      <p id="hubByModelSummary" class="sheet-meta">—</p>
+      <div class="counters-wrap">
+        <table id="countersTable" class="counters">
+          <thead><tr><th>Model</th><th>Requests</th><th>Errors</th><th>Median</th><th>Slowest 5%</th><th>Tokens in/out</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <p class="table-scroll-hint muted">Swipe the table sideways for every column.</p>
+      <p class="muted sheet-meta">The counts reset when the hub restarts.</p>
+    </div>
+  </dialog>
+
+  <dialog data-surface="hub.log-sheet" data-track-view="log-sheet" class="detail-dialog wide-dialog" id="logSheet" aria-labelledby="logSheetTitle">
+    <div class="detail-card">
+      <div class="detail-header">
+        <h2 id="logSheetTitle">Server log</h2>
+        <button data-track="log-sheet-close" type="button" class="icon-button detail-close" data-close-dialog aria-label="Close">
+          <svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg>
+        </button>
+      </div>
+      <div class="logpane-actions">
+        <button data-track="hub-log-pause" id="hubLogPauseBtn" type="button" class="button-surface"><svg class="icon" aria-hidden="true"><use href="#i-pause"></use></svg>Pause</button>
+      </div>
+      <pre id="hubLog" class="logpane" aria-label="Hub server log"></pre>
+    </div>
+  </dialog>
+
+  <dialog data-surface="hub.filters-sheet" data-track-view="hub-filters-sheet" class="detail-dialog" id="activityFilterSheet" aria-labelledby="activityFilterSheetTitle">
+    <div class="detail-card">
+      <div class="detail-header">
+        <h2 id="activityFilterSheetTitle">Filters &amp; sort</h2>
+        <button data-track="hub-filters-sheet-close" type="button" class="icon-button detail-close" data-close-dialog aria-label="Close">
+          <svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg>
+        </button>
+      </div>
+      <h3 class="overline filter-group-title">Show</h3>
+      <div class="segmented" id="activityScope" role="group" aria-label="Which activity to list">
+        <button type="button" class="segmented-item" aria-pressed="true" data-scope="requests" data-track="hub-activity-requests">Requests</button>
+        <button type="button" class="segmented-item" aria-pressed="false" data-scope="errors" data-track="hub-activity-errors">Errors</button>
+      </div>
+      <div class="detail-actions filter-actions">
+        <button data-track="hub-filters-clear" type="button" class="button-tint" id="activityFilterClear">Clear</button>
+        <button data-track="hub-filters-done" type="button" class="button-primary detail-save-btn" data-close-dialog>Done</button>
+      </div>
     </div>
   </dialog>
 

@@ -35,3 +35,16 @@
   color: var(--ink);
   font-size: var(--font-body);
 }
+
+/* A list card's heading row (Hub Activity): the title, and its ⓘ on the right. */
+.glance-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gap);
+  min-height: var(--row-md);
+  padding: 0 4px 0 14px;
+  border-bottom: 1px solid var(--line-muted);
+}
+.glance-head h2 { margin: 0; font-size: var(--font-body); font-weight: 700; }
+.glance-head h2 .icon { width: var(--icon-title); height: var(--icon-title); color: var(--muted); }

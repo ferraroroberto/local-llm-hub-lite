@@ -663,10 +663,10 @@ ignore_refs = [
 enabled  = true
 baseline = ".ratchets/glossary.json"
 
-# /perf-review: "ready" is the Hub tab's first live-data tiles on the landing view, not the
-# painted shell's first contentful paint.
+# /perf-review: "ready" is the Hub glance's first live load reading on the landing view, not
+# the painted shell's first contentful paint (the sparkline is drawn with dashes at first paint).
 [perf.review]
-ready_selector = "#hubSparklines .sparkline"
+ready_selector = "#hubSparklines[data-drawn]"
 
 # [personal_data_ratchet] -- scripts/personal_data_ratchet.py fails when a tracked file gains an
 # absolute local path, a personal email address, the owner's handle used as a value or a term from

@@ -17,8 +17,8 @@ app: local-llm-hub-lite
 
 notes: >
   The admin SPA served at /admin/ is one page with three tabs, Hub, Models and Play, switched by the
-  floating nav pill (a left rail from 1100 px on a fine pointer). Every card is a native details
-  disclosure, so Enter and Space on its summary open and close it. Loopback callers are trusted and
+  floating nav pill (a left rail from 1100 px on a fine pointer). A folded card is a native details
+  disclosure, so Enter and Space on its summary open and close it; a sheet closes on its close button or Esc. Loopback callers are trusted and
   never see the sign-in sheet; a caller from another address sees it on the first 401. Settings has no
   tab of its own; the gear in every tab's header opens it. The text-size and
   theme choices are stored in the browser (localStorage), the open tab too, and the Models tab's
@@ -37,7 +37,7 @@ areas:
     notes: What every tab shares. The nav, the tab header, the build footer, the toast and the two banners or sheets that can appear over any tab.
   - id: hub
     title: Hub tab
-    notes: Live status of the hub process and its diagnostics. Only this tab holds the two event streams, which stop while another tab is open.
+    notes: Whether the hub is serving and what it served. Only this tab holds the two event streams, which stop while another tab is open.
   - id: models
     title: Models tab
     notes: One tile per backend the registry enables on this machine, and the role assignments.
@@ -129,7 +129,7 @@ surfaces:
     title: Info sheet
     root: data-surface
     reach:
-      - an info button beside a value that needs an explanation; no tab carries one yet
+      - an info button beside a value that needs an explanation, such as the one on the Hub's Activity card
     holds:
       - a title and a few short paragraphs explaining one value
     does:
@@ -219,123 +219,145 @@ surfaces:
       - the Hub tab, the default on a first visit
     holds:
       - the tab header
-      - the Load card
-      - Live requests, Counters, Errors and Log, each folded
+      - the Serving glance card
+      - the Activity feed
       - Copilot usage, folded
-    why: the cards under Load are folded by default so the tab opens on status and nothing scrolls past noise
+    states:
+      - from 1100 px on a fine pointer, two columns across the window, the glance and Copilot usage on the left and Activity on the right
+    why: the tab answers "is the hub serving, and is anything failing" before any detail, and the detail sits one tap away in a sheet
     links:
-      - to: hub.status
+      - to: hub.glance
         via: top card
-      - to: hub.live-requests
-        via: Live requests
-      - to: hub.counters
-        via: Counters
-      - to: hub.errors
-        via: Errors
-      - to: hub.log
-        via: Log
+      - to: hub.activity
+        via: Activity
       - to: hub.copilot-usage
         via: Copilot usage
 
-  - id: hub.status
+  - id: hub.glance
     area: hub
-    title: Load card
+    title: Serving glance
     root: data-surface
     reach:
       - the Hub tab's first card under the header
     holds:
-      - the title "Load" and how long the hub has been up
-      - the sparkline tiles
+      - the title "Serving" and the window the figures cover, "since start" and the uptime
+      - three figures, Requests, Errors and Median latency, all since hub start
+      - one load sparkline and a segmented control with the current CPU, GPU, RAM and VRAM percentages that picks which history it draws
+      - a line with how long the hub has been up
     does:
-      - polls the hub every few seconds and refreshes the uptime
+      - the figures refresh from the hub's 4 s status poll; the sparkline from a 2 s stats poll while the Hub tab is open
     states:
-      - a dash for the uptime before the first answer
-    links:
-      - to: hub.sparklines
-        via: tiles
+      - dashes before the first answer, and "since start · not confirmed" when the hub cannot be read, never zeros
+      - the Errors figure turns the attention colour when it is not zero
+      - GPU and VRAM are left out of the control when no GPU is reported
+      - a series with fewer than two samples shows its percentage with no line
+    why: the hub keeps no history beyond its own uptime, so the figures say which window they count
 
-  - id: hub.sparklines
+  - id: hub.activity
     area: hub
-    title: Resource tiles
+    title: Activity
     root: data-surface
     reach:
-      - inside the Load card, redrawn every 2 s while the Hub tab is open
+      - the Hub tab's feed card, right of the glance on a wide window, under it on a phone
     holds:
-      - a CPU tile
-      - a GPU utilisation tile, only when a GPU is reported
-      - a RAM tile
-      - a VRAM tile, only when a GPU is reported
-    states:
-      - a tile with fewer than two samples shows its percentage with no line
-      - empty before the first sample arrives
-
-  - id: hub.live-requests
-    area: hub
-    title: Live requests
-    root: data-surface
-    reach:
-      - the Hub tab's second card, folded
-    holds:
-      - a count badge
-      - the 50 newest requests, newest first, each with its time, model, backend, the caller (client id, else user agent, else "unknown caller"), status and latency, and its token counts
-      - a note that audio posted straight to the whisper port is not shown
+      - an info button explaining the feed and that audio posted straight to the whisper port is not shown
+      - a filter field that hides the rows whose text lacks what is typed, with the count in its placeholder
+      - the Filters & sort button, with a badge while Errors is shown
+      - the 50 newest requests, newest first, each row the model, its latency, the backend, the token counts and the caller (client id, else user agent, else "unknown caller"), and the time
+      - a failed request's status as a chip
+      - By model and Server log rows at the foot
     does:
       - fills from an event stream that reconnects by itself and drops repeats
+      - a row opens that request's sheet
     states:
-      - empty, see the empty state
+      - Errors shows only the failed requests, with the start of each error
+      - empty, see the two empty states
     links:
-      - to: hub.live-requests-empty
+      - to: chrome.info-sheet
+        via: info button
+      - to: hub.filters-sheet
+        via: Filters & sort
+      - to: hub.request-sheet
+        via: a row
+      - to: hub.by-model-sheet
+        via: By model
+      - to: hub.log-sheet
+        via: Server log
+      - to: hub.requests-empty
         via: no requests
+      - to: hub.errors-empty
+        via: no errors
 
-  - id: hub.live-requests-empty
+  - id: hub.requests-empty
     area: hub
     title: No requests yet
     root: data-surface
     reach:
-      - inside Live requests while the ring is empty
+      - inside Activity, showing Requests, while the ring is empty
     holds:
-      - a glyph and the line "No requests yet — the ring fills as clients call the hub."
-
-  - id: hub.counters
-    area: hub
-    title: Counters
-    root: data-surface
-    reach:
-      - the Hub tab's third card, folded
-    holds:
-      - a table with one row per backend and its requests, errors, p50, p95 and in and out tokens
-      - a note that the counts reset when the hub restarts
-    states:
-      - an empty table before any request
-
-  - id: hub.errors
-    area: hub
-    title: Errors
-    root: data-surface
-    reach:
-      - the Hub tab's fourth card, folded
-    holds:
-      - a count badge
-      - the newest non-2xx responses, each with its time, model, backend, the caller (client id, else user agent, else "unknown caller"), status and the first 80 characters of the error
+      - a glyph, the line "No requests yet — the ring fills as clients call the hub." and a Send a test request button
     links:
-      - to: hub.errors-empty
-        via: none recorded
+      - to: playground.screen
+        via: Send a test request
 
   - id: hub.errors-empty
     area: hub
     title: No errors
     root: data-surface
     reach:
-      - inside Errors while no non-2xx response is in the ring
+      - inside Activity, showing Errors, while no failed request is in the ring
     holds:
-      - a check glyph and the line "No non-2xx responses in the ring."
+      - a check glyph, a line saying a failure shows here the moment a client gets a non-2xx answer, and a Send a test request button
+    links:
+      - to: playground.screen
+        via: Send a test request
 
-  - id: hub.log
+  - id: hub.filters-sheet
     area: hub
-    title: Log
+    title: Activity filters
     root: data-surface
     reach:
-      - the Hub tab's fifth card, folded
+      - the Filters & sort button in Activity
+    holds:
+      - a Show control, Requests or Errors
+      - Clear, which goes back to Requests, and Done
+    does:
+      - the choice applies as it changes
+
+  - id: hub.request-sheet
+    area: hub
+    title: Request sheet
+    root: data-surface
+    reach:
+      - a row in Activity
+    holds:
+      - the model as its title
+      - status, latency, tokens in and out, backend, path, stop reason, caller and time
+      - the error, when the request failed
+    does:
+      - the close button or Esc closes it
+
+  - id: hub.by-model-sheet
+    area: hub
+    title: By model sheet
+    root: data-surface
+    reach:
+      - the By model row at the foot of Activity
+    holds:
+      - a summary line, requests, error rate and the window
+      - a table with one row per model and its requests, errors, median, slowest 5% and tokens in and out
+      - a note that the counts reset when the hub restarts
+    states:
+      - a line under the table on a phone saying it scrolls sideways
+      - the summary reads Not confirmed when the counters cannot be read
+      - an empty table before any request
+
+  - id: hub.log-sheet
+    area: hub
+    title: Server log sheet
+    root: data-surface
+    reach:
+      - the Server log row at the foot of Activity
     holds:
       - a Pause button that turns into Resume
       - the live tail of the hub's own log, 800 lines at most
@@ -347,7 +369,7 @@ surfaces:
     title: Copilot usage
     root: data-surface
     reach:
-      - the Hub tab's sixth card, folded
+      - the Hub tab's card under the glance, folded
     holds:
       - a table with Sessions and Requests over 7 and 30 days, for Copilot CLI and for VS Code chat
       - a line saying the numbers come from this computer's Copilot session files, with the date and time they were read

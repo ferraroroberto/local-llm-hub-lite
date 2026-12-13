@@ -152,20 +152,15 @@ export function escapeHtml(s) {
   });
 }
 
-/* Escaped-HTML label for a request record's model: the requested name, the
- * model that actually served it when the hub resolved one to the other
- * (muted), and the host that served it. Used by the Hub tab's live-request
- * / error lists. */
-export function modelLabel(rec, fallback) {
+/* Plain-text label for a request record's model: the requested name, then the
+ * model that actually served it when the hub resolved one to another (a role
+ * or a fallback). The Hub activity rows and request sheet escape it. */
+export function modelLabelText(rec, fallback) {
   const requested = (rec && rec.model) || '';
   const served = (rec && rec.served_model) || '';
-  const host = (rec && rec.served_host) || '';
-  let html = escapeHtml(requested || fallback || '');
-  if (served && served !== requested) {
-    html += ' <span class="model-served">&rarr; ' + escapeHtml(served) + '</span>';
-  }
-  if (host) html += ' <span class="model-host">@' + escapeHtml(host) + '</span>';
-  return html;
+  let out = requested || fallback || '';
+  if (served && served !== requested) out += ', served by ' + served;
+  return out;
 }
 
 /* Trim the vendor prefix off an nvidia-smi GPU name ("NVIDIA GeForce RTX
@@ -197,6 +192,34 @@ export function fmtTok(n) {
 export function fmtSecs(ms) {
   const n = Number(ms) || 0;
   return (n / 1000).toFixed(n < 995 ? 2 : 1) + 's';
+}
+
+/* A duration in its largest units: "42s", "7m", "3h 12m", or with `days`
+ * "2d 4h". `empty` stands in for a missing or negative value. */
+export function fmtDuration(seconds, { days = false, empty = '—' } = {}) {
+  if (!Number.isFinite(seconds) || seconds < 0) return empty;
+  const s = Math.floor(seconds);
+  if (s < 60) return s + 's';
+  const m = Math.floor(s / 60);
+  if (m < 60) return m + 'm';
+  const h = Math.floor(m / 60);
+  if (days && h >= 24) {
+    const remH = h % 24;
+    return Math.floor(h / 24) + 'd' + (remH ? ' ' + remH + 'h' : '');
+  }
+  const remM = m % 60;
+  return h + 'h' + (remM ? ' ' + remM + 'm' : '');
+}
+
+/* Client-side row filter for a rendered list (design.md action-row: a list over
+ * 12 rows gets a filter). Hides the rows whose text lacks the query; call it
+ * after every re-render and from the input's own `input` event. */
+export function applyListFilter(input, list) {
+  if (!input || !list) return;
+  const q = input.value.trim().toLowerCase();
+  list.querySelectorAll(':scope > li').forEach(function (li) {
+    li.hidden = !!q && !li.textContent.toLowerCase().includes(q);
+  });
 }
 
 /* One "in / out" token cell — merges the former In tok / Out tok columns. */

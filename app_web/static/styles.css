@@ -228,11 +228,6 @@ code { font-family: inherit; }   /* beat the UA's default monospace */
 pre code { font-family: inherit; } /* …but code inside a pre stays mono */
 .muted { color: var(--muted); }
 .small { font-size: var(--font-caption); }
-/* "requested → served @host" tail on a request row whose model was resolved to
- * a different one (role chain / fallback) and/or served by another machine —
- * see api.js modelLabel. */
-.model-served { color: var(--muted); }
-.model-host { color: var(--muted); }
 
 /* ---------- icons (vendored Lucide sprite — _vendored/icons) ----------
  * The `.icon` rule is the required CSS contract from the vendored component's
@@ -340,8 +335,6 @@ h2 { display: flex; align-items: center; gap: 8px; }
  * outside); the header is border-box, so it adds the borders back to stay a
  * peer of the cards below it. `.app` lifts specificity over the vendored rule. */
 .app .card.home-head { min-height: calc(var(--row-md) + 2px); }
-/* Load card: how long the hub has been up, beside the title. */
-.hub-up { font-size: var(--font-body-sm); }
 
 /* ---------- buttons ---------- */
 /* The vendored tiers paint a button but do not lay out its content: a glyph
@@ -486,54 +479,6 @@ h2 { display: flex; align-items: center; gap: 8px; }
   font-weight: 600;
 }
 
-/* ---------- card lists (Hub: live requests, recent errors) ---------- */
-.card-list { list-style: none; padding: 0; margin: 0; }
-.card-list.dense > li {
-  padding: 6px 0;
-  border-bottom: 1px solid var(--line-muted);
-  font-size: var(--font-caption);
-  display: grid;
-  grid-template-columns: 60px 1fr auto auto;
-  gap: 8px;
-}
-.card-list.dense > li:last-child { border-bottom: 0; }
-.card-list .req-caller { overflow-wrap: anywhere; }
-.card-list .req-status.ok { color: var(--on); }
-.card-list .req-status.err { color: var(--danger); }
-.card-list .req-status.warn { color: var(--attention); }
-
-/* ---------- counters table (scrollable wrap on phone) ---------- */
-.counters-wrap { overflow-x: auto; }
-.counters {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: var(--font-caption);
-}
-.counters th, .counters td {
-  padding: 6px 8px;
-  text-align: right;
-  border-bottom: 1px solid var(--line-muted);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-.counters th:first-child, .counters td:first-child { text-align: left; }
-.counters thead th { color: var(--muted); font-weight: 500; font-size: var(--font-caption); }
-/* Long first-column names (model ids, project paths) ellipsise instead of
- * forcing a horizontal scroll on phone; full name via the title tooltip.
- * .counters td is nowrap, so the ellipsis needs an explicit max-width cap. */
-.counters td.td-trunc {
-  max-width: 150px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-@media (max-width: 480px) {
-  .counters td.td-trunc { max-width: 42vw; }
-}
-
-/* Copilot usage: each source's name heads its own pair of rows. */
-.counters.copilot-usage tbody th { color: var(--ink); font-weight: 600; padding-top: 12px; }
-#copilotUsage p { margin: 8px 0 0; }
-
 /* ---------- log panes ---------- */
 .logpane {
   background: var(--code-bg);
@@ -552,27 +497,6 @@ h2 { display: flex; align-items: center; gap: 8px; }
 /* Row above a logpane holding its Pause/Resume control (inside a disclosure
  * body — a button can't live in the <summary> without toggling it). */
 .logpane-actions { display: flex; justify-content: flex-end; margin-bottom: 8px; }
-
-/* ---------- sparklines (RAM / VRAM / GPU) ----------
- * Energy-tab chart look: a 2px line over a translucent accent area. */
-.sparklines {
-  display: flex; gap: var(--gap); flex-wrap: wrap; margin-top: 10px;
-}
-.sparkline {
-  background: var(--card-off);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
-  padding: 6px 8px;
-  min-width: 140px;
-  flex: 1;
-}
-.sparkline-label {
-  display: flex;
-  justify-content: space-between;
-  font-size: var(--font-caption);
-  color: var(--muted);
-}
-.sparkline svg { display: block; width: 100%; height: 64px; margin-top: 4px; }
 
 /* ---------- Models tab: .app-item rows (canonical pattern) ----------
  * Flat full-bleed rows inside one wrapping `.card` (design.md `list-row`

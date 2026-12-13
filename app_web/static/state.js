@@ -22,9 +22,11 @@ export const STATS_POLL_MS = 2000;
 
 export const state = {
   tab: 'hub',
-  status: null,           // /admin/api/hub/status payload (counters included)
+  status: null,           // /admin/api/hub/status payload (counters and summary included)
   models: [],             // /admin/api/models payload
   counters: [],           // counters rows of the /admin/api/hub/status payload
+  activityScope: 'requests', // Hub Activity feed: 'requests' | 'errors'
+  hubSeries: 'cpu',       // the glance sparkline's series: cpu | gpu | ram | vram
   liveRequests: [],       // ring synced from SSE stream
   recentErrors: [],
   logLines: [],
@@ -51,9 +53,14 @@ export const els = {
   modelsHeadLine: document.getElementById('modelsHeadLine'),
   playHeadLine: document.getElementById('playHeadLine'),
 
-  // Hub — load card
+  // Hub — glance card
   hubUptime: document.getElementById('hubUptime'),
+  hubWindow: document.getElementById('hubWindow'),
+  hubReqCount: document.getElementById('hubReqCount'),
+  hubErrCount: document.getElementById('hubErrCount'),
+  hubP50: document.getElementById('hubP50'),
   hubSparklines: document.getElementById('hubSparklines'),
+  hubSeries: document.getElementById('hubSeries'),
 
   // Settings
   settingsDialog: document.getElementById('settingsDialog'),
@@ -71,14 +78,26 @@ export const els = {
   installFixAllBtn: document.getElementById('installFixAllBtn'),
   installRefreshBtn: document.getElementById('installRefreshBtn'),
 
-  // Diagnostic disclosure cards (Live / Counters / Errors / Log)
+  // Hub — Activity feed and its sheets (request, By model, server log, filters)
   liveRequestsList: document.getElementById('liveRequestsList'),
-  liveRequestsBadge: document.getElementById('liveRequestsBadge'),
   liveRequestsEmpty: document.getElementById('liveRequestsEmpty'),
-  countersTable: document.getElementById('countersTable'),
+  liveRequestsFilter: document.getElementById('liveRequestsFilter'),
   recentErrorsList: document.getElementById('recentErrorsList'),
-  recentErrorsBadge: document.getElementById('recentErrorsBadge'),
   recentErrorsEmpty: document.getElementById('recentErrorsEmpty'),
+  activityFilterBtn: document.getElementById('activityFilterBtn'),
+  activityFilterSheet: document.getElementById('activityFilterSheet'),
+  activityFilterClear: document.getElementById('activityFilterClear'),
+  activityScope: document.getElementById('activityScope'),
+  requestSheet: document.getElementById('requestSheet'),
+  requestSheetTitle: document.getElementById('requestSheetTitle'),
+  requestSheetBody: document.getElementById('requestSheetBody'),
+  byModelOpenBtn: document.getElementById('byModelOpenBtn'),
+  byModelMeta: document.getElementById('byModelMeta'),
+  byModelSheet: document.getElementById('byModelSheet'),
+  hubByModelSummary: document.getElementById('hubByModelSummary'),
+  countersTable: document.getElementById('countersTable'),
+  logOpenBtn: document.getElementById('logOpenBtn'),
+  logSheet: document.getElementById('logSheet'),
   hubLog: document.getElementById('hubLog'),
   hubLogPauseBtn: document.getElementById('hubLogPauseBtn'),
 

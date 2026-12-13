@@ -232,3 +232,24 @@ def test_hub_status_carries_the_counters_the_page_polls_for():
     body = client.get("/admin/api/hub/status").json()
     assert isinstance(body["counters"], list)
     assert body["counters"], body
+
+
+def test_hub_status_summary_totals_the_counters_for_the_glance():
+    """The Hub glance's figures are the counters' totals plus one median over
+    every request since start, with the window it covers."""
+    client = TestClient(server_mod.app)
+    client.post("/v1/messages", json={"model": "unit-glance-marker", "messages": [{"role": "user", "content": "hi"}]})
+    body = client.get("/admin/api/hub/status").json()
+    summary = body["summary"]
+    assert summary["requests"] == sum(c["requests"] for c in body["counters"])
+    assert summary["errors"] == sum(c["errors"] for c in body["counters"])
+    assert summary["errors"] >= 1  # the marker model is unknown, so it answered 400
+    assert isinstance(summary["p50_ms"], float)
+    assert summary["since_uptime_s"] >= 0
+
+
+def test_overall_p50_is_none_before_any_request():
+    """A hub that has served nothing reports no median, never a made-up zero."""
+    from src.hub_observability import Observatory
+
+    assert Observatory().overall_p50_ms() is None
