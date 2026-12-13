@@ -479,42 +479,6 @@ h2 { display: flex; align-items: center; gap: 8px; }
   font-weight: 600;
 }
 
-/* ---------- counters table (scrollable wrap on phone) ---------- */
-.counters-wrap { overflow-x: auto; }
-.table-scroll-hint { display: none; margin: 6px 0 0; font-size: var(--font-body-sm); }
-@media (max-width: 520px) {
-  .table-scroll-hint { display: block; }
-}
-.counters {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: var(--font-caption);
-}
-.counters th, .counters td {
-  padding: 6px 8px;
-  text-align: right;
-  border-bottom: 1px solid var(--line-muted);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-.counters th:first-child, .counters td:first-child { text-align: left; }
-.counters thead th { color: var(--muted); font-weight: 500; font-size: var(--font-caption); }
-/* Long first-column names (model ids, project paths) ellipsise instead of
- * forcing a horizontal scroll on phone; full name via the title tooltip.
- * .counters td is nowrap, so the ellipsis needs an explicit max-width cap. */
-.counters td.td-trunc {
-  max-width: 150px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-@media (max-width: 480px) {
-  .counters td.td-trunc { max-width: 42vw; }
-}
-
-/* Copilot usage: each source's name heads its own pair of rows. */
-.counters.copilot-usage tbody th { color: var(--ink); font-weight: 600; padding-top: 12px; }
-#copilotUsage p { margin: 8px 0 0; }
-
 /* ---------- log panes ---------- */
 .logpane {
   background: var(--code-bg);
@@ -533,79 +497,6 @@ h2 { display: flex; align-items: center; gap: 8px; }
 /* Row above a logpane holding its Pause/Resume control (inside a disclosure
  * body — a button can't live in the <summary> without toggling it). */
 .logpane-actions { display: flex; justify-content: flex-end; margin-bottom: 8px; }
-
-/* ---------- sparklines (RAM / VRAM / GPU) ----------
- * Energy-tab chart look: a 2px line over a translucent accent area. */
-.sparklines {
-  display: flex; gap: var(--gap); flex-wrap: wrap; margin-top: 10px;
-}
-.sparkline {
-  background: var(--card-off);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
-  padding: 6px 8px;
-  min-width: 140px;
-  flex: 1;
-}
-.sparkline-label {
-  display: flex;
-  justify-content: space-between;
-  font-size: var(--font-caption);
-  color: var(--muted);
-}
-.sparkline svg { display: block; width: 100%; height: 64px; margin-top: 4px; }
-@media (max-width: 480px) {
-  .sparkline { min-width: 0; }
-  .sparkline svg { height: 48px; }
-}
-
-/* ---------- Hub tab ----------
- * The glance on the left, the Activity feed on the right on a wide window
- * (rows.css .wide-cols); one column below it. The glance's figures are
- * numbers first. */
-.hub-cols, .hub-col { display: flex; flex-direction: column; gap: var(--gap); min-width: 0; }
-.hub-window { font-size: var(--font-caption); text-align: right; }
-.hub-figures { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gap); }
-.hub-figure { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.hub-figure-value {
-  font-size: var(--font-heading-lg);
-  font-weight: 700;
-  color: var(--ink);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-.hub-figure-value[data-tone="attention"] { color: var(--attention-text); }
-.hub-figure-label { font-size: var(--font-caption); color: var(--muted); }
-.hub-series { margin-top: 10px; flex-wrap: wrap; }
-.hub-series .segmented-item { font-variant-numeric: tabular-nums; white-space: nowrap; }
-.hub-proc { margin: 10px 0 0; font-size: var(--font-body-sm); }
-.activity-tools {
-  display: flex;
-  align-items: center;
-  gap: var(--space-sm);
-  padding: 10px 14px;
-}
-.activity-tools .action-row-filter { flex: 1 1 0; min-width: 0; margin: 0; }
-.activity-list:empty { display: none; }
-.activity-clock {
-  flex: none;
-  padding: 0 14px 0 4px;
-  color: var(--muted);
-  font-size: var(--font-caption);
-  font-variant-numeric: tabular-nums;
-}
-.activity-links { border-top: 1px solid var(--line-muted); }
-.request-error { color: var(--danger-text); overflow-wrap: anywhere; }
-/* A table in a sheet is the sheet's content, not a dense card's side facts:
- * body-sm at every width. Wider than a phone, it scrolls in its wrap under
- * a .table-scroll-hint. */
-.detail-dialog .counters,
-.detail-dialog .counters thead th { font-size: var(--font-body-sm); }
-/* Two classes, so it outranks the vendored modal's width, which loads after this file. */
-.detail-dialog.wide-dialog { width: min(760px, 96vw); }
-@media (min-width: 1100px) and (pointer: fine) {
-  .hub-cols.wide-cols { display: grid; align-items: start; }
-}
 
 /* ---------- Models tab: .app-item rows (canonical pattern) ----------
  * Flat full-bleed rows inside one wrapping `.card` (design.md `list-row`
