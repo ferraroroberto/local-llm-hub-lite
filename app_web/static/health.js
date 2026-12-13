@@ -18,7 +18,7 @@ import { defineInfo, infoButton } from './rows.js';
 export const HEALTH_POLL_MS = 30000;
 
 const TONE = { act: 'danger', watch: 'attention' };
-const HEAD_TEXT = { act: 'Machine needs action', watch: 'Machine under pressure', unknown: 'Health not confirmed' };
+const HEAD_TEXT = { act: 'Machine needs action', watch: 'Machine under pressure', unknown: 'Health unknown' };
 const DELIVERY = {
   sent: { text: 'sent', tone: '' },
   pending: { text: 'sending…', tone: '' },

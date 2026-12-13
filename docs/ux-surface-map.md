@@ -345,7 +345,7 @@ flowchart LR
   - opens the Machine health sheet
 - **States:**
   - the reason takes the attention tone for watch and the danger tone for act
-  - when the read failed the row says the read failed and the header line says Health not confirmed
+  - when the read failed the row says the read failed and the header line says Health unknown
   - for about half a minute after a start, while a reading is still warming, the row says so and the header line stays quiet
 - **Leads to:** [Machine health sheet](#hubhealth-sheet-machine-health-sheet) (the row)
 

@@ -145,11 +145,11 @@ def test_a_warming_probe_after_a_start_is_not_a_header_exception(page, admin_url
 
 def test_a_failed_health_read_is_not_confirmed(page, admin_url):
     page.route("**/admin/api/machines/health/detail*", lambda route: _json(route, {"detail": "boom"}, 500))
-    page.set_viewport_size({"width": 390, "height": 844})
+    page.set_viewport_size({"width": 360, "height": 800})
     page.goto(admin_url, wait_until="load")
     page.click("#tabHub")
     expect(page.locator("#healthMeta")).to_have_text("Not confirmed: the health read failed")
-    expect(page.locator("#hubHeadLine")).to_contain_text("Health not confirmed")
+    expect(page.locator("#hubHeadLine")).to_contain_text("Health unknown")
     _assert_health_part_whole(page)
 
 
