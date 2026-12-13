@@ -18,7 +18,7 @@ import { defineInfo, infoButton } from './rows.js';
 export const HEALTH_POLL_MS = 30000;
 
 const TONE = { act: 'danger', watch: 'attention' };
-const HEAD_TEXT = { act: 'Machine needs action', watch: 'Machine under pressure', unknown: 'Machine health not confirmed' };
+const HEAD_TEXT = { act: 'Machine needs action', watch: 'Machine under pressure', unknown: 'Health not confirmed' };
 const DELIVERY = {
   sent: { text: 'sent', tone: '' },
   pending: { text: 'sending…', tone: '' },
@@ -47,12 +47,19 @@ export async function fetchHealth() {
   if (els.healthSheet && els.healthSheet.open) renderHealthSheet();
 }
 
+/* Some readings need two samples, so for one interval after a start a verdict
+ * can be unknown only because a probe is still warming. */
+function onlyWarming(h) {
+  const coverage = h.coverage || {};
+  return (h.findings || []).every(function (f) { return f.level !== 'unknown' || coverage[f.metric] === 'warming'; });
+}
+
 /* The header-line part, or null when there is nothing to say: a fine verdict,
- * or the few seconds after a start before the first sample. */
+ * or a start that has not finished taking its readings. */
 export function healthHeadPart() {
   if (state.healthOk === false) return { text: HEAD_TEXT.unknown, tone: '' };
   const h = state.health;
-  if (!h || !h.samples || h.verdict === 'ok') return null;
+  if (!h || !h.samples || h.verdict === 'ok' || (h.verdict === 'unknown' && onlyWarming(h))) return null;
   return { text: HEAD_TEXT[h.verdict] || HEAD_TEXT.unknown, tone: TONE[h.verdict] || '' };
 }
 

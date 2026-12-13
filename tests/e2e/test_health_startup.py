@@ -10,13 +10,18 @@ What this locks in:
   * Models at startup lists one switch per model, a flip PATCHes that one
     model and moves the switch only once the save confirms, and a refused
     save puts it back;
-  * the sheet fits a phone in light and dark and a wide window.
+  * the sheet fits a phone in light and dark and a wide window;
+  * the header line's health part is whole on a phone, and says nothing while
+    the only unknown is a probe still warming after a start;
+  * an open modal dims the whole window, the reserved scrollbar gutter included.
 """
 
 from __future__ import annotations
 
+import io
 import json
 
+from PIL import Image
 from playwright.sync_api import expect
 
 from tests.e2e._surface import surface
@@ -56,6 +61,25 @@ def _json(route, body, status=200):
     route.fulfill(status=status, content_type="application/json", body=json.dumps(body))
 
 
+def _assert_health_part_whole(page):
+    """The header line's first part ends inside the line, clear of any ellipsis."""
+    spare = page.evaluate(
+        "() => { const line = document.getElementById('hubHeadLine');"
+        " const part = line.querySelector('.head-part').getBoundingClientRect();"
+        " const ellipsis = line.scrollWidth > line.clientWidth ? 16 : 0;"
+        " return line.getBoundingClientRect().right - ellipsis - part.right; }")
+    assert spare >= -0.5, f"the health part is clipped by {-spare:.1f} px"
+
+
+def _assert_window_dimmed_to_the_edge(page):
+    """A pixel in the right-hand gutter matches one inside the backdrop."""
+    size = page.viewport_size
+    shot = Image.open(io.BytesIO(page.screenshot(animations="disabled"))).convert("RGB")
+    y = size["height"] - 8
+    edge, inside = shot.getpixel((size["width"] - 3, y)), shot.getpixel((size["width"] - 40, y))
+    assert max(abs(a - b) for a, b in zip(edge, inside)) <= 2, f"gutter {edge}, backdrop {inside}"
+
+
 def test_machine_health_row_header_and_sheet(page, admin_url):
     page.route("**/admin/api/machines/health/detail*", lambda route: _json(route, HEALTH))
     for scheme in ("light", "dark"):
@@ -66,6 +90,7 @@ def test_machine_health_row_header_and_sheet(page, admin_url):
         expect(page.locator("#healthMeta")).to_have_attribute("data-tone", "danger")
         expect(page.locator("#healthMeta")).to_have_text(HEALTH["reason"])
         expect(page.locator("#hubHeadLine")).to_contain_text("Machine needs action")
+        _assert_health_part_whole(page)
         surface(page, "hub.health-row")
 
         page.click("#healthOpenBtn")
@@ -86,17 +111,46 @@ def test_machine_health_row_header_and_sheet(page, admin_url):
         page.click("#healthSheet [data-close-dialog]")
         expect(sheet).to_be_hidden()
 
-    page.set_viewport_size({"width": 1440, "height": 900})
-    page.click("#healthOpenBtn")
-    expect(page.locator("#healthSheet")).to_be_visible()
+    for scheme in ("light", "dark"):
+        page.emulate_media(color_scheme=scheme)
+        page.set_viewport_size({"width": 1440, "height": 900})
+        page.goto(admin_url, wait_until="load")
+        page.click("#healthOpenBtn")
+        sheet = page.locator("#healthSheet")
+        expect(sheet).to_be_visible()
+        _assert_window_dimmed_to_the_edge(page)
+        sheet.locator(".info-button").click()
+        expect(page.locator("#infoSheet")).to_be_visible()
+        _assert_window_dimmed_to_the_edge(page)
+        page.click("#infoSheetCloseBtn")
+        page.click("#healthSheet [data-close-dialog]")
+        page.click("#paneHub .home-settings")
+        expect(page.locator("#settingsDialog")).to_be_visible()
+        _assert_window_dimmed_to_the_edge(page)
+
+
+def test_a_warming_probe_after_a_start_is_not_a_header_exception(page, admin_url):
+    reason = "The disk reading is warming: the first disk counter window is still open, so it is not confirmed fine"
+    warming = {**HEALTH, "verdict": "unknown", "reason": reason, "fix": None, "samples": 1,
+               "coverage": {"memory": "ok", "tcp": "ok", "disk": "warming", "processes": "ok"},
+               "findings": [{"level": "unknown", "kind": "probe", "metric": "disk", "value": None,
+                             "process": None, "reason": reason, "fix": None}]}
+    page.route("**/admin/api/machines/health/detail*", lambda route: _json(route, warming))
+    page.goto(admin_url, wait_until="load")
+    page.click("#tabHub")
+    # The row still says what is not confirmed; only the header stays quiet.
+    expect(page.locator("#healthMeta")).to_have_text(reason)
+    expect(page.locator("#hubHeadLine")).not_to_contain_text("ealth")
 
 
 def test_a_failed_health_read_is_not_confirmed(page, admin_url):
     page.route("**/admin/api/machines/health/detail*", lambda route: _json(route, {"detail": "boom"}, 500))
+    page.set_viewport_size({"width": 390, "height": 844})
     page.goto(admin_url, wait_until="load")
     page.click("#tabHub")
     expect(page.locator("#healthMeta")).to_have_text("Not confirmed: the health read failed")
-    expect(page.locator("#hubHeadLine")).to_contain_text("Machine health not confirmed")
+    expect(page.locator("#hubHeadLine")).to_contain_text("Health not confirmed")
+    _assert_health_part_whole(page)
 
 
 def test_models_at_startup_saves_one_flip_and_reverts_a_refused_one(page, admin_url):

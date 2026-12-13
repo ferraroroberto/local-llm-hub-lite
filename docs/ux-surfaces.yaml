@@ -380,7 +380,8 @@ surfaces:
       - opens the Machine health sheet
     states:
       - the reason takes the attention tone for watch and the danger tone for act
-      - when the read failed the row says the read failed and the header line says Machine health not confirmed
+      - when the read failed the row says the read failed and the header line says Health not confirmed
+      - for about half a minute after a start, while a reading is still warming, the row says so and the header line stays quiet
     links:
       - to: hub.health-sheet
         via: the row
