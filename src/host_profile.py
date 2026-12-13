@@ -81,6 +81,11 @@ def _load_config() -> Dict[str, Any]:
     return data
 
 
+def clear_config_cache() -> None:
+    """Forget the parsed config, so the next read sees a file just saved."""
+    _CONFIG_CACHE.clear()
+
+
 def resolve() -> HostProfile:
     """Return the profile for the sole ``hosts:`` row."""
     hosts: Dict[str, Any] = _load_config().get("hosts") or {}

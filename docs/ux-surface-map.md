@@ -13,10 +13,10 @@ Walked 2026-11-18 against build `03ee6f3`, at widths 390, 1280, themes light, da
 | Area | Surfaces |
 |---|---|
 | [Chrome](#chrome) | 10 |
-| [Hub tab](#hub-tab) | 10 |
+| [Hub tab](#hub-tab) | 12 |
 | [Models tab](#models-tab) | 11 |
 | [Play tab](#play-tab) | 5 |
-| [Settings](#settings) | 9 |
+| [Settings](#settings) | 11 |
 | [Keys and gestures](#keys-and-gestures) | 1 |
 
 ## Chrome
@@ -36,28 +36,30 @@ flowchart LR
   s8["Sign-in sheet"]
   s9["Token in the address"]
   s10(["Hub tab · Hub tab"])
-  s29(["Models tab · Models tab"])
-  s40(["Play tab · Play tab"])
-  s20(["Settings page · Settings"])
+  s33(["Models tab · Models tab"])
+  s44(["Play tab · Play tab"])
+  s22(["Settings page · Settings"])
   s12(["Activity · Hub tab"])
-  s25(["Health and install · Settings"])
-  s30(["Memory card · Models tab"])
-  s33(["Model row · Models tab"])
-  s34(["Model row menu · Models tab"])
-  s35(["Model sheet · Models tab"])
-  s41(["Playground · Play tab"])
+  s20(["Machine health sheet · Hub tab"])
+  s29(["Health and install · Settings"])
+  s34(["Memory card · Models tab"])
+  s37(["Model row · Models tab"])
+  s38(["Model row menu · Models tab"])
+  s39(["Model sheet · Models tab"])
+  s45(["Playground · Play tab"])
   s0 -->|"Hub"| s10
-  s0 -->|"Models"| s29
-  s0 -->|"Play"| s40
-  s1 -->|"gear"| s20
+  s0 -->|"Models"| s33
+  s0 -->|"Play"| s44
+  s1 -->|"gear"| s22
   s8 -->|"Signed in."| s2
   s12 -->|"info button"| s4
-  s25 -->|"Fix, Fix all"| s2
-  s30 -->|"the info button"| s4
-  s33 -->|"Start, Stop"| s2
-  s34 -->|"Force stop"| s3
-  s35 -->|"Force stop"| s3
-  s41 -->|"validation or failure"| s2
+  s20 -->|"info button"| s4
+  s29 -->|"Fix, Fix all"| s2
+  s34 -->|"the info button"| s4
+  s37 -->|"Start, Stop"| s2
+  s38 -->|"Force stop"| s3
+  s39 -->|"Force stop"| s3
+  s45 -->|"validation or failure"| s2
 ```
 
 ### `chrome.nav` Nav
@@ -193,23 +195,28 @@ flowchart LR
   s16["Request sheet"]
   s17["By model sheet"]
   s18["Server log sheet"]
-  s19["Copilot usage"]
+  s19["Machine health row"]
+  s20["Machine health sheet"]
+  s21["Copilot usage"]
   s0(["Nav · Chrome"])
   s4(["Info sheet · Chrome"])
-  s40(["Play tab · Play tab"])
+  s44(["Play tab · Play tab"])
   s0 -->|"Hub"| s10
   s10 -->|"top card"| s11
   s10 -->|"Activity"| s12
-  s10 -->|"Copilot usage"| s19
+  s10 -->|"Copilot usage"| s21
   s12 -->|"info button"| s4
   s12 -->|"Filters & sort"| s15
   s12 -->|"a row"| s16
   s12 -->|"By model"| s17
   s12 -->|"Server log"| s18
+  s12 -->|"Machine health"| s19
   s12 -->|"no requests"| s13
   s12 -->|"no errors"| s14
-  s13 -->|"Send a test request"| s40
-  s14 -->|"Send a test request"| s40
+  s13 -->|"Send a test request"| s44
+  s14 -->|"Send a test request"| s44
+  s19 -->|"the row"| s20
+  s20 -->|"info button"| s4
 ```
 
 ### `hub.screen` Hub tab
@@ -255,7 +262,7 @@ flowchart LR
   - the Filters & sort button, with a badge while Errors is shown
   - the 50 newest requests, newest first, each row the model, its latency, the backend, the token counts and the caller (client id, else user agent, else "unknown caller"), and the time
   - a failed request's status as a chip
-  - By model and Server log rows at the foot
+  - By model, Server log and Machine health rows at the foot
 - **Does:**
   - fills from an event stream that reconnects by itself and drops repeats
   - a row opens that request's sheet
@@ -268,6 +275,7 @@ flowchart LR
   - [Request sheet](#hubrequest-sheet-request-sheet) (a row)
   - [By model sheet](#hubby-model-sheet-by-model-sheet) (By model)
   - [Server log sheet](#hublog-sheet-server-log-sheet) (Server log)
+  - [Machine health row](#hubhealth-row-machine-health-row) (Machine health)
   - [No requests yet](#hubrequests-empty-no-requests-yet) (no requests)
   - [No errors](#huberrors-empty-no-errors) (no errors)
 
@@ -326,6 +334,37 @@ flowchart LR
   - the live tail of the hub's own log, 800 lines at most
 - **Does:** Pause stops appending lines and Resume starts again, without closing the stream
 
+### `hub.health-row` Machine health row
+
+- **Root:** `data-surface`
+- **Reach:** the last row at the foot of Activity
+- **Holds:** the title Machine health and, under it, No pressure found or the verdict's reason
+- **Does:**
+  - read every 30 s while the Hub tab is shown
+  - a verdict that is not fine also puts Machine under pressure or Machine needs action in the Hub header line
+  - opens the Machine health sheet
+- **States:**
+  - the reason takes the attention tone for watch and the danger tone for act
+  - when the read failed the row says the read failed and the header line says Machine health not confirmed
+- **Leads to:** [Machine health sheet](#hubhealth-sheet-machine-health-sheet) (the row)
+
+### `hub.health-sheet` Machine health sheet
+
+- **Root:** `data-surface`
+- **Reach:** the Machine health row at the foot of Activity
+- **Holds:**
+  - the verdict (ok, watch, act or unknown), its reason, the suggested fix and when it was sampled, with an info button
+  - every finding, when there is more than one
+  - the ephemeral ports in use for TCP and UDP, the TCP time-wait count and the processes holding the most
+  - the port-exhaustion events Windows logged in the last hour
+  - free space on each fixed drive, toned when it is short
+  - the five newest alerts, each with how it was delivered (sent, sending, not re-sent, no channel, send failed)
+- **Does:** reads again when opened and repaints on every 30 s read while open
+- **States:**
+  - a reading that was not taken says why, never that it is fine
+  - a failed read keeps the last answer under a not confirmed note with its time
+- **Leads to:** [Info sheet](#chromeinfo-sheet-info-sheet) (info button)
+
 ### `hub.copilot-usage` Copilot usage
 
 - **Root:** `data-surface`
@@ -346,39 +385,39 @@ One tile per backend the registry enables on this machine, and the role assignme
 
 ```mermaid
 flowchart LR
-  s29["Models tab"]
-  s30["Memory card"]
-  s31["This computer"]
-  s32["Models list"]
-  s33["Model row"]
-  s34["Model row menu"]
-  s35["Model sheet"]
-  s36["Model detail pane"]
-  s37["Model log"]
-  s38["No models"]
-  s39["Model decisions"]
+  s33["Models tab"]
+  s34["Memory card"]
+  s35["This computer"]
+  s36["Models list"]
+  s37["Model row"]
+  s38["Model row menu"]
+  s39["Model sheet"]
+  s40["Model detail pane"]
+  s41["Model log"]
+  s42["No models"]
+  s43["Model decisions"]
   s0(["Nav · Chrome"])
   s4(["Info sheet · Chrome"])
   s2(["Toast · Chrome"])
   s3(["Confirm dialog · Chrome"])
-  s0 -->|"Models"| s29
-  s29 -->|"Memory"| s30
-  s29 -->|"Models"| s32
-  s29 -->|"a wide window"| s36
-  s29 -->|"Model decisions"| s39
-  s30 -->|"a row"| s31
-  s30 -->|"the info button"| s4
-  s31 -->|"a model row"| s35
-  s32 -->|"each backend"| s33
-  s32 -->|"nothing to show"| s38
-  s33 -->|"the menu button"| s34
-  s33 -->|"the row"| s35
-  s33 -->|"Start, Stop"| s2
-  s34 -->|"Model log"| s37
-  s34 -->|"Force stop"| s3
-  s35 -->|"Model log"| s37
-  s35 -->|"Force stop"| s3
-  s36 -->|"Model log"| s37
+  s0 -->|"Models"| s33
+  s33 -->|"Memory"| s34
+  s33 -->|"Models"| s36
+  s33 -->|"a wide window"| s40
+  s33 -->|"Model decisions"| s43
+  s34 -->|"a row"| s35
+  s34 -->|"the info button"| s4
+  s35 -->|"a model row"| s39
+  s36 -->|"each backend"| s37
+  s36 -->|"nothing to show"| s42
+  s37 -->|"the menu button"| s38
+  s37 -->|"the row"| s39
+  s37 -->|"Start, Stop"| s2
+  s38 -->|"Model log"| s41
+  s38 -->|"Force stop"| s3
+  s39 -->|"Model log"| s41
+  s39 -->|"Force stop"| s3
+  s40 -->|"Model log"| s41
 ```
 
 ### `models.screen` Models tab
@@ -537,23 +576,23 @@ One-off requests through the admin API (never counted as client traffic in the h
 
 ```mermaid
 flowchart LR
-  s40["Play tab"]
-  s41["Playground"]
-  s42["More options"]
-  s43["Transcribe"]
-  s44["File picker"]
+  s44["Play tab"]
+  s45["Playground"]
+  s46["More options"]
+  s47["Transcribe"]
+  s48["File picker"]
   s0(["Nav · Chrome"])
   s13(["No requests yet · Hub tab"])
   s14(["No errors · Hub tab"])
   s2(["Toast · Chrome"])
-  s0 -->|"Play"| s40
-  s13 -->|"Send a test request"| s40
-  s14 -->|"Send a test request"| s40
-  s40 -->|"Playground"| s41
-  s40 -->|"Transcribe"| s43
-  s41 -->|"More options"| s42
-  s41 -->|"validation or failure"| s2
-  s43 -->|"Choose file"| s44
+  s0 -->|"Play"| s44
+  s13 -->|"Send a test request"| s44
+  s14 -->|"Send a test request"| s44
+  s44 -->|"Playground"| s45
+  s44 -->|"Transcribe"| s47
+  s45 -->|"More options"| s46
+  s45 -->|"validation or failure"| s2
+  s47 -->|"Choose file"| s48
 ```
 
 ### `playground.screen` Play tab
@@ -616,27 +655,31 @@ The gear on every tab opens one full page. A row with a body opens it as a sheet
 
 ```mermaid
 flowchart LR
-  s20["Settings page"]
-  s21["Display"]
-  s22["Performance group"]
-  s23["Worker pools"]
-  s24["Health group"]
-  s25["Health and install"]
-  s26["Data structure group"]
-  s27["Data structure sheet"]
-  s28["About"]
+  s22["Settings page"]
+  s23["Display"]
+  s24["Startup group"]
+  s25["Models at startup"]
+  s26["Performance group"]
+  s27["Worker pools"]
+  s28["Health group"]
+  s29["Health and install"]
+  s30["Data structure group"]
+  s31["Data structure sheet"]
+  s32["About"]
   s1(["Tab header · Chrome"])
   s2(["Toast · Chrome"])
-  s1 -->|"gear"| s20
-  s20 --> s21
-  s20 --> s22
-  s20 --> s24
-  s20 --> s26
-  s20 --> s28
-  s22 -->|"Worker pools"| s23
-  s24 -->|"Health & install"| s25
-  s25 -->|"Fix, Fix all"| s2
-  s26 -->|"a database row"| s27
+  s1 -->|"gear"| s22
+  s22 --> s23
+  s22 --> s24
+  s22 --> s26
+  s22 --> s28
+  s22 --> s30
+  s22 --> s32
+  s24 -->|"Models at startup"| s25
+  s26 -->|"Worker pools"| s27
+  s28 -->|"Health & install"| s29
+  s29 -->|"Fix, Fix all"| s2
+  s30 -->|"a database row"| s31
 ```
 
 ### `settings.dialog` Settings page
@@ -644,13 +687,14 @@ flowchart LR
 - **Root:** `data-surface`
 - **Reach:** the gear in any tab's header
 - **Holds:**
-  - Display, Performance, Health, Data structure and About groups
+  - Display, Startup, Performance, Health, Data structure and About groups
   - a close button
 - **Does:** the gear opens it as the full Settings page; a row with a body opens it as a sheet
 - **Phone:** a full-screen page
 - **Desktop:** a centred column at the layout measure
 - **Leads to:**
   - [Display](#settingsdisplay-display)
+  - [Startup group](#settingsstartup-startup-group)
   - [Performance group](#settingsperformance-performance-group)
   - [Health group](#settingshealth-health-group)
   - [Data structure group](#settingsdata-structure-data-structure-group)
@@ -664,6 +708,25 @@ flowchart LR
   - Text size, Small, Default or Large
   - Theme, System, Light or Dark
 - **Does:** each choice applies at once and is remembered on this device
+
+### `settings.startup` Startup group
+
+- **Root:** `data-surface`
+- **Reach:** the Startup group of Settings
+- **Holds:** Models at startup, with how many of the models this computer launches start with the hub
+- **Does:** opens the Models at startup sheet
+- **States:** not confirmed in the group's value when the read failed
+- **Leads to:** [Models at startup](#settingsstartup-page-models-at-startup) (Models at startup)
+
+### `settings.startup-page` Models at startup
+
+- **Root:** `data-surface`
+- **Reach:** Models at startup in Settings
+- **Holds:**
+  - a note that a flip is saved to config/models.local.yaml and applies the next time the hub starts
+  - one switch per model this computer launches, on when it starts with the hub
+- **Does:** a flip saves at once; the switch moves only once the save confirms, and a toast says it applies at the next start
+- **States:** a failed save puts the switch back and shows the reason in a toast
 
 ### `settings.performance` Performance group
 
@@ -765,7 +828,7 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-  s45["Nav keys"]
+  s49["Nav keys"]
 ```
 
 ### `keys.nav-arrows` Nav keys
@@ -791,15 +854,20 @@ flowchart LR
 | [Activity](#hubactivity-activity) | a row | [Request sheet](#hubrequest-sheet-request-sheet) |
 | [Activity](#hubactivity-activity) | By model | [By model sheet](#hubby-model-sheet-by-model-sheet) |
 | [Activity](#hubactivity-activity) | Server log | [Server log sheet](#hublog-sheet-server-log-sheet) |
+| [Activity](#hubactivity-activity) | Machine health | [Machine health row](#hubhealth-row-machine-health-row) |
 | [Activity](#hubactivity-activity) | no requests | [No requests yet](#hubrequests-empty-no-requests-yet) |
 | [Activity](#hubactivity-activity) | no errors | [No errors](#huberrors-empty-no-errors) |
 | [No requests yet](#hubrequests-empty-no-requests-yet) | Send a test request | [Play tab](#playgroundscreen-play-tab) |
 | [No errors](#huberrors-empty-no-errors) | Send a test request | [Play tab](#playgroundscreen-play-tab) |
+| [Machine health row](#hubhealth-row-machine-health-row) | the row | [Machine health sheet](#hubhealth-sheet-machine-health-sheet) |
+| [Machine health sheet](#hubhealth-sheet-machine-health-sheet) | info button | [Info sheet](#chromeinfo-sheet-info-sheet) |
 | [Settings page](#settingsdialog-settings-page) |  | [Display](#settingsdisplay-display) |
+| [Settings page](#settingsdialog-settings-page) |  | [Startup group](#settingsstartup-startup-group) |
 | [Settings page](#settingsdialog-settings-page) |  | [Performance group](#settingsperformance-performance-group) |
 | [Settings page](#settingsdialog-settings-page) |  | [Health group](#settingshealth-health-group) |
 | [Settings page](#settingsdialog-settings-page) |  | [Data structure group](#settingsdata-structure-data-structure-group) |
 | [Settings page](#settingsdialog-settings-page) |  | [About](#settingsabout-about) |
+| [Startup group](#settingsstartup-startup-group) | Models at startup | [Models at startup](#settingsstartup-page-models-at-startup) |
 | [Performance group](#settingsperformance-performance-group) | Worker pools | [Worker pools](#settingspools-page-worker-pools) |
 | [Health group](#settingshealth-health-group) | Health & install | [Health and install](#settingshealth-page-health-and-install) |
 | [Health and install](#settingshealth-page-health-and-install) | Fix, Fix all | [Toast](#chrometoast-toast) |

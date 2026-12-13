@@ -44,6 +44,11 @@ def disk(busy: float = 10.0, queue: float = 0.0, read_ms: Optional[float] = 1.0)
              "read_ms": read_ms, "write_ms": read_ms}]
 
 
+def space(free_gb: float = 400.0, total_gb: float = 1000.0) -> List[Dict[str, Any]]:
+    return [{"drive": "C:", "free_gb": free_gb, "total_gb": total_gb,
+             "free_percent": round(100.0 * free_gb / total_gb, 1)}]
+
+
 def top_memory() -> List[Dict[str, Any]]:
     return [{"name": "app.exe", "pid": 101, "value": 2048.0, "rate_per_hour": None}]
 
@@ -65,7 +70,8 @@ class Fixed:
 
 def healthy_probes(clock: FakeClock) -> Dict[str, Fixed]:
     return {"memory": Fixed(clock, memory()), "ports": Fixed(clock, ports()), "disk": Fixed(clock, disk()),
-            "processes": Fixed(clock, top_memory())}
+            "processes": Fixed(clock, top_memory()), "space": Fixed(clock, space()),
+            "port_events": Fixed(clock, [])}
 
 
 def unsupported(reason: str) -> probes.Unsupported:

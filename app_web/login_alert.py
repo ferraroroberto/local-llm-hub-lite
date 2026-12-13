@@ -25,7 +25,7 @@ def make_alert_owner(
     run: Callable[[Callable[[], None]], None] | None = None,
 ) -> Callable[[LockoutAlert], None]:
     """Build the ``on_alert`` callback; ``run`` replaces the send thread in tests."""
-    resolve = notifier_for or _telegram_notifier
+    resolve = notifier_for or telegram_notifier
 
     def notifier() -> Notifier | None:
         return resolve(get_config())
@@ -35,7 +35,8 @@ def make_alert_owner(
     return build_login_alert(APP_NAME, notifier, run=run)
 
 
-def _telegram_notifier(cfg: WebappConfig) -> Notifier | None:
+def telegram_notifier(cfg: WebappConfig) -> Notifier | None:
+    """The app's Telegram notifier, or ``None`` until both the bot token and chat id are set."""
     has_both = bool(cfg.telegram_bot_token and cfg.telegram_alert_chat_id)
     return build_notifier(
         "telegram" if has_both else "none",

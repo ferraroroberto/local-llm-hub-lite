@@ -155,6 +155,7 @@
             <ul class="action-rows activity-links">
               <li class="action-row"><button type="button" class="action-row-main" id="byModelOpenBtn" data-track="hub-by-model" aria-haspopup="dialog"><span class="action-row-avatar" aria-hidden="true"><svg class="icon"><use href="#i-chart-column"></use></svg></span><span class="action-row-text"><span class="action-row-title">By model</span><span class="action-row-meta" id="byModelMeta">Requests, errors and latency per model</span></span></button></li>
               <li class="action-row"><button type="button" class="action-row-main" id="logOpenBtn" data-track="hub-log" aria-haspopup="dialog"><span class="action-row-avatar" aria-hidden="true"><svg class="icon"><use href="#i-scroll-text"></use></svg></span><span class="action-row-text"><span class="action-row-title">Server log</span><span class="action-row-meta">The hub's own log, live</span></span></button></li>
+              <li class="action-row" data-surface="hub.health-row"><button type="button" class="action-row-main" id="healthOpenBtn" data-track="hub-health" aria-haspopup="dialog"><span class="action-row-avatar" aria-hidden="true"><svg class="icon"><use href="#i-activity"></use></svg></span><span class="action-row-text"><span class="action-row-title">Machine health</span><span class="action-row-meta health-meta" id="healthMeta">Reading…</span></span></button></li>
             </ul>
           </section>
         </div>
@@ -366,6 +367,10 @@
           </div>
         </div>
       </section>
+      <h3 class="settings-group-label" id="settingsGroupStartup">Startup</h3>
+      <section class="card settings-group" data-surface="settings.startup" aria-labelledby="settingsGroupStartup">
+        <button type="button" class="settings-row settings-link" data-settings="startup" aria-haspopup="dialog" data-track="settings-startup"><svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-power"></use></svg><span class="settings-row-label">Models at startup</span><span class="settings-row-value" id="startupSummary">—</span><svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-right"></use></svg></button>
+      </section>
       <h3 class="settings-group-label" id="settingsGroupPerformance">Performance</h3>
       <section class="card settings-group" data-surface="settings.performance" aria-labelledby="settingsGroupPerformance">
         <button type="button" class="settings-row settings-link" data-settings="pools" aria-haspopup="dialog" data-track="settings-pools"><svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-cpu"></use></svg><span class="settings-row-label">Worker pools</span><span class="settings-row-value" id="poolsSummary">—</span><svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-right"></use></svg></button>
@@ -391,6 +396,22 @@
           </button>
         </label>
       </section>
+    </div>
+  </dialog>
+
+  <!-- Settings › Startup: one switch per model this computer launches, saved on flip. -->
+  <dialog data-surface="settings.startup-page" data-track-view="settings-startup" class="detail-dialog settings-sheet" id="settingsPage-startup" aria-labelledby="settingsStartupTitle">
+    <div class="detail-card">
+      <div class="detail-header">
+        <h2 id="settingsStartupTitle" tabindex="-1" autofocus>Models at startup</h2>
+        <button data-track="settings-startup-close" type="button" class="icon-button detail-close" data-sheet-close aria-label="Close">
+          <svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg>
+        </button>
+      </div>
+      <div class="settings-sheet-body">
+        <p class="settings-note muted">A model switched on comes up with the hub; one switched off waits for its first request. A flip is saved to <code>config/models.local.yaml</code> at once and applies the next time the hub starts: nothing starts or stops now.</p>
+        <ul id="startupList" class="startup-list"></ul>
+      </div>
     </div>
   </dialog>
 
@@ -480,6 +501,18 @@
       </div>
       <p class="table-scroll-hint muted">Swipe the table sideways for every column.</p>
       <p class="muted sheet-meta">The counts reset when the hub restarts.</p>
+    </div>
+  </dialog>
+
+  <dialog data-surface="hub.health-sheet" data-track-view="health-sheet" class="detail-dialog" id="healthSheet" aria-labelledby="healthSheetTitle">
+    <div class="detail-card">
+      <div class="detail-header">
+        <h2 id="healthSheetTitle">Machine health</h2>
+        <button data-track="health-sheet-close" type="button" class="icon-button detail-close" data-close-dialog aria-label="Close">
+          <svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg>
+        </button>
+      </div>
+      <div id="healthSheetBody"></div>
     </div>
   </dialog>
 

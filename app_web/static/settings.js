@@ -1,6 +1,6 @@
 /* Settings: the gear on every pane opens the vendored full Settings page
- * (settings-group): Display (text size, theme), Performance (worker pool
- * sizes), Health (Health & install), Data structure (the hub's database,
+ * (settings-group): Display (text size, theme), Startup (which models come
+ * up with the hub, startup.js), Performance (worker pool sizes), Health (Health & install), Data structure (the hub's database,
  * data_structure.js) and About (build, process id, Update automatically).
  *
  * A row with a body (Worker pools, Health & install) opens it as a fitted sheet
@@ -16,6 +16,7 @@ import { bindTextSize } from './_vendored/text-size/text-size.js';
 import { fmtBuildTime } from './_vendored/page-foot/page-foot.js';
 import { bindAutoUpdate } from './_vendored/auto-update/auto-update.js';
 import { fetchWorkerPools } from './pools.js';
+import { fetchStartup } from './startup.js';
 import { renderHeadLine as renderHubHeadLine } from './hub.js';
 import { wireDataStructure } from './data_structure.js';
 
@@ -158,6 +159,7 @@ export function wireSettings() {
     btn.addEventListener('click', function () {
       syncAbout();
       fetchWorkerPools();
+      fetchStartup();
       if (structure) structure.refresh();
       dialog.showModal();
     });

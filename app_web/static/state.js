@@ -34,6 +34,9 @@ export const state = {
   installChecks: [],      // rows of /admin/api/install/status; empty until read
   hubStatusOk: null,      // null = not read yet, else whether the last status read answered
   workerPools: null,      // /admin/api/worker-pools payload
+  startup: null,          // /admin/api/startup rows: which models come up with the hub
+  health: null,           // /admin/api/machines/health/detail payload
+  healthOk: null,         // null = not read yet, else whether the last health read answered
   version: null,
   hubStreamCtl: null,     // EventSource abort handles
   hubLogStreamCtl: null,
@@ -73,6 +76,12 @@ export const els = {
   textSizeControl: document.getElementById('textSizeControl'),
   themeSeg: document.getElementById('themeSeg'),
   poolsSummary: document.getElementById('poolsSummary'),
+  startupSummary: document.getElementById('startupSummary'),
+  startupList: document.getElementById('startupList'),
+  healthOpenBtn: document.getElementById('healthOpenBtn'),
+  healthMeta: document.getElementById('healthMeta'),
+  healthSheet: document.getElementById('healthSheet'),
+  healthSheetBody: document.getElementById('healthSheetBody'),
   poolsList: document.getElementById('poolsList'),
   poolsPending: document.getElementById('poolsPending'),
   poolsSaveBtn: document.getElementById('poolsSaveBtn'),
