@@ -111,13 +111,16 @@ def test_playground_send_surfaces_upstream_anthropic_error(monkeypatch):
     assert r.json()["detail"] == "bad request"
 
 
-def test_playground_models_excludes_whisper():
+def test_playground_models_splits_chat_from_transcription():
     client = TestClient(server_mod.app)
     r = client.get("/admin/api/playground/models")
     assert r.status_code == 200
     ids = {m["id"] for m in r.json()["models"]}
     assert "qwen35_4b" in ids
     assert "whisper" not in ids   # ASR-only, doesn't speak /v1/messages
+    asr = {m["id"] for m in r.json()["transcribe_models"]}
+    assert "whisper" in asr
+    assert "qwen35_4b" not in asr
 
 
 # --------------------------------------------------------------------- #

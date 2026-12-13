@@ -35,7 +35,6 @@
   /* derived surface roles (mapped onto the neutral tokens above) */
   --toggle-knob: #ffffff;       /* vendored switch: thumb */
   --input-bg: var(--card-off);
-  --code-bg: var(--card-off);  /* logpane / trace-detail <pre> surfaces */
   /* status-alpha composites — derived, so they re-theme for free */
   --accent-soft: color-mix(in srgb, var(--accent) 16%, transparent);
   --accent-border-soft: color-mix(in srgb, var(--accent) 24%, transparent);
@@ -307,6 +306,8 @@ h2 { display: flex; align-items: center; gap: 8px; }
 /* ---------- buttons ---------- */
 /* The vendored tiers paint a button but do not lay out its content: a glyph
    beside a label centres with a gap, as .launch-btn does at full width. */
+.button-primary,
+.button-tint,
 .button-ghost,
 .button-surface {
   display: inline-flex;
@@ -330,44 +331,6 @@ h2 { display: flex; align-items: center; gap: 8px; }
 }
 .launch-btn:active { filter: brightness(0.9); }
 
-/* Secondary text-style button — Clear, Re-check, Pause, etc. */
-.ghost-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-height: var(--control-h);
-  padding: 8px 14px;
-  font: inherit;
-  font-size: var(--font-label);
-  font-weight: 500;
-  color: var(--muted);
-  background: transparent;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
-  cursor: pointer;
-}
-.ghost-btn:hover { color: var(--ink); }
-.ghost-btn[disabled] { opacity: 0.4; cursor: not-allowed; }
-.ghost-btn.danger { color: var(--danger); border-color: var(--danger-border); }
-.ghost-btn.danger:hover { background: var(--danger-soft); }
-/* Accent-tint variant — same size as .ghost-btn but the primary action
- * (Playground Send / Generate / Speak / Download). Transparent accent tint,
- * never a solid fill. */
-.ghost-btn.primary {
-  background: var(--accent-soft);
-  color: var(--accent);
-  border-color: var(--accent-border-strong);
-  font-weight: 600;
-}
-.ghost-btn.primary:hover {
-  color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 18%, transparent);
-}
-.ghost-btn.primary:active {
-  background: color-mix(in srgb, var(--accent) 24%, transparent);
-}
-
 /* Row-level icon button (Models tab). Lives inside .row-actions. */
 .icon-btn {
   width: 52px;
@@ -385,49 +348,6 @@ h2 { display: flex; align-items: center; gap: 8px; }
 .icon-btn:active { background: var(--card-off); color: var(--ink); }
 .icon-btn[disabled] { opacity: 0.35; cursor: not-allowed; }
 .icon-btn.danger:active { color: var(--danger); background: var(--danger-strong); }
-
-/* ---------- preset-tab row (Playground max tokens) ----------
- * Ghost range-tabs pattern: transparent container,
- * each option a card-off pill, the active one a subtle accent tint — never a
- * solid fill. The ::before extends the tap target to >=44px vertically.
- * Named apart from the vendored `_vendored/segmented/` component: this is a
- * value-preset tablist (role="tablist", plain .active toggling), not the
- * fleet's single-choice aria-pressed segmented control that now owns the
- * `.segmented` class name. */
-.preset-tabs {
-  display: inline-flex;
-  gap: 5px;
-}
-/* flex-wrap: a button row that outgrows the card wraps to a second line
-   instead of driving page-level horizontal overflow (the vendor selector
-   can gain a fifth button); min-width lets a button shrink below its
-   label's min-content before the row wraps. */
-.preset-tabs.stretch { display: flex; width: 100%; flex-wrap: wrap; }
-.preset-tabs button {
-  position: relative;
-  flex: 1;
-  min-width: 0;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  height: var(--control-h);
-  background: var(--input-bg);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
-  padding: 0 10px;
-  font: inherit;
-  font-size: var(--font-label);
-  font-weight: 600;
-  color: var(--muted);
-  cursor: pointer;
-}
-.preset-tabs button::before { content: ""; position: absolute; inset: -4px 0; }
-.preset-tabs button.active {
-  background: var(--accent-soft);
-  color: var(--accent);
-  border-color: var(--accent-border-strong);
-}
 
 /* ---------- key/value grid ---------- */
 .kv-grid {
@@ -447,9 +367,11 @@ h2 { display: flex; align-items: center; gap: 8px; }
   font-weight: 600;
 }
 
-/* ---------- log panes ---------- */
+/* ---------- log panes ----------
+ * A log pane sits inside a card, so it takes the card's own surface: in dark
+ * the canvas-subtle token is true black and would read as a hole there. */
 .logpane {
-  background: var(--code-bg);
+  background: var(--card);
   border: 1px solid var(--line);
   border-radius: var(--radius-sm);
   padding: 10px 12px;
@@ -501,7 +423,7 @@ h2 { display: flex; align-items: center; gap: 8px; }
   align-items: center;
   gap: 10px;
 }
-.file-row .ghost-btn { flex-shrink: 0; }
+.file-row .button-surface { flex-shrink: 0; }
 .file-row .file-name {
   min-width: 0;
   overflow: hidden;
@@ -524,9 +446,11 @@ h2 { display: flex; align-items: center; gap: 8px; }
 .maxtokens-row {
   display: flex;
   gap: 8px;
-  align-items: stretch;
+  /* Centre, never stretch: the vendored track keeps its own height and the
+     number input is sized to match it. */
+  align-items: center;
 }
-.maxtokens-row .preset-tabs { flex: 1; }
+.maxtokens-row .segmented { flex: 1; }
 .maxtokens-row input[type="number"] {
   width: 90px;
   background: var(--input-bg);
@@ -536,7 +460,8 @@ h2 { display: flex; align-items: center; gap: 8px; }
   padding: 8px 10px;
   font: inherit;
   font-size: var(--font-label);
-  min-height: var(--control-h);
+  height: var(--control-h);
+  box-sizing: border-box;
 }
 .playground-send-row {
   display: flex;

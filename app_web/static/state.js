@@ -15,6 +15,8 @@ export const TAB_KEY = 'llmhub.tab';
 /* Models tab Active · All scope (true = Active) — persisted in localStorage so
  * the choice survives a reload. */
 export const MODELS_ACTIVE_ONLY_KEY = 'llmhub.models.activeOnly';
+/* Play tab mode (chat | transcribe), remembered on this device. */
+export const PLAYGROUND_MODE_KEY = 'llmhub.playground.mode';
 
 export const STATUS_POLL_MS = 4000;
 export const MODELS_POLL_MS = 5000;
@@ -133,6 +135,7 @@ export const els = {
   rolesList: document.getElementById('rolesList'),
 
   // Playground
+  playMode: document.getElementById('playMode'),
   playgroundModel: document.getElementById('playgroundModel'),
   playgroundSystem: document.getElementById('playgroundSystem'),
   playgroundPrompt: document.getElementById('playgroundPrompt'),
@@ -144,8 +147,9 @@ export const els = {
   playgroundLatency: document.getElementById('playgroundLatency'),
   playgroundReply: document.getElementById('playgroundReply'),
   playgroundUsage: document.getElementById('playgroundUsage'),
-  // Playground — transcription tester (lite fork)
+  // Playground — the Transcribe mode
   transcribeCard: document.getElementById('transcribeCard'),
+  transcribeNone: document.getElementById('transcribeNone'),
   transcribeFile: document.getElementById('transcribeFile'),
   transcribeFileBtn: document.getElementById('transcribeFileBtn'),
   transcribeFileName: document.getElementById('transcribeFileName'),

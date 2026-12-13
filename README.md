@@ -109,7 +109,7 @@ One row per registry row, under an Active · All scope: backend, port, declared 
 
 ### Playground
 
-A **chat card** (pick any enabled chat model, system prompt + message, response with latency) and a **transcribe card** (upload an audio file, get the whisper transcript back through the hub's own `/v1/audio/transcriptions`).
+One composer with a **Chat · Transcribe** switch; the last mode is remembered on this device. **Chat** sends a message to any enabled chat model (system prompt and max tokens under More options) and shows the reply, its time and its token usage; **Transcribe** uploads an audio file and shows the whisper transcript, through the hub's own `/v1/audio/transcriptions`. Each mode keeps its own result, so switching never cancels a request. On a wide window the composer and its result sit side by side.
 
 ### Settings
 

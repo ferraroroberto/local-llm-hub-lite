@@ -15,6 +15,7 @@
   <link rel="stylesheet" href="/admin/static/panels.css">
   <link rel="stylesheet" href="/admin/static/hub.css">
   <link rel="stylesheet" href="/admin/static/models.css">
+  <link rel="stylesheet" href="/admin/static/play.css">
   <link rel="stylesheet" href="/admin/static/_vendored/select-native/select-native.css">
   <link rel="stylesheet" href="/admin/static/_vendored/button/button.css">
   <link rel="stylesheet" href="/admin/static/_vendored/card/card.css">
@@ -224,9 +225,10 @@
          (rows.css data-wide="split"); the phone uses #modelSheet instead. -->
     <aside id="modelsDetail" data-surface="models.detail-pane" class="card wide-detail" aria-label="Model detail"></aside>
 
-    <section id="panePlayground" data-surface="playground.screen" class="pane" hidden role="tabpanel">
-      <!-- Page header: the vendored home-head (_vendored/home-head): title, the live
-           header line (what is wrong, else one plain fact), theme toggle and gear. -->
+    <section id="panePlayground" data-surface="playground.screen" class="pane" hidden role="tabpanel" data-wide="cols">
+      <!-- Page header: the vendored home-head (_vendored/home-head): title, the
+           header line (rows.js setHeadLine: a mode with no model; else the mode
+           in use and its model count), theme toggle and gear. -->
       <div class="card home-head">
         <span class="home-title"><svg class="icon" aria-hidden="true"><use href="#i-flask-conical"></use></svg>Playground</span>
         <span id="playHeadLine" class="status head-line" role="status" aria-live="polite">Reading models…</span>
@@ -234,92 +236,94 @@
         <button type="button" class="icon-button home-toggle home-settings" data-track="settings-open" aria-label="Settings" title="Settings"><svg class="icon" aria-hidden="true"><use href="#i-settings"></use></svg></button>
       </div>
 
-      <!-- The testers are vendored disclosure cards, folded by default,
-           so one opens at a time by choice. -->
-      <details class="card card--collapsible" data-surface="playground.tester">
-        <summary data-track="playground-section" class="collapse-summary">
-          <span class="collapse-main">
-            <svg class="icon" aria-hidden="true"><use href="#i-flask-conical"></use></svg>
-            <h3 class="collapse-title">Playground</h3>
-          </span>
-          <span class="collapse-chevron" aria-hidden="true">›</span>
-        </summary>
-        <div class="collapse-body">
+      <!-- One composer: the modes are true alternatives, so one segmented
+           switch; the last mode is remembered on this device. -->
+      <div id="playMode" class="segmented play-mode" role="group" aria-label="Playground mode" data-surface="playground.mode">
+        <button type="button" class="segmented-item" data-mode="chat" aria-pressed="true" data-track="play-mode-chat">Chat</button>
+        <button type="button" class="segmented-item" data-mode="transcribe" aria-pressed="false" data-track="play-mode-transcribe">Transcribe</button>
+      </div>
 
-        <div class="opt-stack">
-          <label for="playgroundModel">Model</label>
-          <select data-track="playground-model" id="playgroundModel" aria-label="Model"></select>
-        </div>
-
-        <div class="opt-stack">
-          <label for="playgroundSystem">System</label>
-          <textarea id="playgroundSystem" rows="2" placeholder="optional system prompt"></textarea>
-        </div>
-
-        <div class="opt-stack">
-          <label for="playgroundPrompt">Prompt</label>
-          <textarea id="playgroundPrompt" rows="6" placeholder="Hello"></textarea>
-        </div>
-
-        <details class="opt-stack" id="playgroundMore" data-surface="playground.more-options">
-          <summary data-track="playground-more-options" class="opt-group-title" style="cursor: pointer; list-style: revert;">More options</summary>
-
-          <div class="opt-stack">
-            <label>Max tokens</label>
-            <div class="maxtokens-row">
-              <div id="playgroundMaxTokensSeg" class="preset-tabs stretch" role="tablist" aria-label="Max tokens preset">
-                <button data-track="playground-max-256" type="button" data-value="256">256</button>
-                <button data-track="playground-max-512" type="button" data-value="512" class="active">512</button>
-                <button data-track="playground-max-2048" type="button" data-value="2048">2048</button>
-                <button data-track="playground-max-8192" type="button" data-value="8192">8192</button>
-              </div>
-              <input id="playgroundMaxTokens" type="number" min="1" max="32000" value="512" aria-label="Max tokens override">
+      <!-- Composer left, result right on a wide window; one column below it.
+           Each mode owns its composer and its result, so a switch never
+           cancels a request or shows another mode's result. -->
+      <div class="play-cols wide-cols">
+        <div class="play-col">
+          <section class="card play-composer" id="chatCard" data-surface="playground.chat" data-mode="chat" aria-label="Chat">
+            <div class="card-header"><h2><svg class="icon" aria-hidden="true"><use href="#i-flask-conical"></use></svg>Chat</h2></div>
+            <div class="opt-stack">
+              <label for="playgroundModel">Model</label>
+              <select class="select-native" data-track="playground-model" id="playgroundModel" aria-label="Model"></select>
             </div>
-          </div>
-        </details>
 
-        <div class="playground-send-row">
-          <button data-track="playground-send" id="playgroundSendBtn" type="button" class="ghost-btn primary"><svg class="icon" aria-hidden="true"><use href="#i-play"></use></svg>Send</button>
-          <button data-track="playground-clear" id="playgroundClearBtn" type="button" class="ghost-btn">Clear</button>
+            <div class="opt-stack">
+              <label for="playgroundPrompt">Prompt</label>
+              <textarea id="playgroundPrompt" rows="6" placeholder="Hello"></textarea>
+            </div>
+
+            <details class="opt-stack" id="playgroundMore" data-surface="playground.more-options">
+              <summary data-track="playground-more-options" class="opt-group-title" style="cursor: pointer; list-style: revert;">More options</summary>
+
+              <div class="opt-stack">
+                <label for="playgroundSystem">System</label>
+                <textarea id="playgroundSystem" rows="2" placeholder="optional system prompt"></textarea>
+              </div>
+
+              <div class="opt-stack">
+                <label>Max tokens</label>
+                <div class="maxtokens-row">
+                  <div id="playgroundMaxTokensSeg" class="segmented" role="group" aria-label="Max tokens preset">
+                    <button type="button" class="segmented-item" aria-pressed="false" data-value="256" data-track="playground-max-256">256</button>
+                    <button type="button" class="segmented-item" aria-pressed="true" data-value="512" data-track="playground-max-512">512</button>
+                    <button type="button" class="segmented-item" aria-pressed="false" data-value="2048" data-track="playground-max-2048">2048</button>
+                    <button type="button" class="segmented-item" aria-pressed="false" data-value="8192" data-track="playground-max-8192">8192</button>
+                  </div>
+                  <input id="playgroundMaxTokens" type="number" min="1" max="32000" value="512" aria-label="Max tokens override">
+                </div>
+              </div>
+            </details>
+
+            <div class="playground-send-row">
+              <button data-track="playground-send" id="playgroundSendBtn" type="button" class="button-primary"><svg class="icon" aria-hidden="true"><use href="#i-play"></use></svg>Send</button>
+              <button data-track="playground-clear" id="playgroundClearBtn" type="button" class="button-ghost">Clear</button>
+            </div>
+          </section>
+          <section class="card play-composer" id="transcribeCard" data-surface="playground.transcribe" data-mode="transcribe" aria-label="Transcribe" hidden>
+            <div class="card-header"><h2><svg class="icon" aria-hidden="true"><use href="#i-radio"></use></svg>Transcribe</h2></div>
+            <div id="transcribeNone" class="empty-state" data-surface="playground.transcribe-none" hidden><svg class="icon empty-state-icon" aria-hidden="true"><use href="#i-radio"></use></svg><p class="empty-state-message">No transcription model is configured on this hub.</p></div>
+            <div class="opt-stack">
+              <label for="transcribeFile">Audio file</label>
+              <div class="file-row">
+                <button data-track="transcribe-choose-file" id="transcribeFileBtn" type="button" class="button-surface"><svg class="icon" aria-hidden="true"><use href="#i-paperclip"></use></svg>Choose file</button>
+                <span id="transcribeFileName" class="file-name muted small">No file selected</span>
+                <input id="transcribeFile" type="file" accept="audio/*" hidden aria-label="Audio file to transcribe">
+              </div>
+            </div>
+
+            <div class="playground-send-row">
+              <button data-track="transcribe-run" id="transcribeBtn" type="button" class="button-primary" disabled><svg class="icon" aria-hidden="true"><use href="#i-play"></use></svg>Transcribe</button>
+            </div>
+          </section>
         </div>
-        <p id="playgroundLatency" class="muted small" style="margin: 8px 0 0;"></p>
+        <div class="play-col">
+          <section class="card play-result" id="chatResult" data-surface="playground.chat-result" data-mode="chat" aria-label="Chat result" aria-live="polite">
+            <p class="play-result-empty muted" data-empty>Press Send and the reply shows here.</p>
+            <p id="playgroundLatency" class="muted small" style="margin: 8px 0 0;"></p>
 
-        <h3 class="opt-group-title">Reply</h3>
-        <pre id="playgroundReply" class="logpane" aria-label="Model reply"></pre>
-        <h3 class="opt-group-title">Usage</h3>
-        <div id="playgroundUsage" class="kv-grid usage"></div>
+            <h3 class="opt-group-title" data-label>Reply</h3>
+            <pre id="playgroundReply" class="logpane" aria-label="Model reply"></pre>
+            <h3 class="opt-group-title" data-label>Usage</h3>
+            <div id="playgroundUsage" class="kv-grid usage"></div>
+          </section>
+          <section class="card play-result" id="transcribeResultCard" data-surface="playground.transcribe-result" data-mode="transcribe" aria-label="Transcribe result" aria-live="polite" hidden>
+            <p class="play-result-empty muted" data-empty>Press Transcribe and the text shows here.</p>
+            <p id="transcribeLatency" class="muted small" style="margin: 8px 0 0;"></p>
+
+            <h3 class="opt-group-title" data-label>Transcript</h3>
+            <pre id="transcribeResult" class="logpane" aria-label="Transcript"></pre>
+            <p id="transcribeServedModel" class="muted small"></p>
+          </section>
         </div>
-      </details>
-
-      <details class="card card--collapsible" id="transcribeCard" data-surface="playground.transcribe">
-        <summary data-track="transcribe-section" class="collapse-summary">
-          <span class="collapse-main">
-            <svg class="icon" aria-hidden="true"><use href="#i-radio"></use></svg>
-            <h3 class="collapse-title">Transcribe</h3>
-          </span>
-          <span class="collapse-chevron" aria-hidden="true">›</span>
-        </summary>
-        <div class="collapse-body">
-
-        <div class="opt-stack">
-          <label for="transcribeFile">Audio file</label>
-          <div class="file-row">
-            <button data-track="transcribe-choose-file" id="transcribeFileBtn" type="button" class="ghost-btn"><svg class="icon" aria-hidden="true"><use href="#i-paperclip"></use></svg>Choose file</button>
-            <span id="transcribeFileName" class="file-name muted small">No file selected</span>
-            <input id="transcribeFile" type="file" accept="audio/*" hidden aria-label="Audio file to transcribe">
-          </div>
-        </div>
-
-        <div class="playground-send-row">
-          <button data-track="transcribe-run" id="transcribeBtn" type="button" class="ghost-btn primary" disabled><svg class="icon" aria-hidden="true"><use href="#i-play"></use></svg>Transcribe</button>
-        </div>
-        <p id="transcribeLatency" class="muted small" style="margin: 8px 0 0;"></p>
-
-        <h3 class="opt-group-title">Transcript</h3>
-        <pre id="transcribeResult" class="logpane" aria-label="Transcript"></pre>
-        <p id="transcribeServedModel" class="muted small"></p>
-        </div>
-      </details>
+      </div>
     </section>
 
     <!-- Build identity: which build the PWA is running. Filled by main.js. -->

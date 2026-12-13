@@ -1,35 +1,136 @@
-/* Playground tab — stacked label/input pairs, More-options details,
- * segmented max-tokens with a numeric override, full-width Send.
- * Plus the Transcribe card: one audio upload → hub transcription proxy.
+/* Playground tab — one composer with Chat and Transcribe: stacked
+ * label/input pairs, rare parameters under More options, segmented max-tokens
+ * with a numeric override, full-width Send. Each mode owns its composer card
+ * and its result card; the switch only shows and hides them, so a request in
+ * flight keeps running and every mode keeps its last result.
  */
 
-import { els } from './state.js';
+import { els, PLAYGROUND_MODE_KEY } from './state.js';
 import { api, jsonApi, toast } from './api.js';
-import { renderHeadStatus } from './_vendored/home-head/home-head.js';
+import { setHeadLine } from './rows.js';
+
+const PLAY_MODES = ['chat', 'transcribe'];
+const MODE_LABEL = { chat: 'Chat', transcribe: 'Transcribe' };
+// What each mode can run: null until the model list is read, then its count.
+const modeModels = { chat: null, transcribe: null };
+// A failed model read: the header line says so instead of a count.
+let modelsUnconfirmed = false;
+let playMode = 'chat';
+
+function readStoredMode() {
+  try {
+    const stored = localStorage.getItem(PLAYGROUND_MODE_KEY);
+    return PLAY_MODES.indexOf(stored) !== -1 ? stored : 'chat';
+  } catch (_) { return 'chat'; }   // private mode / blocked storage: Chat
+}
+
+/* Show one mode: its switch segment, its composer and its result. Nothing
+ * else is touched, so another mode's request and result live on. */
+export function setPlayMode(mode) {
+  if (PLAY_MODES.indexOf(mode) === -1) mode = 'chat';
+  playMode = mode;
+  if (els.playMode) {
+    els.playMode.querySelectorAll('.segmented-item').forEach(function (b) {
+      b.setAttribute('aria-pressed', String(b.dataset.mode === mode));
+    });
+  }
+  document.querySelectorAll('#panePlayground .play-composer, #panePlayground .play-result').forEach(function (card) {
+    card.hidden = card.dataset.mode !== mode;
+  });
+  try { localStorage.setItem(PLAYGROUND_MODE_KEY, mode); } catch (_) { /* private mode */ }
+  renderPlayHeadLine();
+}
+
+/* A mode with no model says so in the header line while it is shown; with
+ * no transcription model the Transcribe card shows its empty state in place
+ * of the form. */
+function setModeModels(mode, count) {
+  modeModels[mode] = count;
+  if (mode === 'transcribe' && els.transcribeNone && els.transcribeCard) {
+    const empty = count === 0;
+    els.transcribeNone.hidden = !empty;
+    Array.prototype.forEach.call(els.transcribeCard.children, function (child) {
+      if (child !== els.transcribeNone && !child.classList.contains('card-header')) child.hidden = empty;
+    });
+  }
+}
+
+function renderPlayHeadLine() {
+  const el = els.playHeadLine;
+  if (!el) return;
+  if (modelsUnconfirmed) {
+    setHeadLine(el, [{ text: 'Not confirmed', tone: 'attention' }]);
+    return;
+  }
+  const n = modeModels[playMode];
+  if (n === null) return;   // still reading: keep "Reading models…"
+  const parts = n === 0
+    ? [{ text: playMode === 'transcribe' ? 'No transcription model' : 'No chat model', tone: 'attention' }]
+    : [];
+  setHeadLine(el, parts, MODE_LABEL[playMode] + ' · ' + n + (n === 1 ? ' model' : ' models'));
+}
+
+/* Each result card shows a one-line placeholder until its mode has produced
+ * something (a status line, a reply or a transcript). A static `[data-label]`
+ * heading is not content: it neither hides the placeholder nor shows while
+ * the card is empty (`.is-empty`, panels.css). */
+function wireResultPlaceholders() {
+  document.querySelectorAll('#panePlayground .play-result').forEach(function (card) {
+    const placeholder = card.querySelector('[data-empty]');
+    if (!placeholder) return;
+    const sync = function () {
+      const filled = Array.prototype.some.call(card.children, function (child) {
+        if (child === placeholder || child.hidden || child.hasAttribute('data-label')) return false;
+        return child.textContent.trim() !== '';
+      });
+      if (placeholder.hidden !== filled) placeholder.hidden = filled;
+      card.classList.toggle('is-empty', !filled);
+    };
+    new MutationObserver(function (records) {
+      if (records.every(function (r) { return r.target === placeholder; })) return;
+      sync();
+    }).observe(card, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['hidden'] });
+    sync();
+  });
+}
+
+function wirePlayModes() {
+  if (els.playMode) {
+    els.playMode.addEventListener('click', function (ev) {
+      const seg = ev.target.closest('.segmented-item');
+      if (seg) setPlayMode(seg.dataset.mode);
+    });
+  }
+  wireResultPlaceholders();
+  setPlayMode(readStoredMode());
+}
 
 export async function fetchPlaygroundModels() {
   try {
     const body = await jsonApi('/admin/api/playground/models');
     const models = body.models || [];
-    if (!els.playgroundModel) return;
-    els.playgroundModel.innerHTML = '';
-    models.forEach(function (m) {
-      const opt = document.createElement('option');
-      opt.value = m.id;
-      opt.textContent = m.display_name + ' (' + m.backend + ')';
-      opt.dataset.backend = m.backend;
-      els.playgroundModel.appendChild(opt);
-    });
-    renderHeadStatus(els.playHeadLine, models.length ? [] : [{ text: 'No chat models', tone: 'attention' }],
-      models.length + (models.length === 1 ? ' chat model' : ' chat models'));
+    modelsUnconfirmed = false;
+    setModeModels('chat', models.length);
+    setModeModels('transcribe', (body.transcribe_models || []).length);
+    if (els.playgroundModel) {
+      els.playgroundModel.innerHTML = '';
+      models.forEach(function (m) {
+        const opt = document.createElement('option');
+        opt.value = m.id;
+        opt.textContent = m.display_name + ' (' + m.backend + ')';
+        opt.dataset.backend = m.backend;
+        els.playgroundModel.appendChild(opt);
+      });
+    }
   } catch (exc) {
     if (String(exc.message) === 'auth required') return;
-    renderHeadStatus(els.playHeadLine, [{ text: 'Not confirmed', tone: 'attention' }]);
+    modelsUnconfirmed = true;
   }
+  renderPlayHeadLine();
 }
 
-/* Hidden-input file picker: a ghost "Choose file" button proxies the
- * native input; the selected filename shows in the label to its right. */
+/* Hidden-input file picker: a "Choose file" button proxies the native
+ * input; the selected filename shows in the label to its right. */
 function wireFilePicker(input, btn, nameEl) {
   if (!input || !btn) return;
   btn.addEventListener('click', function () { input.click(); });
@@ -41,6 +142,7 @@ function wireFilePicker(input, btn, nameEl) {
 }
 
 export function wirePlayground() {
+  wirePlayModes();
   if (els.playgroundSendBtn) {
     els.playgroundSendBtn.addEventListener('click', sendPrompt);
   }
@@ -52,28 +154,26 @@ export function wirePlayground() {
       els.playgroundLatency.textContent = '';
     });
   }
-  // Segmented max-tokens — clicking a preset highlights it AND mirrors
-  // the value into the numeric override. Typing into the override clears
-  // the active preset highlight (numeric override wins).
+  // Segmented max-tokens: a preset presses its segment AND mirrors the value
+  // into the numeric override. Typing into the override presses the matching
+  // preset, or none (the numeric override wins).
   if (els.playgroundMaxTokensSeg) {
     els.playgroundMaxTokensSeg.addEventListener('click', function (ev) {
       const btn = ev.target.closest('button[data-value]');
       if (!btn) return;
       const val = parseInt(btn.dataset.value, 10) || 512;
-      els.playgroundMaxTokensSeg.querySelectorAll('button').forEach(function (b) {
-        b.classList.toggle('active', b === btn);
+      els.playgroundMaxTokensSeg.querySelectorAll('.segmented-item').forEach(function (b) {
+        b.setAttribute('aria-pressed', String(b === btn));
       });
       if (els.playgroundMaxTokens) els.playgroundMaxTokens.value = String(val);
     });
   }
   if (els.playgroundMaxTokens) {
     els.playgroundMaxTokens.addEventListener('input', function () {
-      // User typed into the override — clear preset highlights so it's
-      // visually clear the value comes from the input, not a preset.
       if (!els.playgroundMaxTokensSeg) return;
       const current = String(parseInt(els.playgroundMaxTokens.value, 10) || 0);
-      els.playgroundMaxTokensSeg.querySelectorAll('button').forEach(function (b) {
-        b.classList.toggle('active', b.dataset.value === current);
+      els.playgroundMaxTokensSeg.querySelectorAll('.segmented-item').forEach(function (b) {
+        b.setAttribute('aria-pressed', String(b.dataset.value === current));
       });
     });
   }

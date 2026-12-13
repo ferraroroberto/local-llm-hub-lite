@@ -15,7 +15,7 @@ Walked 2026-11-18 against build `03ee6f3`, at widths 390, 1280, themes light, da
 | [Chrome](#chrome) | 10 |
 | [Hub tab](#hub-tab) | 12 |
 | [Models tab](#models-tab) | 11 |
-| [Play tab](#play-tab) | 5 |
+| [Play tab](#play-tab) | 9 |
 | [Settings](#settings) | 11 |
 | [Keys and gestures](#keys-and-gestures) | 1 |
 
@@ -46,7 +46,7 @@ flowchart LR
   s37(["Model row · Models tab"])
   s38(["Model row menu · Models tab"])
   s39(["Model sheet · Models tab"])
-  s45(["Playground · Play tab"])
+  s46(["Chat · Play tab"])
   s0 -->|"Hub"| s10
   s0 -->|"Models"| s33
   s0 -->|"Play"| s44
@@ -59,7 +59,7 @@ flowchart LR
   s37 -->|"Start, Stop"| s2
   s38 -->|"Force stop"| s3
   s39 -->|"Force stop"| s3
-  s45 -->|"validation or failure"| s2
+  s46 -->|"validation or failure"| s2
 ```
 
 ### `chrome.nav` Nav
@@ -577,10 +577,14 @@ One-off requests through the admin API (never counted as client traffic in the h
 ```mermaid
 flowchart LR
   s44["Play tab"]
-  s45["Playground"]
-  s46["More options"]
-  s47["Transcribe"]
-  s48["File picker"]
+  s45["Mode switch"]
+  s46["Chat"]
+  s47["Chat result"]
+  s48["More options"]
+  s49["Transcribe"]
+  s50["No transcription model"]
+  s51["Transcribe result"]
+  s52["File picker"]
   s0(["Nav · Chrome"])
   s13(["No requests yet · Hub tab"])
   s14(["No errors · Hub tab"])
@@ -588,60 +592,100 @@ flowchart LR
   s0 -->|"Play"| s44
   s13 -->|"Send a test request"| s44
   s14 -->|"Send a test request"| s44
-  s44 -->|"Playground"| s45
-  s44 -->|"Transcribe"| s47
-  s45 -->|"More options"| s46
-  s45 -->|"validation or failure"| s2
-  s47 -->|"Choose file"| s48
+  s44 -->|"the mode switch"| s45
+  s45 -->|"Chat"| s46
+  s45 -->|"Transcribe"| s49
+  s46 -->|"More options"| s48
+  s46 -->|"Send"| s47
+  s46 -->|"validation or failure"| s2
+  s49 -->|"Choose file"| s52
+  s49 -->|"no transcription model"| s50
+  s49 -->|"Transcribe"| s51
 ```
 
 ### `playground.screen` Play tab
 
 - **Root:** `data-surface`
 - **Reach:** the Play tab
-- **Holds:** the Playground card and the Transcribe card, both folded
-- **Leads to:**
-  - [Playground](#playgroundtester-playground) (Playground)
-  - [Transcribe](#playgroundtranscribe-transcribe) (Transcribe)
+- **Holds:** the mode switch, then the shown mode's composer and its result, side by side on a wide window and one under the other on a phone
+- **Leads to:** [Mode switch](#playgroundmode-mode-switch) (the mode switch)
 
-### `playground.tester` Playground
+### `playground.mode` Mode switch
 
 - **Root:** `data-surface`
-- **Reach:** the Play tab's first card, folded
+- **Reach:** the top of the Play tab
+- **Holds:** Chat and Transcribe, one pressed
+- **Does:**
+  - a mode shows its own composer and result and hides the other's; a request in flight keeps running and each mode keeps its last result
+  - the header line names the mode and its model count, or "No chat model" or "No transcription model"
+  - the last mode is remembered on this device
+- **Leads to:**
+  - [Chat](#playgroundchat-chat) (Chat)
+  - [Transcribe](#playgroundtranscribe-transcribe) (Transcribe)
+
+### `playground.chat` Chat
+
+- **Root:** `data-surface`
+- **Reach:** the Chat mode's composer
 - **Holds:**
   - a model picker listing the chat backends
-  - a System field and a Prompt field
+  - a Prompt field
   - More options
   - Send and Clear
-  - the round-trip time, the Reply and a Usage grid of input, output and cache tokens
 - **Does:**
-  - Send posts the prompt and shows the reply, its time and its token usage
+  - Send posts the prompt and shows the reply, its time and its token usage in the Chat result
   - Clear empties the reply, the usage and the time
-- **States:**
-  - with no model or no prompt a toast says "Pick a model first." or "Prompt is empty." and nothing is sent
-  - the reply reads "…" while waiting and "[status] message" on a failure
+- **States:** with no model or no prompt a toast says "Pick a model first." or "Prompt is empty." and nothing is sent
 - **Leads to:**
   - [More options](#playgroundmore-options-more-options) (More options)
+  - [Chat result](#playgroundchat-result-chat-result) (Send)
   - [Toast](#chrometoast-toast) (validation or failure)
+
+### `playground.chat-result` Chat result
+
+- **Root:** `data-surface`
+- **Reach:** beside the Chat composer on a wide window, under it on a phone
+- **Holds:** the round-trip time, the Reply and a Usage grid of input, output and cache tokens
+- **States:**
+  - before any reply it reads "Press Send and the reply shows here."
+  - the reply reads "…" while waiting and "[status] message" on a failure
 
 ### `playground.more-options` More options
 
 - **Root:** `data-surface`
-- **Reach:** the folded More options row inside the Playground card
-- **Holds:** the Max tokens presets 256, 512, 2048 and 8192, and a number field
-- **Does:** a preset fills the number field, and typing in the field lights the matching preset, or none
+- **Reach:** the folded More options row inside the Chat composer
+- **Holds:**
+  - a System field
+  - the Max tokens presets 256, 512, 2048 and 8192, and a number field
+- **Does:** a preset fills the number field, and typing in the field presses the matching preset, or none
 
 ### `playground.transcribe` Transcribe
 
 - **Root:** `data-surface`
-- **Reach:** the Play tab's second card, folded
+- **Reach:** the Transcribe mode's composer
 - **Holds:**
   - Choose file and the chosen name
   - Transcribe, disabled until a file is chosen
-  - the round-trip time, the Transcript and the model that served it
-- **Does:** Transcribe sends the audio through the hub and prints the text
-- **States:** the transcript reads "…" while waiting and "[status] message" on a failure
-- **Leads to:** [File picker](#playgroundfile-picker-file-picker) (Choose file)
+- **Does:** Transcribe sends the audio through the hub and prints the text in the Transcribe result
+- **Leads to:**
+  - [File picker](#playgroundfile-picker-file-picker) (Choose file)
+  - [No transcription model](#playgroundtranscribe-none-no-transcription-model) (no transcription model)
+  - [Transcribe result](#playgroundtranscribe-result-transcribe-result) (Transcribe)
+
+### `playground.transcribe-none` No transcription model
+
+- **Root:** `data-surface`
+- **Reach:** the Transcribe composer when no whisper model is enabled
+- **Holds:** "No transcription model is configured on this hub." in place of the form
+
+### `playground.transcribe-result` Transcribe result
+
+- **Root:** `data-surface`
+- **Reach:** beside the Transcribe composer on a wide window, under it on a phone
+- **Holds:** the round-trip time, the Transcript and the model that served it
+- **States:**
+  - before any transcript it reads "Press Transcribe and the text shows here."
+  - the transcript reads "…" while waiting and "[status] message" on a failure
 
 ### `playground.file-picker` File picker
 
@@ -828,7 +872,7 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-  s49["Nav keys"]
+  s53["Nav keys"]
 ```
 
 ### `keys.nav-arrows` Nav keys
@@ -889,8 +933,12 @@ flowchart LR
 | [Model sheet](#modelsmodel-sheet-model-sheet) | Model log | [Model log](#modelsmodel-log-model-log) |
 | [Model sheet](#modelsmodel-sheet-model-sheet) | Force stop | [Confirm dialog](#chromeconfirm-dialog-confirm-dialog) |
 | [Model detail pane](#modelsdetail-pane-model-detail-pane) | Model log | [Model log](#modelsmodel-log-model-log) |
-| [Play tab](#playgroundscreen-play-tab) | Playground | [Playground](#playgroundtester-playground) |
-| [Play tab](#playgroundscreen-play-tab) | Transcribe | [Transcribe](#playgroundtranscribe-transcribe) |
-| [Playground](#playgroundtester-playground) | More options | [More options](#playgroundmore-options-more-options) |
-| [Playground](#playgroundtester-playground) | validation or failure | [Toast](#chrometoast-toast) |
+| [Play tab](#playgroundscreen-play-tab) | the mode switch | [Mode switch](#playgroundmode-mode-switch) |
+| [Mode switch](#playgroundmode-mode-switch) | Chat | [Chat](#playgroundchat-chat) |
+| [Mode switch](#playgroundmode-mode-switch) | Transcribe | [Transcribe](#playgroundtranscribe-transcribe) |
+| [Chat](#playgroundchat-chat) | More options | [More options](#playgroundmore-options-more-options) |
+| [Chat](#playgroundchat-chat) | Send | [Chat result](#playgroundchat-result-chat-result) |
+| [Chat](#playgroundchat-chat) | validation or failure | [Toast](#chrometoast-toast) |
 | [Transcribe](#playgroundtranscribe-transcribe) | Choose file | [File picker](#playgroundfile-picker-file-picker) |
+| [Transcribe](#playgroundtranscribe-transcribe) | no transcription model | [No transcription model](#playgroundtranscribe-none-no-transcription-model) |
+| [Transcribe](#playgroundtranscribe-transcribe) | Transcribe | [Transcribe result](#playgroundtranscribe-result-transcribe-result) |
