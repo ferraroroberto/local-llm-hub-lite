@@ -1,7 +1,7 @@
 """Hub tab API — status, live request stream, log tail, install.
 
 Endpoints (all under /admin/api/hub):
-  * GET  /status            — pid, uptime, local/lan URLs, build identity
+  * GET  /status            — pid, uptime, local/lan URLs, counters and their summary
   * GET  /log/tail          — SSE stream of root-logger lines
   * GET  /log/recent        — non-SSE seed (last N lines)
   * GET  /stats             — 5-minute ring of RAM/CPU/GPU samples (sparklines)
@@ -53,6 +53,7 @@ async def hub_status(request: Request) -> Dict[str, Any]:
     port = _hub_port()
     lan = lan_ip()
     uptime_s = max(0.0, time.time() - OBS.started_at())
+    counters = OBS.counters_snapshot()
     return {
         "running": True,  # we ARE the hub — if you can read this, it's up
         "pid": os.getpid(),
@@ -62,8 +63,15 @@ async def hub_status(request: Request) -> Dict[str, Any]:
         "started_at": OBS.started_at(),
         "uptime_s": round(uptime_s, 1),
         "host": resolve_host().id,
-        # Rides along so the page's one 4 s poll refreshes both the pill and the counters.
-        "counters": OBS.counters_snapshot(),
+        # Rides along so the page's one 4 s poll refreshes the header line, the
+        # glance figures and the By model sheet together.
+        "counters": counters,
+        "summary": {
+            "requests": sum(c["requests"] for c in counters),
+            "errors": sum(c["errors"] for c in counters),
+            "p50_ms": OBS.overall_p50_ms(),
+            "since_uptime_s": round(uptime_s, 1),
+        },
     }
 
 

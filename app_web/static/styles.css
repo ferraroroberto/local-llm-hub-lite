@@ -228,11 +228,6 @@ code { font-family: inherit; }   /* beat the UA's default monospace */
 pre code { font-family: inherit; } /* …but code inside a pre stays mono */
 .muted { color: var(--muted); }
 .small { font-size: var(--font-caption); }
-/* "requested → served @host" tail on a request row whose model was resolved to
- * a different one (role chain / fallback) and/or served by another machine —
- * see api.js modelLabel. */
-.model-served { color: var(--muted); }
-.model-host { color: var(--muted); }
 
 /* ---------- icons (vendored Lucide sprite — _vendored/icons) ----------
  * The `.icon` rule is the required CSS contract from the vendored component's
@@ -340,8 +335,6 @@ h2 { display: flex; align-items: center; gap: 8px; }
  * outside); the header is border-box, so it adds the borders back to stay a
  * peer of the cards below it. `.app` lifts specificity over the vendored rule. */
 .app .card.home-head { min-height: calc(var(--row-md) + 2px); }
-/* Load card: how long the hub has been up, beside the title. */
-.hub-up { font-size: var(--font-body-sm); }
 
 /* ---------- buttons ---------- */
 /* The vendored tiers paint a button but do not lay out its content: a glyph
@@ -486,24 +479,12 @@ h2 { display: flex; align-items: center; gap: 8px; }
   font-weight: 600;
 }
 
-/* ---------- card lists (Hub: live requests, recent errors) ---------- */
-.card-list { list-style: none; padding: 0; margin: 0; }
-.card-list.dense > li {
-  padding: 6px 0;
-  border-bottom: 1px solid var(--line-muted);
-  font-size: var(--font-caption);
-  display: grid;
-  grid-template-columns: 60px 1fr auto auto;
-  gap: 8px;
-}
-.card-list.dense > li:last-child { border-bottom: 0; }
-.card-list .req-caller { overflow-wrap: anywhere; }
-.card-list .req-status.ok { color: var(--on); }
-.card-list .req-status.err { color: var(--danger); }
-.card-list .req-status.warn { color: var(--attention); }
-
 /* ---------- counters table (scrollable wrap on phone) ---------- */
 .counters-wrap { overflow-x: auto; }
+.table-scroll-hint { display: none; margin: 6px 0 0; font-size: var(--font-body-sm); }
+@media (max-width: 520px) {
+  .table-scroll-hint { display: block; }
+}
 .counters {
   width: 100%;
   border-collapse: collapse;
@@ -573,6 +554,58 @@ h2 { display: flex; align-items: center; gap: 8px; }
   color: var(--muted);
 }
 .sparkline svg { display: block; width: 100%; height: 64px; margin-top: 4px; }
+@media (max-width: 480px) {
+  .sparkline { min-width: 0; }
+  .sparkline svg { height: 48px; }
+}
+
+/* ---------- Hub tab ----------
+ * The glance on the left, the Activity feed on the right on a wide window
+ * (rows.css .wide-cols); one column below it. The glance's figures are
+ * numbers first. */
+.hub-cols, .hub-col { display: flex; flex-direction: column; gap: var(--gap); min-width: 0; }
+.hub-window { font-size: var(--font-caption); text-align: right; }
+.hub-figures { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gap); }
+.hub-figure { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.hub-figure-value {
+  font-size: var(--font-heading-lg);
+  font-weight: 700;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.hub-figure-value[data-tone="attention"] { color: var(--attention-text); }
+.hub-figure-label { font-size: var(--font-caption); color: var(--muted); }
+.hub-series { margin-top: 10px; flex-wrap: wrap; }
+.hub-series .segmented-item { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.hub-proc { margin: 10px 0 0; font-size: var(--font-body-sm); }
+.activity-tools {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: 10px 14px;
+}
+.activity-tools .action-row-filter { flex: 1 1 0; min-width: 0; margin: 0; }
+.activity-list:empty { display: none; }
+.activity-clock {
+  flex: none;
+  padding: 0 14px 0 4px;
+  color: var(--muted);
+  font-size: var(--font-caption);
+  font-variant-numeric: tabular-nums;
+}
+.activity-links { border-top: 1px solid var(--line-muted); }
+.request-error { color: var(--danger-text); overflow-wrap: anywhere; }
+/* A table in a sheet is the sheet's content, not a dense card's side facts:
+ * body-sm at every width. Wider than a phone, it scrolls in its wrap under
+ * a .table-scroll-hint. */
+.detail-dialog .counters,
+.detail-dialog .counters thead th { font-size: var(--font-body-sm); }
+/* Two classes, so it outranks the vendored modal's width, which loads after this file. */
+.detail-dialog.wide-dialog { width: min(760px, 96vw); }
+@media (min-width: 1100px) and (pointer: fine) {
+  .hub-cols.wide-cols { display: grid; align-items: start; }
+}
 
 /* ---------- Models tab: .app-item rows (canonical pattern) ----------
  * Flat full-bleed rows inside one wrapping `.card` (design.md `list-row`

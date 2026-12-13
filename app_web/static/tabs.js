@@ -25,4 +25,8 @@ export function wireTabs() {
       onTabChangeCallbacks.forEach(function (fn) { try { fn(tab); } catch (_) {} });
     },
   });
+  // An in-page shortcut to another tab (an empty state's "Send a test request").
+  document.querySelectorAll('[data-open-tab]').forEach(function (btn) {
+    btn.addEventListener('click', function () { setTab(btn.dataset.openTab); });
+  });
 }

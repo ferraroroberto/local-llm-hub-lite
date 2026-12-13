@@ -4,7 +4,7 @@
 
 Every surface a person can reach in this app, each under a stable id that its root element carries as `data-surface`. Each area has a diagram of how its surfaces connect; a rounded node is a surface in another area.
 
-The admin SPA served at /admin/ is one page with three tabs, Hub, Models and Play, switched by the floating nav pill (a left rail from 1100 px on a fine pointer). Every card is a native details disclosure, so Enter and Space on its summary open and close it. Loopback callers are trusted and never see the sign-in sheet; a caller from another address sees it on the first 401. Settings has no tab of its own; the gear in every tab's header opens it. The text-size and theme choices are stored in the browser (localStorage), the open tab too, and the Models tab's Active only filter. A ?token= query parameter on the page URL is stored as the bearer token and then stripped from the address bar.
+The admin SPA served at /admin/ is one page with three tabs, Hub, Models and Play, switched by the floating nav pill (a left rail from 1100 px on a fine pointer). A folded card is a native details disclosure, so Enter and Space on its summary open and close it; a sheet closes on its close button or Esc. Loopback callers are trusted and never see the sign-in sheet; a caller from another address sees it on the first 401. Settings has no tab of its own; the gear in every tab's header opens it. The text-size and theme choices are stored in the browser (localStorage), the open tab too, and the Models tab's Active only filter. A ?token= query parameter on the page URL is stored as the bearer token and then stripped from the address bar.
 
 Walked 2026-11-18 against build `03ee6f3`, at widths 390, 1280, themes light, dark.
 
@@ -39,6 +39,7 @@ flowchart LR
   s29(["Models tab · Models tab"])
   s34(["Play tab · Play tab"])
   s20(["Settings page · Settings"])
+  s12(["Activity · Hub tab"])
   s25(["Health and install · Settings"])
   s31(["Backend tile · Models tab"])
   s35(["Playground · Play tab"])
@@ -47,6 +48,7 @@ flowchart LR
   s0 -->|"Play"| s34
   s1 -->|"gear"| s20
   s8 -->|"Signed in."| s2
+  s12 -->|"info button"| s4
   s25 -->|"Fix, Fix all"| s2
   s31 -->|"Force stop"| s3
   s31 -->|"Start, Stop, Ping"| s2
@@ -109,7 +111,7 @@ flowchart LR
 ### `chrome.info-sheet` Info sheet
 
 - **Root:** `data-surface`
-- **Reach:** an info button beside a value that needs an explanation; no tab carries one yet
+- **Reach:** an info button beside a value that needs an explanation, such as the one on the Hub's Activity card
 - **Holds:** a title and a few short paragraphs explaining one value
 - **Does:** the close button or Esc closes it
 - **Why:** an explanation lives one tap away instead of as a permanent footnote on the page
@@ -173,31 +175,36 @@ flowchart LR
 
 ## Hub tab
 
-Live status of the hub process and its diagnostics. Only this tab holds the two event streams, which stop while another tab is open.
+Whether the hub is serving and what it served. Only this tab holds the two event streams, which stop while another tab is open.
 
 ```mermaid
 flowchart LR
   s10["Hub tab"]
-  s11["Load card"]
-  s12["Resource tiles"]
-  s13["Live requests"]
-  s14["No requests yet"]
-  s15["Counters"]
-  s16["Errors"]
-  s17["No errors"]
-  s18["Log"]
+  s11["Serving glance"]
+  s12["Activity"]
+  s13["No requests yet"]
+  s14["No errors"]
+  s15["Activity filters"]
+  s16["Request sheet"]
+  s17["By model sheet"]
+  s18["Server log sheet"]
   s19["Copilot usage"]
   s0(["Nav · Chrome"])
+  s4(["Info sheet · Chrome"])
+  s34(["Play tab · Play tab"])
   s0 -->|"Hub"| s10
   s10 -->|"top card"| s11
-  s10 -->|"Live requests"| s13
-  s10 -->|"Counters"| s15
-  s10 -->|"Errors"| s16
-  s10 -->|"Log"| s18
+  s10 -->|"Activity"| s12
   s10 -->|"Copilot usage"| s19
-  s11 -->|"tiles"| s12
-  s13 -->|"no requests"| s14
-  s16 -->|"none recorded"| s17
+  s12 -->|"info button"| s4
+  s12 -->|"Filters & sort"| s15
+  s12 -->|"a row"| s16
+  s12 -->|"By model"| s17
+  s12 -->|"Server log"| s18
+  s12 -->|"no requests"| s13
+  s12 -->|"no errors"| s14
+  s13 -->|"Send a test request"| s34
+  s14 -->|"Send a test request"| s34
 ```
 
 ### `hub.screen` Hub tab
@@ -206,88 +213,109 @@ flowchart LR
 - **Reach:** the Hub tab, the default on a first visit
 - **Holds:**
   - the tab header
-  - the Load card
-  - Live requests, Counters, Errors and Log, each folded
+  - the Serving glance card
+  - the Activity feed
   - Copilot usage, folded
-- **Why:** the cards under Load are folded by default so the tab opens on status and nothing scrolls past noise
+- **States:** from 1100 px on a fine pointer, two columns across the window, the glance and Copilot usage on the left and Activity on the right
+- **Why:** the tab answers "is the hub serving, and is anything failing" before any detail, and the detail sits one tap away in a sheet
 - **Leads to:**
-  - [Load card](#hubstatus-load-card) (top card)
-  - [Live requests](#hublive-requests-live-requests) (Live requests)
-  - [Counters](#hubcounters-counters) (Counters)
-  - [Errors](#huberrors-errors) (Errors)
-  - [Log](#hublog-log) (Log)
+  - [Serving glance](#hubglance-serving-glance) (top card)
+  - [Activity](#hubactivity-activity) (Activity)
   - [Copilot usage](#hubcopilot-usage-copilot-usage) (Copilot usage)
 
-### `hub.status` Load card
+### `hub.glance` Serving glance
 
 - **Root:** `data-surface`
 - **Reach:** the Hub tab's first card under the header
 - **Holds:**
-  - the title "Load" and how long the hub has been up
-  - the sparkline tiles
-- **Does:** polls the hub every few seconds and refreshes the uptime
-- **States:** a dash for the uptime before the first answer
-- **Leads to:** [Resource tiles](#hubsparklines-resource-tiles) (tiles)
-
-### `hub.sparklines` Resource tiles
-
-- **Root:** `data-surface`
-- **Reach:** inside the Load card, redrawn every 2 s while the Hub tab is open
-- **Holds:**
-  - a CPU tile
-  - a GPU utilisation tile, only when a GPU is reported
-  - a RAM tile
-  - a VRAM tile, only when a GPU is reported
+  - the title "Serving" and the window the figures cover, "since start" and the uptime
+  - three figures, Requests, Errors and Median latency, all since hub start
+  - one load sparkline and a segmented control with the current CPU, GPU, RAM and VRAM percentages that picks which history it draws
+  - a line with how long the hub has been up
+- **Does:** the figures refresh from the hub's 4 s status poll; the sparkline from a 2 s stats poll while the Hub tab is open
 - **States:**
-  - a tile with fewer than two samples shows its percentage with no line
-  - empty before the first sample arrives
+  - dashes before the first answer, and "since start · not confirmed" when the hub cannot be read, never zeros
+  - the Errors figure turns the attention colour when it is not zero
+  - GPU and VRAM are left out of the control when no GPU is reported
+  - a series with fewer than two samples shows its percentage with no line
+- **Why:** the hub keeps no history beyond its own uptime, so the figures say which window they count
 
-### `hub.live-requests` Live requests
+### `hub.activity` Activity
 
 - **Root:** `data-surface`
-- **Reach:** the Hub tab's second card, folded
+- **Reach:** the Hub tab's feed card, right of the glance on a wide window, under it on a phone
 - **Holds:**
-  - a count badge
-  - the 50 newest requests, newest first, each with its time, model, backend, the caller (client id, else user agent, else "unknown caller"), status and latency, and its token counts
-  - a note that audio posted straight to the whisper port is not shown
-- **Does:** fills from an event stream that reconnects by itself and drops repeats
-- **States:** empty, see the empty state
-- **Leads to:** [No requests yet](#hublive-requests-empty-no-requests-yet) (no requests)
+  - an info button explaining the feed and that audio posted straight to the whisper port is not shown
+  - a filter field that hides the rows whose text lacks what is typed, with the count in its placeholder
+  - the Filters & sort button, with a badge while Errors is shown
+  - the 50 newest requests, newest first, each row the model, its latency, the backend, the token counts and the caller (client id, else user agent, else "unknown caller"), and the time
+  - a failed request's status as a chip
+  - By model and Server log rows at the foot
+- **Does:**
+  - fills from an event stream that reconnects by itself and drops repeats
+  - a row opens that request's sheet
+- **States:**
+  - Errors shows only the failed requests, with the start of each error
+  - empty, see the two empty states
+- **Leads to:**
+  - [Info sheet](#chromeinfo-sheet-info-sheet) (info button)
+  - [Activity filters](#hubfilters-sheet-activity-filters) (Filters & sort)
+  - [Request sheet](#hubrequest-sheet-request-sheet) (a row)
+  - [By model sheet](#hubby-model-sheet-by-model-sheet) (By model)
+  - [Server log sheet](#hublog-sheet-server-log-sheet) (Server log)
+  - [No requests yet](#hubrequests-empty-no-requests-yet) (no requests)
+  - [No errors](#huberrors-empty-no-errors) (no errors)
 
-### `hub.live-requests-empty` No requests yet
+### `hub.requests-empty` No requests yet
 
 - **Root:** `data-surface`
-- **Reach:** inside Live requests while the ring is empty
-- **Holds:** a glyph and the line "No requests yet — the ring fills as clients call the hub."
-
-### `hub.counters` Counters
-
-- **Root:** `data-surface`
-- **Reach:** the Hub tab's third card, folded
-- **Holds:**
-  - a table with one row per backend and its requests, errors, p50, p95 and in and out tokens
-  - a note that the counts reset when the hub restarts
-- **States:** an empty table before any request
-
-### `hub.errors` Errors
-
-- **Root:** `data-surface`
-- **Reach:** the Hub tab's fourth card, folded
-- **Holds:**
-  - a count badge
-  - the newest non-2xx responses, each with its time, model, backend, the caller (client id, else user agent, else "unknown caller"), status and the first 80 characters of the error
-- **Leads to:** [No errors](#huberrors-empty-no-errors) (none recorded)
+- **Reach:** inside Activity, showing Requests, while the ring is empty
+- **Holds:** a glyph, the line "No requests yet — the ring fills as clients call the hub." and a Send a test request button
+- **Leads to:** [Play tab](#playgroundscreen-play-tab) (Send a test request)
 
 ### `hub.errors-empty` No errors
 
 - **Root:** `data-surface`
-- **Reach:** inside Errors while no non-2xx response is in the ring
-- **Holds:** a check glyph and the line "No non-2xx responses in the ring."
+- **Reach:** inside Activity, showing Errors, while no failed request is in the ring
+- **Holds:** a check glyph, a line saying a failure shows here the moment a client gets a non-2xx answer, and a Send a test request button
+- **Leads to:** [Play tab](#playgroundscreen-play-tab) (Send a test request)
 
-### `hub.log` Log
+### `hub.filters-sheet` Activity filters
 
 - **Root:** `data-surface`
-- **Reach:** the Hub tab's fifth card, folded
+- **Reach:** the Filters & sort button in Activity
+- **Holds:**
+  - a Show control, Requests or Errors
+  - Clear, which goes back to Requests, and Done
+- **Does:** the choice applies as it changes
+
+### `hub.request-sheet` Request sheet
+
+- **Root:** `data-surface`
+- **Reach:** a row in Activity
+- **Holds:**
+  - the model as its title
+  - status, latency, tokens in and out, backend, path, stop reason, caller and time
+  - the error, when the request failed
+- **Does:** the close button or Esc closes it
+
+### `hub.by-model-sheet` By model sheet
+
+- **Root:** `data-surface`
+- **Reach:** the By model row at the foot of Activity
+- **Holds:**
+  - a summary line, requests, error rate and the window
+  - a table with one row per model and its requests, errors, median, slowest 5% and tokens in and out
+  - a note that the counts reset when the hub restarts
+- **States:**
+  - a line under the table on a phone saying it scrolls sideways
+  - the summary reads Not confirmed when the counters cannot be read
+  - an empty table before any request
+
+### `hub.log-sheet` Server log sheet
+
+- **Root:** `data-surface`
+- **Reach:** the Server log row at the foot of Activity
 - **Holds:**
   - a Pause button that turns into Resume
   - the live tail of the hub's own log, 800 lines at most
@@ -296,7 +324,7 @@ flowchart LR
 ### `hub.copilot-usage` Copilot usage
 
 - **Root:** `data-surface`
-- **Reach:** the Hub tab's sixth card, folded
+- **Reach:** the Hub tab's card under the glance, folded
 - **Holds:**
   - a table with Sessions and Requests over 7 and 30 days, for Copilot CLI and for VS Code chat
   - a line saying the numbers come from this computer's Copilot session files, with the date and time they were read
@@ -413,8 +441,12 @@ flowchart LR
   s37["Transcribe"]
   s38["File picker"]
   s0(["Nav · Chrome"])
+  s13(["No requests yet · Hub tab"])
+  s14(["No errors · Hub tab"])
   s2(["Toast · Chrome"])
   s0 -->|"Play"| s34
+  s13 -->|"Send a test request"| s34
+  s14 -->|"Send a test request"| s34
   s34 -->|"Playground"| s35
   s34 -->|"Transcribe"| s37
   s35 -->|"More options"| s36
@@ -649,15 +681,18 @@ flowchart LR
 | [Nav](#chromenav-nav) | Play | [Play tab](#playgroundscreen-play-tab) |
 | [Tab header](#chromeheader-tab-header) | gear | [Settings page](#settingsdialog-settings-page) |
 | [Sign-in sheet](#sharedlogin-sign-in-sheet) | Signed in. | [Toast](#chrometoast-toast) |
-| [Hub tab](#hubscreen-hub-tab) | top card | [Load card](#hubstatus-load-card) |
-| [Hub tab](#hubscreen-hub-tab) | Live requests | [Live requests](#hublive-requests-live-requests) |
-| [Hub tab](#hubscreen-hub-tab) | Counters | [Counters](#hubcounters-counters) |
-| [Hub tab](#hubscreen-hub-tab) | Errors | [Errors](#huberrors-errors) |
-| [Hub tab](#hubscreen-hub-tab) | Log | [Log](#hublog-log) |
+| [Hub tab](#hubscreen-hub-tab) | top card | [Serving glance](#hubglance-serving-glance) |
+| [Hub tab](#hubscreen-hub-tab) | Activity | [Activity](#hubactivity-activity) |
 | [Hub tab](#hubscreen-hub-tab) | Copilot usage | [Copilot usage](#hubcopilot-usage-copilot-usage) |
-| [Load card](#hubstatus-load-card) | tiles | [Resource tiles](#hubsparklines-resource-tiles) |
-| [Live requests](#hublive-requests-live-requests) | no requests | [No requests yet](#hublive-requests-empty-no-requests-yet) |
-| [Errors](#huberrors-errors) | none recorded | [No errors](#huberrors-empty-no-errors) |
+| [Activity](#hubactivity-activity) | info button | [Info sheet](#chromeinfo-sheet-info-sheet) |
+| [Activity](#hubactivity-activity) | Filters & sort | [Activity filters](#hubfilters-sheet-activity-filters) |
+| [Activity](#hubactivity-activity) | a row | [Request sheet](#hubrequest-sheet-request-sheet) |
+| [Activity](#hubactivity-activity) | By model | [By model sheet](#hubby-model-sheet-by-model-sheet) |
+| [Activity](#hubactivity-activity) | Server log | [Server log sheet](#hublog-sheet-server-log-sheet) |
+| [Activity](#hubactivity-activity) | no requests | [No requests yet](#hubrequests-empty-no-requests-yet) |
+| [Activity](#hubactivity-activity) | no errors | [No errors](#huberrors-empty-no-errors) |
+| [No requests yet](#hubrequests-empty-no-requests-yet) | Send a test request | [Play tab](#playgroundscreen-play-tab) |
+| [No errors](#huberrors-empty-no-errors) | Send a test request | [Play tab](#playgroundscreen-play-tab) |
 | [Settings page](#settingsdialog-settings-page) |  | [Display](#settingsdisplay-display) |
 | [Settings page](#settingsdialog-settings-page) |  | [Performance group](#settingsperformance-performance-group) |
 | [Settings page](#settingsdialog-settings-page) |  | [Health group](#settingshealth-health-group) |
