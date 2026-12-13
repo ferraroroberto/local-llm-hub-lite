@@ -114,6 +114,13 @@ export const els = {
   transcribeResult: document.getElementById('transcribeResult'),
   transcribeServedModel: document.getElementById('transcribeServedModel'),
 
+  // Shared confirm dialog (confirm_dialog.js)
+  confirmDialog: document.getElementById('confirmDialog'),
+  confirmDialogTitle: document.getElementById('confirmDialogTitle'),
+  confirmDialogBody: document.getElementById('confirmDialogBody'),
+  confirmDialogBtn: document.getElementById('confirmDialogBtn'),
+  confirmDialogCloseBtn: document.getElementById('confirmDialogCloseBtn'),
+
   // Misc
   buildReadout: document.getElementById('buildReadout'),
 };

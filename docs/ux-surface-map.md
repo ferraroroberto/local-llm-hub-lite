@@ -12,9 +12,9 @@ Walked 2026-11-18 against build `03ee6f3`, at widths 390, 1280, themes light, da
 
 | Area | Surfaces |
 |---|---|
-| [Chrome](#chrome) | 8 |
+| [Chrome](#chrome) | 10 |
 | [Hub tab](#hub-tab) | 10 |
-| [Models tab](#models-tab) | 6 |
+| [Models tab](#models-tab) | 5 |
 | [Play tab](#play-tab) | 5 |
 | [Settings](#settings) | 9 |
 | [Keys and gestures](#keys-and-gestures) | 1 |
@@ -28,26 +28,29 @@ flowchart LR
   s0["Nav"]
   s1["Tab header"]
   s2["Toast"]
-  s3["Build readout"]
-  s4["Update banner"]
-  s5["Startup update toast"]
-  s6["Sign-in sheet"]
-  s7["Token in the address"]
-  s8(["Hub tab · Hub tab"])
-  s27(["Models tab · Models tab"])
-  s33(["Play tab · Play tab"])
-  s18(["Settings page · Settings"])
-  s23(["Health and install · Settings"])
-  s29(["Backend tile · Models tab"])
-  s34(["Playground · Play tab"])
-  s0 -->|"Hub"| s8
-  s0 -->|"Models"| s27
-  s0 -->|"Play"| s33
-  s1 -->|"gear"| s18
-  s6 -->|"Signed in."| s2
-  s23 -->|"Fix, Fix all"| s2
-  s29 -->|"Start, Stop, Ping"| s2
-  s34 -->|"validation or failure"| s2
+  s3["Confirm dialog"]
+  s4["Info sheet"]
+  s5["Build readout"]
+  s6["Update banner"]
+  s7["Startup update toast"]
+  s8["Sign-in sheet"]
+  s9["Token in the address"]
+  s10(["Hub tab · Hub tab"])
+  s29(["Models tab · Models tab"])
+  s34(["Play tab · Play tab"])
+  s20(["Settings page · Settings"])
+  s25(["Health and install · Settings"])
+  s31(["Backend tile · Models tab"])
+  s35(["Playground · Play tab"])
+  s0 -->|"Hub"| s10
+  s0 -->|"Models"| s29
+  s0 -->|"Play"| s34
+  s1 -->|"gear"| s20
+  s8 -->|"Signed in."| s2
+  s25 -->|"Fix, Fix all"| s2
+  s31 -->|"Force stop"| s3
+  s31 -->|"Start, Stop, Ping"| s2
+  s35 -->|"validation or failure"| s2
 ```
 
 ### `chrome.nav` Nav
@@ -93,6 +96,23 @@ flowchart LR
 - **Does:** hides itself after about 2 s, or 4.5 s for an error
 - **States:** success and neutral messages render untinted, errors render tinted
 - **Why:** one toast element at body level, outside the scrolling main, so it stays fixed on iOS
+
+### `chrome.confirm-dialog` Confirm dialog
+
+- **Root:** `data-surface`
+- **Reach:** Force stop on an adopted or mismatched backend tile
+- **Holds:** a title naming the action and the model, one line saying what it will do (for Force stop, the port and the process id that will be killed), and the action's own button
+- **Does:** the action button runs it, the close button or Esc changes nothing
+- **States:** the action button is the outlined danger button, never a filled one
+- **Why:** one shared dialog for every destructive action, so it follows the theme and a phone browser cannot suppress it the way it can the native confirm
+
+### `chrome.info-sheet` Info sheet
+
+- **Root:** `data-surface`
+- **Reach:** an info button beside a value that needs an explanation; no tab carries one yet
+- **Holds:** a title and a few short paragraphs explaining one value
+- **Does:** the close button or Esc closes it
+- **Why:** an explanation lives one tap away instead of as a permanent footnote on the page
 
 ### `chrome.build-readout` Build readout
 
@@ -157,27 +177,27 @@ Live status of the hub process and its diagnostics. Only this tab holds the two 
 
 ```mermaid
 flowchart LR
-  s8["Hub tab"]
-  s9["Load card"]
-  s10["Resource tiles"]
-  s11["Live requests"]
-  s12["No requests yet"]
-  s13["Counters"]
-  s14["Errors"]
-  s15["No errors"]
-  s16["Log"]
-  s17["Copilot usage"]
+  s10["Hub tab"]
+  s11["Load card"]
+  s12["Resource tiles"]
+  s13["Live requests"]
+  s14["No requests yet"]
+  s15["Counters"]
+  s16["Errors"]
+  s17["No errors"]
+  s18["Log"]
+  s19["Copilot usage"]
   s0(["Nav · Chrome"])
-  s0 -->|"Hub"| s8
-  s8 -->|"top card"| s9
-  s8 -->|"Live requests"| s11
-  s8 -->|"Counters"| s13
-  s8 -->|"Errors"| s14
-  s8 -->|"Log"| s16
-  s8 -->|"Copilot usage"| s17
-  s9 -->|"tiles"| s10
-  s11 -->|"no requests"| s12
-  s14 -->|"none recorded"| s15
+  s0 -->|"Hub"| s10
+  s10 -->|"top card"| s11
+  s10 -->|"Live requests"| s13
+  s10 -->|"Counters"| s15
+  s10 -->|"Errors"| s16
+  s10 -->|"Log"| s18
+  s10 -->|"Copilot usage"| s19
+  s11 -->|"tiles"| s12
+  s13 -->|"no requests"| s14
+  s16 -->|"none recorded"| s17
 ```
 
 ### `hub.screen` Hub tab
@@ -293,21 +313,21 @@ One tile per backend the registry enables on this machine, and the role assignme
 
 ```mermaid
 flowchart LR
-  s27["Models tab"]
-  s28["Models card"]
-  s29["Backend tile"]
-  s30["Force stop confirmation"]
-  s31["No models"]
-  s32["Model decisions"]
+  s29["Models tab"]
+  s30["Models card"]
+  s31["Backend tile"]
+  s32["No models"]
+  s33["Model decisions"]
   s0(["Nav · Chrome"])
+  s3(["Confirm dialog · Chrome"])
   s2(["Toast · Chrome"])
-  s0 -->|"Models"| s27
-  s27 -->|"Models"| s28
-  s27 -->|"Model decisions"| s32
-  s28 -->|"each backend"| s29
-  s28 -->|"nothing to show"| s31
-  s29 -->|"Force stop"| s30
-  s29 -->|"Start, Stop, Ping"| s2
+  s0 -->|"Models"| s29
+  s29 -->|"Models"| s30
+  s29 -->|"Model decisions"| s33
+  s30 -->|"each backend"| s31
+  s30 -->|"nothing to show"| s32
+  s31 -->|"Force stop"| s3
+  s31 -->|"Start, Stop, Ping"| s2
 ```
 
 ### `models.screen` Models tab
@@ -358,15 +378,8 @@ flowchart LR
   - on-demand reads loaded while it answers and idle-unloaded when not
 - **Why:** every control is a glyph with a title so a tile stays one line on a phone
 - **Leads to:**
-  - [Force stop confirmation](#modelsforce-stop-confirm-force-stop-confirmation) (Force stop)
+  - [Confirm dialog](#chromeconfirm-dialog-confirm-dialog) (Force stop)
   - [Toast](#chrometoast-toast) (Start, Stop, Ping)
-
-### `models.force-stop-confirm` Force stop confirmation
-
-- **Root:** none — the browser's own confirm dialog, which has no element
-- **Reach:** Force stop on an adopted or mismatched tile
-- **Holds:** the text naming the port and the process id that will be killed
-- **Does:** OK kills the process on that port, Cancel changes nothing
 
 ### `models.empty` No models
 
@@ -394,19 +407,19 @@ One-off requests through the admin API (never counted as client traffic in the h
 
 ```mermaid
 flowchart LR
-  s33["Play tab"]
-  s34["Playground"]
-  s35["More options"]
-  s36["Transcribe"]
-  s37["File picker"]
+  s34["Play tab"]
+  s35["Playground"]
+  s36["More options"]
+  s37["Transcribe"]
+  s38["File picker"]
   s0(["Nav · Chrome"])
   s2(["Toast · Chrome"])
-  s0 -->|"Play"| s33
-  s33 -->|"Playground"| s34
-  s33 -->|"Transcribe"| s36
-  s34 -->|"More options"| s35
-  s34 -->|"validation or failure"| s2
-  s36 -->|"Choose file"| s37
+  s0 -->|"Play"| s34
+  s34 -->|"Playground"| s35
+  s34 -->|"Transcribe"| s37
+  s35 -->|"More options"| s36
+  s35 -->|"validation or failure"| s2
+  s37 -->|"Choose file"| s38
 ```
 
 ### `playground.screen` Play tab
@@ -469,27 +482,27 @@ The gear on every tab opens one full page. A row with a body opens it as a sheet
 
 ```mermaid
 flowchart LR
-  s18["Settings page"]
-  s19["Display"]
-  s20["Performance group"]
-  s21["Worker pools"]
-  s22["Health group"]
-  s23["Health and install"]
-  s24["Data structure group"]
-  s25["Data structure sheet"]
-  s26["About"]
+  s20["Settings page"]
+  s21["Display"]
+  s22["Performance group"]
+  s23["Worker pools"]
+  s24["Health group"]
+  s25["Health and install"]
+  s26["Data structure group"]
+  s27["Data structure sheet"]
+  s28["About"]
   s1(["Tab header · Chrome"])
   s2(["Toast · Chrome"])
-  s1 -->|"gear"| s18
-  s18 --> s19
-  s18 --> s20
-  s18 --> s22
-  s18 --> s24
-  s18 --> s26
-  s20 -->|"Worker pools"| s21
-  s22 -->|"Health & install"| s23
-  s23 -->|"Fix, Fix all"| s2
-  s24 -->|"a database row"| s25
+  s1 -->|"gear"| s20
+  s20 --> s21
+  s20 --> s22
+  s20 --> s24
+  s20 --> s26
+  s20 --> s28
+  s22 -->|"Worker pools"| s23
+  s24 -->|"Health & install"| s25
+  s25 -->|"Fix, Fix all"| s2
+  s26 -->|"a database row"| s27
 ```
 
 ### `settings.dialog` Settings page
@@ -618,7 +631,7 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-  s38["Nav keys"]
+  s39["Nav keys"]
 ```
 
 ### `keys.nav-arrows` Nav keys
@@ -658,7 +671,7 @@ flowchart LR
 | [Models tab](#modelsscreen-models-tab) | Model decisions | [Model decisions](#modelsdecisions-model-decisions) |
 | [Models card](#modelslist-models-card) | each backend | [Backend tile](#modelsrow-backend-tile) |
 | [Models card](#modelslist-models-card) | nothing to show | [No models](#modelsempty-no-models) |
-| [Backend tile](#modelsrow-backend-tile) | Force stop | [Force stop confirmation](#modelsforce-stop-confirm-force-stop-confirmation) |
+| [Backend tile](#modelsrow-backend-tile) | Force stop | [Confirm dialog](#chromeconfirm-dialog-confirm-dialog) |
 | [Backend tile](#modelsrow-backend-tile) | Start, Stop, Ping | [Toast](#chrometoast-toast) |
 | [Play tab](#playgroundscreen-play-tab) | Playground | [Playground](#playgroundtester-playground) |
 | [Play tab](#playgroundscreen-play-tab) | Transcribe | [Transcribe](#playgroundtranscribe-transcribe) |
