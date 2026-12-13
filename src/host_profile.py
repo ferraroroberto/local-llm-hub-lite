@@ -110,6 +110,8 @@ def hub_port() -> int:
 
 def hub_bind_host() -> str:
     cfg = _load_config()
+    # security-exempt: deliberate LAN bind; apart from the health, info, docs, sign-in and static-page
+    # paths, a remote caller needs the bearer token or an allowlisted address, even with no token set
     return str((cfg.get("hub") or {}).get("bind_host", "0.0.0.0"))
 
 

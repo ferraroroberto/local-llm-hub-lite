@@ -1,7 +1,4 @@
 {
   "version": 1,
-  "entries": [
-    {"key": "ruff:S104:src/host_profile.py:1b0b7862c403", "file": "src/host_profile.py"},
-    {"key": "semgrep:python.lang.security.audit.logging.logger-credential-leak.python-logger-credential-disclosure:src/routes/token_counting.py:f4ffd0aff989", "file": "src/routes/token_counting.py"}
-  ]
+  "entries": []
 }

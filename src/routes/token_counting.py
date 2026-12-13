@@ -120,6 +120,7 @@ def count_tokens(model: Model, req: MessagesRequest) -> Dict[str, Any]:
     root = base_url.rstrip("/").removesuffix("/v1")
     with _on_demand.tracking(model):
         result = _count(root, messages, extra)
+    # security-exempt: "tokens" here is a prompt length; the line logs a model name, a count and a flag, no credential
     logger.info(
         "/v1/messages/count_tokens model=%s -> input_tokens=%d exact=%s",
         req.model, result["input_tokens"], result["exact"],
