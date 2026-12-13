@@ -101,7 +101,7 @@ A **Serving** glance with requests, errors and median latency since the hub star
 
 The **Copilot usage** card counts GitHub Copilot sessions and requests over the last 7 and 30 days from Copilot's own session files on this computer, with no network call; what it counts: [docs/copilot.md](docs/copilot.md#usage-card).
 
-The admin page's polls pause while the tab is hidden, and every `/admin/api/*` answer carries a `Server-Timing` header (`queue`, `worker`, `app`) naming the thread pool its blocking work ran on (`hot-poll`, `heavy-read`, `user-action`, `backend-lifecycle`, `backend-ready`, `sampler`, `health`; `src/request_pools.py`). A request slower than 3 s is logged with where its time went.
+The admin page's polls pause and the Hub tab's event streams close while the tab is hidden. A relaunch paints the last good models list at once, marked not confirmed until the live read lands. At start the hub bundles the page's modules with a pinned esbuild through Node (a failed or missing build loads the separate modules, preloaded in one round trip), and it gzips every response except streams. Every `/admin/api/*` answer carries a `Server-Timing` header (`queue`, `worker`, `app`) naming the thread pool its blocking work ran on (`hot-poll`, `heavy-read`, `user-action`, `backend-lifecycle`, `backend-ready`, `sampler`, `health`; `src/request_pools.py`). A request slower than 3 s is logged with where its time went.
 
 ### Models
 

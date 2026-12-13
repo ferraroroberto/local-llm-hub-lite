@@ -58,7 +58,8 @@ def test_entry_document_is_gzipped() -> None:
 
 
 def test_small_response_stays_uncompressed() -> None:
-    # Gzip sits inside the bearer gate, so minimum_size holds for a tiny JSON body.
+    # Behind the hub's BaseHTTPMiddleware layers a 200 body arrives re-streamed with no
+    # Content-Length; the size minimum must still hold.
     r = TestClient(server_mod.app).get("/admin/api/healthz", headers={"Accept-Encoding": "gzip"})
     assert r.status_code == 200
     assert "content-encoding" not in r.headers

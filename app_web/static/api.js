@@ -2,6 +2,7 @@
 
 import { els, TOKEN_KEY } from './state.js';
 import { requestSignIn } from './_vendored/sign-in/sign-in.js';
+import { clearLastGood } from './last_good.js';
 
 // --------------------------------------------------------------- tokens
 export function tokenFromUrl() {
@@ -38,6 +39,7 @@ export async function api(path, opts) {
   if (token) headers.set('Authorization', 'Bearer ' + token);
   const res = await fetch(path, Object.assign({}, opts, { headers }));
   if (res.status === 401) {
+    clearLastGood();
     showLogin();
     throw new Error('auth required');
   }

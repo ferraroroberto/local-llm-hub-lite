@@ -37,6 +37,7 @@ from . import on_demand as _on_demand
 from .audio.server_audio_asr import router as _audio_router
 from .auth_middleware import ParentBearerTokenMiddleware
 from .chat_translation import MessagesRequest, _run_openai_backend
+from .compression import StreamSafeGZipMiddleware
 from .cors_policy import install_cors
 from .health_routes import health_router
 from .host_profile import hub_bind_host, hub_port
@@ -117,6 +118,12 @@ except Exception as _exc:  # noqa: BLE001
 # a wildcard never ships — the policy and its rationale live in
 # src/cors_policy.py.
 install_cors(app, getattr(app.state, "webapp_config", None))
+
+# Response compression, added after CORS so it is the outermost layer: an auth
+# failure, a 304 or a preflight reply is bodyless and passes through unchanged.
+# The middleware never compresses event streams, websockets or audio, so no
+# path needs a bypass; it covers the mounted /admin sub-app and /v1 alike.
+app.add_middleware(StreamSafeGZipMiddleware, bypass_paths=())
 
 
 # Startup/shutdown handlers + the background resource sampler live in

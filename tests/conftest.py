@@ -20,6 +20,10 @@ socket.socketpair = retrying_socketpair(socket.socketpair)
 # must never see the live config/app_password.json: point it at a file that
 # does not exist. Assigned, not defaulted, so no outer value reaches the live
 # file; servers the suite spawns inherit it.
+# No test needs the admin ES-module bundle, and building it runs esbuild through npx;
+# the shell then preloads the separate modules instead. Servers the suite spawns inherit it.
+os.environ["LLM_HUB_JS_BUNDLE"] = "0"
+
 os.environ["APP_PASSWORD_FILE"] = str(Path(tempfile.mkdtemp(prefix="local-llm-hub-lite-password-")) / "app_password.json")
 
 

@@ -14,7 +14,7 @@ import { wireTabs, onTabChange } from './tabs.js';
 import { wireInfoSheet } from './rows.js';
 import { wireUsageLog } from './usage.js';
 import { wireHub, fetchHubStatus, startHubStreams, stopHubStreams, renderSparklines } from './hub.js';
-import { wireModels, fetchModels, onModelsTabOpen } from './models.js';
+import { wireModels, fetchModels, onModelsTabOpen, paintLastGoodModels } from './models.js';
 import { wireRolesCard } from './roles_card.js';
 import { wireTheme } from './theme.js';
 import { wireWorkerPools } from './pools.js';
@@ -47,12 +47,15 @@ async function boot() {
   wireWorkerPools();
   wireSettings();
 
+  // Paint the last good models list now; the live read below replaces it.
+  paintLastGoodModels();
+
   // Register the tab-change hook BEFORE wiring the nav: the vendored
   // component restores the persisted tab during wireTabs() and fires
   // onChange for it, which is what starts the right streams/polls.
   onTabChange(function (tab) {
     if (tab === 'hub') {
-      startHubStreams();
+      if (!document.hidden) startHubStreams();
       renderSparklines();
     } else {
       stopHubStreams();
@@ -61,6 +64,14 @@ async function boot() {
   });
   onTabChange(wireUsageLog().trackView);
   wireTabs();
+  // The Hub tab's two streams push for as long as they are open, so a hidden
+  // tab closes them and showing it again reopens them (each re-seeds itself).
+  // Wired before the first reads, which can take seconds, so a tab hidden
+  // during boot closes them too.
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) stopHubStreams();
+    else if (state.tab === 'hub') startHubStreams();
+  });
 
   await Promise.allSettled([
     fetchVersion(),
