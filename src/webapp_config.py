@@ -162,6 +162,13 @@ def ensure_auth_token(cfg: Optional[WebappConfig] = None) -> WebappConfig:
     return cfg
 
 
+def store_auth_token(token: str) -> None:
+    """Persist ``token`` as the bearer token; :func:`current_auth_token` reads it on the next request."""
+    cfg = load_webapp_config()
+    cfg.auth_token = token
+    save_webapp_config(cfg)
+
+
 def append_auth_token(url: str, token: Optional[str]) -> str:
     """Return ``url`` with ``?token=<token>`` appended when ``token`` is set."""
     if not token:

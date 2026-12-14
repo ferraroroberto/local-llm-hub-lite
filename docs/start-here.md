@@ -70,7 +70,7 @@ curl.exe -F "file=@assets/asr-bench-clips/jfk.wav" http://127.0.0.1:8020/v1/audi
 
 ## 7. Optional: sign in from another device (human)
 
-Skip this if only programs on this PC call the hub. The owner types the password at the prompt; it is stored as a salted hash in `config/app_password.json`.
+Skip this if only programs on this PC call the hub. The owner sets the password on this PC, in the admin page under **Settings › Security › Password**; it is stored as a salted hash in `config/app_password.json`. If the page cannot be reached, the terminal does the same and prompts for it:
 
 ```powershell
 & .\.venv\Scripts\python.exe -m src.password set
@@ -105,7 +105,7 @@ Work the steps in this order and run each success check before the next step: 1 
 
 Stop and ask the owner at:
 
-- **Step 7 (human):** the admin password is typed at a prompt by the owner, and the bearer token is theirs to copy.
+- **Step 7 (human):** the admin password is typed by the owner, in Settings or at a prompt, and the bearer token is theirs to copy.
 - **Step 8 (human):** whether this PC starts the hub at log on, and making the shortcut.
 - **The Nemotron opt-in (human):** accepting NVIDIA's model licence.
 

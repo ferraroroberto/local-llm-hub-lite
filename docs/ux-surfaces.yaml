@@ -432,7 +432,7 @@ surfaces:
     reach:
       - the gear in any tab's header
     holds:
-      - Display, Startup, Performance, Health, Data structure and About groups
+      - Display, Startup, Performance, Health, Data structure, Security and About groups
       - a close button
     does:
       - the gear opens it as the full Settings page; a row with a body opens it as a sheet
@@ -444,6 +444,7 @@ surfaces:
       - to: settings.performance
       - to: settings.health
       - to: settings.data-structure
+      - to: shared.security
       - to: settings.about
 
   - id: settings.display
@@ -596,6 +597,46 @@ surfaces:
     states:
       - a declared link is solid; one inferred from a column name is dashed and says so
       - a database that could not be read says why
+
+  - id: shared.security
+    area: settings
+    title: Security group
+    root: data-surface
+    reach:
+      - the Security group of Settings
+    holds:
+      - Password, reading Set, Not set or Unknown
+    does:
+      - the row opens the Set password sheet
+    states:
+      - Not set in the attention tone while no password is stored
+      - Unknown when the hub cannot be asked; the row still opens the sheet
+    links:
+      - to: shared.set-password
+        via: Password
+
+  - id: shared.set-password
+    area: settings
+    title: Set password sheet
+    root: data-surface
+    reach:
+      - Password in Settings
+    holds:
+      - a New password and a Confirm field
+      - Save, disabled until both have text
+      - a close button
+    does:
+      - Save stores the password's hash on the hub, and every later sign-in uses it
+      - a save on a hub with no access token creates one, so sign-in from another device works
+      - after a save the sheet says when the password applies, with Done
+      - closing the sheet clears both fields
+    states:
+      - Saving while the request is pending
+      - the two passwords differ, sign in again, the app refused the password, cannot reach the app, or not saved with the status
+    why: the fleet Security component, vendored so both new-password inputs exist nowhere else
+    links:
+      - to: shared.login
+        via: a 401 on save
 
   - id: settings.about
     area: settings
