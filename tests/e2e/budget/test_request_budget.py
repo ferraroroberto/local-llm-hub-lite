@@ -31,6 +31,11 @@ _NO_RECONNECT = "retry: 3600000\n\n"
 # next timer. It is one batched send, not a poll, and it sends only a non-empty queue.
 _HIDDEN_ALLOWED = {"/admin/api/usage/events": 1}
 
+# The server's update check is still fetching. It runs once per start and can take 30 s, during
+# which the page asks again every 3 s: the most expensive visible minute the page has, so the
+# budget is measured in it rather than in however long this run's fetch happens to take.
+_STILL_CHECKING = '{"state": "checking", "target": "app"}'
+
 
 def _without_allowed_hidden(hidden: Counter[str]) -> Counter[str]:
     """`hidden` minus the named exceptions, so anything beyond them still breaks the budget."""
@@ -40,6 +45,10 @@ def _without_allowed_hidden(hidden: Counter[str]) -> Counter[str]:
 def test_admin_page_keeps_its_request_budget(page, admin_url):
     for pattern in _STREAMS:
         page.route(pattern, lambda route: route.fulfill(status=200, content_type="text/event-stream", body=_NO_RECONNECT))
+    page.route(
+        "**/admin/api/restart/startup-check",
+        lambda route: route.fulfill(status=200, content_type="application/json", body=_STILL_CHECKING),
+    )
     reading = measure_request_budget(page, admin_url, api_prefix="/admin/api/")
     reading.hidden = _without_allowed_hidden(reading.hidden)
     assert_request_budget(reading, visible_budget(REPO_ROOT))

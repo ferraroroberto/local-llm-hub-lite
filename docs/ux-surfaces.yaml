@@ -245,7 +245,7 @@ surfaces:
       - one load sparkline and a segmented control with the current CPU, GPU, RAM and VRAM percentages that picks which history it draws
       - a line with how long the hub has been up
     does:
-      - the figures refresh from the hub's 4 s status poll; the sparkline from a 2 s stats poll while the Hub tab is open
+      - the figures refresh from the hub's 4 s status poll; the sparkline from a 4 s stats poll while the Hub tab is open
     states:
       - dashes before the first answer, and "since start · not confirmed" when the hub cannot be read, never zeros
       - the Errors figure turns the attention colour when it is not zero

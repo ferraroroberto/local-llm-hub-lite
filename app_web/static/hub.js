@@ -336,7 +336,6 @@ export function wireHub() {
   renderActivityChrome();
   renderGlance();
   renderHeadLine();
-  // STATS_POLL_MS matches the 2 s sample cadence the README documents.
   startPoll(function () {
     if (state.tab === 'hub') return renderSparklines();
   }, STATS_POLL_MS);
