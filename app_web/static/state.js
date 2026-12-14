@@ -20,7 +20,9 @@ export const PLAYGROUND_MODE_KEY = 'llmhub.playground.mode';
 
 export const STATUS_POLL_MS = 4000;
 export const MODELS_POLL_MS = 5000;
-export const STATS_POLL_MS = 2000;
+// Slower than the hub's 2 s sampling: the history carries every sample, and reading each one
+// as it lands would spend half the page's request budget on the sparkline alone.
+export const STATS_POLL_MS = 4000;
 
 export const state = {
   tab: 'hub',
