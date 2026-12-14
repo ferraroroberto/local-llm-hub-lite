@@ -400,6 +400,14 @@ e2e          = ["tests/e2e"]
 static_pytest_target = "tests/e2e/test_smoke.py"
 static_browsers       = ["chromium"]
 full_pytest_target    = "tests/e2e"
+# Timing source for fleet-config's /e2e-audit: the gate writes this JUnit XML on
+# every full-tier browser run and copies a green one to the primary checkout.
+junit_xml             = "data/logs/e2e-junit.xml"
+# Suite-size ratchet in collected pytest nodes, read by fleet-config's /e2e
+# budget step (not classify_e2e.py). Set at the current size: one spec file per
+# feature surface with no duplication, over the scaffold's 15. Lower it as the
+# suite trims.
+test_budget           = 28
 
 # Inert image/font/icon assets under the static tree -> smoke is enough.
 [[e2e.rule]]
