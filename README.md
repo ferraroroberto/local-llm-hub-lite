@@ -220,7 +220,7 @@ powershell -File scripts\verify-before-ship.ps1   # byte-compile + static ratche
 
 The gate also needs this computer's privacy term list, `~/.config/personal-data/terms.toml` (or the file `PERSONAL_DATA_TERMS` names; never committed): the personal-data ratchet fails a tracked file that holds a listed word (`LICENSE` excepted), and without a list it reports NOT CONFIRMED and the gate fails.
 
-The e2e stage asks `scripts/classify_e2e.py` what the diff needs (rules in the `[e2e]` table of `.fleet.toml`): a docs/backend-only diff skips the browser suite, inert assets run the smoke test, anything touching `app_web/` or `tray/` runs the full suite. An unclassified path, an empty diff or a router failure runs the full suite and prints why. `-RouteOnly` prints the decision without running any stage.
+The e2e stage asks `scripts/classify_e2e.py` what the diff needs (rules in the `[e2e]` table of `.fleet.toml`): a docs/backend-only diff skips the browser suite, inert assets run the smoke test, anything touching `app_web/` or `tray/` runs the full suite. An unclassified path, an empty diff or a router failure runs the full suite and prints why. `-RouteOnly` prints the decision without running any stage. A full-suite run writes per-test timing to `data/logs/e2e-junit.xml` and, when green, copies it to the primary checkout.
 
 The last stdout line of a gate run is `GATE-RESULT: PASS` or `GATE-RESULT: FAIL`, so a caller that must pipe the gate (a pipe reports its last command's exit code) asserts on that line; a run without it is not a pass.
 
