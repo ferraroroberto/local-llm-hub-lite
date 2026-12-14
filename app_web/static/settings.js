@@ -1,7 +1,7 @@
 /* Settings: the gear on every pane opens the vendored full Settings page
  * (settings-group): Display (text size, theme), Startup (which models come
  * up with the hub, startup.js), Performance (worker pool sizes), Health (Health & install), Data structure (the hub's database,
- * data_structure.js) and About (build, process id, Update automatically).
+ * data_structure.js), Security (the sign-in password) and About (build, process id, Update automatically).
  *
  * A row with a body (Worker pools, Health & install) opens it as a fitted sheet
  * over the page, on every width. Text size keeps the vendored control and its
@@ -15,6 +15,8 @@ import { icon } from './_vendored/icons/icons.js';
 import { bindTextSize } from './_vendored/text-size/text-size.js';
 import { fmtBuildTime } from './_vendored/page-foot/page-foot.js';
 import { bindAutoUpdate } from './_vendored/auto-update/auto-update.js';
+import { bindSecuritySettings } from './_vendored/security-settings/security-settings.js';
+import { openRestartSheet } from './_vendored/page-foot/restart-sheet.js';
 import { fetchWorkerPools } from './pools.js';
 import { fetchStartup } from './startup.js';
 import { renderHeadLine as renderHubHeadLine } from './hub.js';
@@ -155,12 +157,24 @@ export function wireSettings() {
     });
   }
   const structure = wireDataStructure();
+  // Bound at the first open, not at boot: by then a remote caller has signed in, so the row's
+  // one read of the route answers.
+  let securityBound = false;
+  function bindSecurity() {
+    if (securityBound) return;
+    securityBound = true;
+    bindSecuritySettings(document.getElementById('securityPasswordRow'), {
+      endpoint: '/admin/api/security/password', fetchJson: jsonApi, postJson: postStatus,
+      restart: openRestartSheet,
+    });
+  }
   document.querySelectorAll('.home-settings').forEach(function (btn) {
     btn.addEventListener('click', function () {
       syncAbout();
       fetchWorkerPools();
       fetchStartup();
       if (structure) structure.refresh();
+      bindSecurity();
       dialog.showModal();
     });
   });

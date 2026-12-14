@@ -28,6 +28,7 @@
   <link rel="stylesheet" href="/admin/static/_vendored/segmented/segmented.css">
   <link rel="stylesheet" href="/admin/static/_vendored/modal/modal.css">
   <link rel="stylesheet" href="/admin/static/_vendored/settings-group/settings-group.css">
+  <link rel="stylesheet" href="/admin/static/_vendored/security-settings/security-settings.css">
   <link rel="stylesheet" href="/admin/static/_vendored/data-structure/data-structure.css">
   <link rel="stylesheet" href="/admin/static/_vendored/sign-in/sign-in.css">
   <link rel="stylesheet" href="/admin/static/_vendored/text-size/text-size.css">
@@ -385,6 +386,15 @@
       </section>
       <h3 class="settings-group-label" id="settingsGroupDataStructure">Data structure</h3>
       <section class="card settings-group" id="dataStructure" data-surface="settings.data-structure" aria-labelledby="settingsGroupDataStructure"></section>
+      <h3 class="settings-group-label" id="settingsGroupSecurity">Security</h3>
+      <section class="card settings-group" data-surface="shared.security" aria-labelledby="settingsGroupSecurity">
+        <button type="button" class="settings-row" id="securityPasswordRow" aria-haspopup="dialog" data-track="security.password">
+          <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-lock"></use></svg>
+          <span class="settings-row-label">Password</span>
+          <span class="settings-row-value" data-security-password-state></span>
+          <svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
+        </button>
+      </section>
       <h3 class="settings-group-label" id="settingsGroupAbout">About</h3>
       <section class="card settings-group" data-surface="settings.about" aria-labelledby="settingsGroupAbout">
         <div class="settings-row"><svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-tag"></use></svg><span class="settings-row-label">Build</span><span class="settings-row-value settings-row-value-whole" id="aboutBuild">—</span></div>

@@ -120,6 +120,7 @@ Every tab opens with the same header: the tab's title, one live line that names 
 - **Worker pools:** how many threads each of the hub's five request pools may use (`GET`/`PUT /admin/api/worker-pools`, 1 to 64). Saved to the gitignored `config/worker_pools.json` and read when the hub starts, so a size applies at the next restart.
 - **Health & install:** the install checks with their Fix buttons; the last report is served for up to 5 min and re-run in the background, Re-check re-runs it now.
 - **Data structure:** how the app's own SQLite database (the usage log) is built, its tables as a list or a diagram of their links, with **Copy Mermaid**. It is read when Settings opens (`GET /admin/api/schema`), read-only: structure only, never a row, and nothing written beside the file. This is the vendored `data-structure` component; a new database is one more `SchemaDatabase` row in `app_web/server.py`.
+- **Security:** the **Password** row reads Set or Not set and opens a sheet that sets the admin sign-in password (`GET`/`POST /admin/api/security/password`, the vendored `security-settings` component and `src/security_routes.py`). It is stored as the same hash `python -m src.password set` writes, applies from the next sign-in with no restart, and a save on a config with no `auth_token` creates one. Who may call it: this PC, an allowlisted address or a caller with the token.
 - **About:** the running build, the hub's process id and **Update automatically**, a switch kept by the hub and off by default (`GET`/`POST /admin/api/restart/auto-update`). With it on, the hub pulls a checkout that is only behind when it starts. It never restarts by itself.
 
 ## Configuration reference
@@ -175,8 +176,8 @@ To add a model: add a row, list its id in `hosts.local.enabled`, run `python -m 
 
 | Key | Default | Effect |
 | --- | --- | --- |
-| `auth_token` | auto-generated on first tray boot | Bearer token required for **non-loopback** callers (`Authorization: Bearer`, `x-api-key`, or `?token=`). Loopback needs no token. The hub and `/admin` read it from this one file and pick up an edit on the next request, no restart. |
-| `auth_password` | `""` | Legacy plaintext login password for the admin SPA (`POST /api/login` swaps the password for the token), checked only until `python -m src.password set` stores a salted hash in the git-ignored `config/app_password.json` through the vendored `src/password.py`; the hash then wins and this can be deleted. |
+| `auth_token` | auto-generated on first tray boot, or by the first password saved in Settings | Bearer token required for **non-loopback** callers (`Authorization: Bearer`, `x-api-key`, or `?token=`). Loopback needs no token. The hub and `/admin` read it from this one file and pick up an edit on the next request, no restart. |
+| `auth_password` | `""` | Legacy plaintext login password for the admin SPA (`POST /api/login` swaps the password for the token), checked only until Settings › Security or `python -m src.password set` stores a salted hash in the git-ignored `config/app_password.json` through the vendored `src/password.py`; the hash then wins and this can be deleted. |
 | `extra_allowlist` | `[]` | IPs allowed without a token (e.g. a trusted LAN peer). |
 | `cors_allow_origins` | `[]` | CORS origins for browser callers. |
 | `telegram_bot_token`, `telegram_alert_chat_id` | `""` | Telegram bot token and chat id for the wrong-password alert (below) and the machine health alert. Either empty sends nothing. |

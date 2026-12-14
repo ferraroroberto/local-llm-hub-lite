@@ -35,6 +35,7 @@ from src.login_lockout import LoginLockout
 from src.request_timing import RequestTimingMiddleware
 from src.runtime_data import runtime_data_dir, runtime_db_path
 from src.schema_routes import SchemaDatabase, schema_router
+from src.security_routes import security_router
 from src.self_restart import TRAY_RESTART, RestartTarget, restart_router
 from src.static_versioning import (
     compute_asset_hashes,
@@ -42,7 +43,7 @@ from src.static_versioning import (
     rewrite_js_imports,
 )
 from src.usage_log import usage_router
-from src.webapp_config import current_auth_token, load_webapp_config
+from src.webapp_config import current_auth_token, load_webapp_config, store_auth_token
 
 from .js_bundle import BUNDLE_DIR, JsBundleHost
 from .login_alert import APP_NAME, make_alert_owner, telegram_notifier
@@ -168,6 +169,40 @@ def _wire_js_bundle(app: FastAPI) -> None:
         return Response(hit[0], media_type=hit[1], headers={"Cache-Control": _LONG_CACHE})
 
 
+def _include_shared_routers(app: FastAPI) -> None:
+    """Mount the vendored fleet routers: usage log, data structure, password and restart."""
+    # Local-only view/tap log. Behind the bearer-token middleware like every /api route;
+    # static/usage.js hands the vendored client the bearer header.
+    app.include_router(usage_router(
+        runtime_db_path("local-llm-hub-lite", "usage.sqlite3", create=True),
+    ))
+    # Settings › Data structure: the tables and links of each SQLite database this app keeps,
+    # structure only, never a row. The path is resolved without create=True, so a file that
+    # is not there reads Unknown instead of being made.
+    app.include_router(schema_router(
+        [SchemaDatabase("usage", "Usage log", runtime_db_path("local-llm-hub-lite", "usage.sqlite3"))],
+        guard=require_authenticated,
+    ))
+    # Settings › Security: set the sign-in password in the app. Sign-in from another device also
+    # needs the bearer token, so a save on a config without one makes it.
+    app.include_router(security_router(
+        guard=require_authenticated,
+        # Every login reads the stored hash, and the bind does not depend on one.
+        restart_needed=lambda: False,
+        legacy=lambda: app.state.webapp_config.auth_password,
+        read_access_token=current_auth_token,
+        store_access_token=store_auth_token,
+    ))
+    # The build readout's restart sheet runs this repo's own `tray.bat --restart`
+    # (it restarts the hub too), behind the same bearer gate as the sub-app's other routes.
+    app.include_router(restart_router(
+        targets=[RestartTarget("app", "Restart app", TRAY_RESTART)],
+        status_dir=runtime_data_dir("local-llm-hub-lite") / "restart",
+        guard=require_authenticated,
+        startup_target="app",
+    ))
+
+
 def create_app() -> FastAPI:
     webapp_cfg = load_webapp_config()
 
@@ -231,25 +266,6 @@ def create_app() -> FastAPI:
     app.include_router(startup.router)
     app.include_router(playground.router)
     app.include_router(worker_pools.router)
-    # Local-only view/tap log. Behind the bearer-token middleware like every /api route;
-    # static/usage.js hands the vendored client the bearer header.
-    app.include_router(usage_router(
-        runtime_db_path("local-llm-hub-lite", "usage.sqlite3", create=True),
-    ))
-    # Settings › Data structure: the tables and links of each SQLite database this app keeps,
-    # structure only, never a row. The path is resolved without create=True, so a file that
-    # is not there reads Unknown instead of being made.
-    app.include_router(schema_router(
-        [SchemaDatabase("usage", "Usage log", runtime_db_path("local-llm-hub-lite", "usage.sqlite3"))],
-        guard=require_authenticated,
-    ))
-    # The build readout's restart sheet runs this repo's own `tray.bat --restart`
-    # (it restarts the hub too), behind the same bearer gate as the sub-app's other routes.
-    app.include_router(restart_router(
-        targets=[RestartTarget("app", "Restart app", TRAY_RESTART)],
-        status_dir=runtime_data_dir("local-llm-hub-lite") / "restart",
-        guard=require_authenticated,
-        startup_target="app",
-    ))
+    _include_shared_routers(app)
 
     return app
