@@ -56,10 +56,10 @@
 #      exit 3 (a file that cannot be read or closed) is NOT CONFIRMED and never a
 #      pass.
 #   9d. UX surface ratchet: no unmarked surface root, unmapped id, stale or
-#      duplicate map entry, dangling link or stale docs/ux-surface-map.md page in
-#      app_web/static beyond .ux-surface-ratchet-baseline.json. Whole tree, never
-#      routed. Any non-zero exit fails, so exit 3 (a file that cannot be read or
-#      closed) is NOT CONFIRMED and never a pass.
+#      duplicate map entry or dangling link in app_web/static beyond
+#      .ratchets/ux-surface.json, a map that renders, and no committed page. Whole
+#      tree, never routed. Any non-zero exit fails, so exit 3 (a file that cannot be
+#      read or closed) is NOT CONFIRMED and never a pass.
 #   9e. request budget ratchet: no rise in a fixed-rate browser poll that reaches the
 #      server, poll under 2 s, undeclared fast server loop, directory scan in a request
 #      handler, submit to the shared default pool, or a web app without the request-timing
