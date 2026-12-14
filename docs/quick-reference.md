@@ -86,6 +86,6 @@ Before calling a change live, compare `git_sha` from `GET /admin/api/version` wi
 - [asr-benchmark.md](asr-benchmark.md): comparing speech-to-text engines on this PC.
 - [copilot.md](copilot.md): GitHub Copilot CLI against the hub, and the usage card.
 - [layout.md](layout.md): where code goes.
-- [ux-surface-map.md](ux-surface-map.md): every screen of the admin SPA.
+- [ux-surfaces.yaml](ux-surfaces.yaml): every screen of the admin SPA; `python scripts/ux_surface_map.py` writes it as a readable page.
 - [upstream.md](upstream.md): how this fork follows local-llm-hub.
 - [README](../README.md): calling the hub, the admin tabs, restart and verify.

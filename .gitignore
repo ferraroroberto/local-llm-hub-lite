@@ -31,6 +31,9 @@ tmp_server.log
 vendor/
 models/
 
+# Generated from docs/ux-surfaces.yaml by scripts/ux_surface_map.py, never committed
+docs/ux-surface-map.md
+
 # This PC's model-registry overlay (config/models.yaml documents it)
 config/models.local.yaml
 # Owner-chosen worker pool sizes (Settings); absent means the defaults

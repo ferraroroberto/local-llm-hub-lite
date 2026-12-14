@@ -1,13 +1,13 @@
-# UX surface map: the single source for docs/ux-surface-map.md.
+# UX surface map: the single source for the surface map page.
 #
 # Every screen, card, sheet, dialog, toast, Settings choice, state and key a person can
 # reach in the admin SPA, one entry per surface. The convention is project-scaffolding's
-# docs/ux-surface-map.md. Edit this file, never the generated page; then run
-# `python scripts/ux_surface_map.py`.
+# docs/ux-surface-map.md. Edit this file; `python scripts/ux_surface_map.py` writes
+# the readable page from it, which is never committed.
 #
 # A change that adds, removes, renames or reshapes a user-visible surface updates its
 # entry here in the same change, adds or removes the matching `data-surface` attribute in
-# app_web/static, and regenerates the page.
+# app_web/static.
 #
 # The file is a strict YAML subset (scripts/ux_surface_map.py lists it): keys are plain
 # identifiers, indentation is spaces, a value stays on one line or goes in a `>` block, and
