@@ -17,6 +17,8 @@
   --bg: #ffffff;            /* canvas (page background) */
   --card: #ffffff;          /* elevated card surface */
   --card-off: #f6f8fa;      /* canvas-subtle (inset / off-card surfaces) */
+  --tile-bg: var(--card-off); /* a tile or chart well inside a card */
+  --tile-label: var(--muted); /* its caption text */
   --ink: #1f2328;            /* primary text */
   --muted: #656d76;         /* fg-muted (secondary text) */
   --line: #d1d9e0;          /* border (default hairline) */
@@ -125,6 +127,11 @@
   --bg: #0d1117;            /* canvas (GitHub dark canvas) */
   --card: #161b22;          /* elevated card surface */
   --card-off: #010409;      /* canvas-subtle (true black inset) */
+  /* A tile inside a #161b22 card sits a step above it (border-muted); true black
+     there reads as a hole cut in the page. */
+  --tile-bg: var(--line-muted);
+  /* fg-muted on border-muted is 4.08:1, under AA for caption text; fg is 11.6:1. */
+  --tile-label: var(--ink);
   --ink: #e6edf3;
   --muted: #7d8590;
   --line: #30363d;
@@ -351,7 +358,7 @@ h2 { display: flex; align-items: center; gap: 8px; }
   color: var(--muted);
   cursor: pointer;
 }
-.icon-btn:active { background: var(--card-off); color: var(--ink); }
+.icon-btn:active { background: var(--tile-bg); color: var(--ink); }
 .icon-btn[disabled] { opacity: 0.35; cursor: not-allowed; }
 .icon-btn.danger:active { color: var(--danger); background: var(--danger-strong); }
 

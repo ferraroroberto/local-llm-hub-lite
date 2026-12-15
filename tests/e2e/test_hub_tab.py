@@ -140,3 +140,39 @@ def test_hub_is_two_columns_on_a_wide_window(page, admin_url):
     activity = page.locator("#activityCard").bounding_box()
     assert activity["x"] > glance["x"] + glance["width"] - 1, (glance, activity)
     assert abs(activity["y"] - glance["y"]) < 2, (glance, activity)
+
+
+def test_hub_sparkline_tile_is_raised_in_dark(page, admin_url):
+    """The load sparkline is a raised tile in dark, never the true-black inset."""
+    _stub(page)
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.goto(admin_url, wait_until="load")
+    page.wait_for_selector("#hubSparklines .sparkline")
+    fills = {}
+    for theme in ("light", "dark"):
+        page.evaluate("t => document.documentElement.setAttribute('data-theme', t)", theme)
+        fills[theme] = page.evaluate(
+            "[getComputedStyle(document.querySelector('#hubSparklines .sparkline')).backgroundColor,"
+            " getComputedStyle(document.querySelector('#hubSparklines').closest('.card, section, article') || document.body).backgroundColor]")
+    assert fills["light"][0] == "rgb(246, 248, 250)", fills
+    assert fills["dark"][0] == "rgb(33, 38, 45)", fills
+    assert fills["dark"][0] != fills["dark"][1], fills
+
+
+def test_hub_sparkline_label_keeps_aa_contrast_on_the_tile(page, admin_url):
+    _stub(page)
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.goto(admin_url, wait_until="load")
+    page.wait_for_selector("#hubSparklines .sparkline-label")
+    for theme in ("light", "dark"):
+        page.evaluate("t => document.documentElement.setAttribute('data-theme', t)", theme)
+        ratio = page.evaluate("""() => {
+          const lum = c => { const [r, g, b] = c.match(/\\d+/g).slice(0, 3).map(Number)
+            .map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+            return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+          const label = document.querySelector('#hubSparklines .sparkline-label');
+          const a = lum(getComputedStyle(label).color);
+          const b = lum(getComputedStyle(label.parentElement).backgroundColor);
+          return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+        }""")
+        assert ratio >= 4.5, (theme, ratio)
