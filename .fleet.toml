@@ -63,7 +63,7 @@ no_window = { src = "src/no_window.py", sha = "fe8cc1bdbd038ed65947186248df13072
 ports_scan = { src = "src/ports_scan.py", sha = "3edf826135cbc9e5fbf37ca25dc97fe06ed704aa", dest = "src/ports_scan.py" }
 login_lockout = { src = "src/login_lockout.py", sha = "849acbe6f263a59799079863d6d5d6d1f4b78ba1", dest = "src/login_lockout.py" }
 login_alert = { src = "src/login_alert.py", sha = "ce64203b017ba636c82737ee7f768c9ef6f422cd", dest = "src/login_alert.py" }
-password = { src = "src/password.py", sha = "1dfb7afd31a2e7e536c91729c559438037b99ef0", dest = "src/password.py" }
+password = { src = "src/password.py", sha = "954dd62088a59fb13ba2ac758daea68bd8b05fe6", dest = "src/password.py" }
 notify = { src = "src/notify", sha = "f911e1c5adc679fee1522e748d9f4fc4c140561d", dest = "src/notify" }
 single_instance = { src = "app/tray/single_instance.py", sha = "f911e1c5adc679fee1522e748d9f4fc4c140561d", dest = "tray/single_instance.py" }
 # Admin-SPA components, byte-identical to project-scaffolding at the recorded sha. icons/ is not
@@ -110,8 +110,8 @@ install_standard_ratchet = { src = "scripts/ratchets/install_standard_ratchet.py
 settings-group = { src = "app/webapp/static/_vendored/settings-group", sha = "652795c20771a9d2eb91c4285eac404a53ca1830", dest = "app_web/static/_vendored/settings-group" }
 schema_routes = { src = "src/schema_routes.py", sha = "b2aee10ff3db033495dc535e6993ec6a331b98b6", dest = "src/schema_routes.py" }
 data-structure = { src = "app/webapp/static/_vendored/data-structure", sha = "b2aee10ff3db033495dc535e6993ec6a331b98b6", dest = "app_web/static/_vendored/data-structure" }
-security-settings = { src = "app/webapp/static/_vendored/security-settings", sha = "652795c20771a9d2eb91c4285eac404a53ca1830", dest = "app_web/static/_vendored/security-settings" }
-security_routes = { src = "src/security_routes.py", sha = "652795c20771a9d2eb91c4285eac404a53ca1830", dest = "src/security_routes.py" }
+security-settings = { src = "app/webapp/static/_vendored/security-settings", sha = "954dd62088a59fb13ba2ac758daea68bd8b05fe6", dest = "app_web/static/_vendored/security-settings" }
+security_routes = { src = "src/security_routes.py", sha = "954dd62088a59fb13ba2ac758daea68bd8b05fe6", dest = "src/security_routes.py" }
 
 # [static_ratchet] -- the scaffold's baseline-and-ratchet static analysis. The gate
 # (scripts/verify-before-ship.ps1) runs scripts/static_ratchet.py, which fails on a
