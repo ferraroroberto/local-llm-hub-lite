@@ -184,9 +184,9 @@ def test_the_existing_503_and_401_replies_are_unchanged(password):
 
 def test_stored_hash_replaces_the_legacy_password(tmp_path, monkeypatch):
     monkeypatch.setenv(app_password.ENV_VAR, str(tmp_path / "app_password.json"))
-    app_password.set_password("4321")
+    app_password.set_password("43214321")
     client = _client(FakeClock())
-    assert _login(client, "4321").json() == {"token": TOKEN}
+    assert _login(client, "43214321").json() == {"token": TOKEN}
     assert _login(client, PASSWORD).status_code == 401
 
 

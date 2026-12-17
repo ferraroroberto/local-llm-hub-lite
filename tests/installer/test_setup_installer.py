@@ -164,12 +164,12 @@ def test_password_item_is_unknown_when_the_file_cannot_be_read(password_clone: P
 
 
 def test_password_item_is_available_with_a_stored_hash(password_clone: Path) -> None:
-    password.set_password("4321", path=password_clone / "config" / "app_password.json")
+    password.set_password("43214321", path=password_clone / "config" / "app_password.json")
     assert _password_state(password_clone) == "available"
 
 
 def test_password_item_counts_the_old_password_the_sign_in_still_accepts(password_clone: Path) -> None:
-    (password_clone / TARGET).write_text(json.dumps({"auth_password": "4321"}), encoding="utf-8")
+    (password_clone / TARGET).write_text(json.dumps({"auth_password": "43214321"}), encoding="utf-8")
     assert _password_state(password_clone) == "available"
 
 
