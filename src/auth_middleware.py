@@ -11,9 +11,9 @@ connection addressed to a loopback name, sent either with no ``Origin`` or
 from a loopback / configured (``cors_allow_origins``) origin, and not marked
 ``Sec-Fetch-Site: cross-site`` by the browser. Every other
 caller must present ``Authorization: Bearer <token>``, ``x-api-key:
-<token>`` (the Anthropic SDK's own credential header), or
-``?token=…`` on the URL (the last is what bookmarked / shared
-URLs use; the SPA strips it from ``window.location`` on first load).
+<token>`` (the Anthropic SDK's own credential header). A credential in
+the URL's query string is never read: a URL lands in logs, history and
+Referer headers. The SPA's streams are fetches that send the header.
 With no token configured, only local programs and ``extra_allowlist``
 peers are admitted.
 
@@ -204,7 +204,6 @@ def _caller_is_trusted(
     *,
     client_host: str,
     headers,
-    query_params,
     app_state,
     get_token,
 ) -> bool:
@@ -244,8 +243,6 @@ def _caller_is_trusted(
         # here. Accepted as an equal alternative to the bearer token: same
         # constant-time compare, same 401 when it's wrong.
         presented = (headers.get("x-api-key", "") or "").strip()
-    if not presented:
-        presented = query_params.get("token", "").strip()
 
     return bool(presented and hmac.compare_digest(presented, token))
 
@@ -284,7 +281,6 @@ def _authenticate(
     if _caller_is_trusted(
         client_host=request.client.host if request.client else "",
         headers=request.headers,
-        query_params=request.query_params,
         app_state=request.app.state,
         get_token=get_token,
     ):

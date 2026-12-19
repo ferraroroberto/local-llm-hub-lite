@@ -1,7 +1,7 @@
 /* Shared singletons: state, DOM-element references, polling intervals.
  *
  * Auth: a bearer token is stored in localStorage. The page extracts it
- * from ?token=… on first load and strips it from the URL. On 401, the
+ * from the URL fragment (#token=…) on first load and strips it. On 401, the
  * sign-in sheet opens; password → /admin/api/login → bearer token.
  */
 

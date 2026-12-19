@@ -130,3 +130,24 @@ def test_parent_healthz_is_open_and_version_stays_gated(monkeypatch):
     assert r.status_code == 200
     assert set(r.json()) == {"git_sha", "built_at"}
     assert client.get("/health", headers=_PROXY_HEADERS).status_code == 200
+
+
+def test_admin_refuses_a_token_in_the_url_query():
+    client = _admin_client("secret123")
+    r = client.get("/api/hub/status?token=secret123", headers=_PROXY_HEADERS)
+    assert r.status_code == 401
+
+
+def test_parent_refuses_a_token_in_the_url_query(monkeypatch):
+    _patch_parent_token(monkeypatch, "parentsecret")
+    client = TestClient(server_mod.app)
+    r = client.get("/v1/models?token=parentsecret", headers=_PROXY_HEADERS)
+    assert r.status_code == 401
+
+
+def test_lan_link_carries_the_token_in_the_fragment_not_the_query():
+    from src.webapp_config import append_auth_token
+
+    url = append_auth_token("http://192.0.2.7:8020/admin/?tab=hub", "abc")
+    assert url == "http://192.0.2.7:8020/admin/?tab=hub#token=abc"
+    assert append_auth_token("http://192.0.2.7:8020/admin/", "") == "http://192.0.2.7:8020/admin/"

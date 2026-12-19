@@ -6,7 +6,7 @@ process; no second port, no second Python process.
 Auth model (mirrors app-launcher):
   * Loopback callers (PC itself) bypass the bearer token.
   * Non-loopback callers must present ``Authorization: Bearer <token>``
-    (or ``?token=…`` on the initial URL). Token is hashed-compare.
+    or ``x-api-key``; the URL query string is never read. Token is hashed-compare.
 """
 
 from __future__ import annotations

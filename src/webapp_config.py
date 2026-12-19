@@ -170,11 +170,15 @@ def store_auth_token(token: str) -> None:
 
 
 def append_auth_token(url: str, token: Optional[str]) -> str:
-    """Return ``url`` with ``?token=<token>`` appended when ``token`` is set."""
+    """Return ``url`` with ``#token=<token>`` appended when ``token`` is set.
+
+    The token rides in the fragment, which a browser never sends to a server,
+    a log or a Referer header; the admin page reads it and strips it from the
+    address bar on first load.
+    """
     if not token:
         return url
     parsed = urlparse(url)
-    existing = parsed.query
     extra = urlencode({"token": token})
-    new_query = f"{existing}&{extra}" if existing else extra
-    return urlunparse(parsed._replace(query=new_query))
+    fragment = f"{parsed.fragment}&{extra}" if parsed.fragment else extra
+    return urlunparse(parsed._replace(fragment=fragment))

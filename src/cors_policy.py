@@ -24,8 +24,8 @@ Three deliberate choices, each of which is the security-relevant half:
   origin, not the client IP, decides: this policy keeps it from reading
   the answer, and the bearer gate admits it only with the token.
 - **Credentials are off.** The hub sets no cookies and uses no
-  HTTP-auth realm; it authenticates from ``Authorization`` / ``x-api-key``
-  / ``?token=``, which a plain (non-credentialed) cross-origin ``fetch``
+  HTTP-auth realm; it authenticates from ``Authorization`` / ``x-api-key``,
+  which a plain (non-credentialed) cross-origin ``fetch``
   carries fine. Leaving ``allow_credentials`` off removes the
   credentialed-CORS risk class outright instead of relying on the origin
   list to contain it.
