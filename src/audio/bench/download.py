@@ -68,6 +68,7 @@ def download(artifact: Artifact, dest: Path) -> None:
     partial.parent.mkdir(parents=True, exist_ok=True)
     logger.info("ℹ️ downloading %s (%.1f MB)", artifact.url, artifact.size / 1e6)
     try:
+        # security-exempt: `artifact.url` is a pinned catalog entry (fixed host, revision, size and SHA-256 checked below); httpx keeps the user's proxy settings, which safe_outbound ignores
         with httpx.stream("GET", artifact.url, follow_redirects=True, timeout=_TIMEOUT_S,
                           verify=tls_context()) as resp:
             resp.raise_for_status()

@@ -86,6 +86,7 @@ def _linux_cuda_build_hint() -> str:
 def _fetch_releases() -> List[dict]:
     log.info("querying %s ...", RELEASES_URL)
     req = urllib.request.Request(RELEASES_URL, headers={"Accept": "application/vnd.github+json"})
+    # security-exempt: `req` carries the constant RELEASES_URL (a fixed GitHub API host); urllib keeps the user's proxy settings, which safe_outbound ignores
     with urllib.request.urlopen(req, timeout=30) as r:
         return json.load(r)
 

@@ -55,6 +55,7 @@ from .routes.anthropic_errors import install_anthropic_error_handlers
 from .routes.anthropic_messages import ClosingStreamingResponse
 from .routes.anthropic_messages import stream_messages as _stream_messages
 from .routes.token_counting import count_tokens as _count_tokens
+from .security_headers import SecurityHeadersMiddleware
 from .server_common import ensure_backend_ready_or_503 as _ensure_backend_ready
 from .server_common import resolve_model_or_400 as _resolve
 from .trace_id_middleware import TraceIdHeaderMiddleware
@@ -92,6 +93,9 @@ app.add_middleware(ObservatoryMiddleware)
 # middleware — its prefix is exempted here so a single auth boundary
 # governs the whole process.
 app.add_middleware(ParentBearerTokenMiddleware, get_token=current_auth_token)
+
+# Frame, nosniff and referrer policy on every response, the /admin sub-app's and the SSE streams included.
+app.add_middleware(SecurityHeadersMiddleware)
 
 # X-Trace-Id contract — accept client-supplied UUID4 / hex in, echo a
 # deterministic trace ID out. Pure-ASGI middleware; added last so it

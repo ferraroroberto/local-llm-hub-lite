@@ -226,6 +226,7 @@ def _run_build_step(cmd: List[str], *, cwd: Optional[Path] = None, timeout: int)
 def _fetch_release() -> dict:
     log.info("querying %s ...", RELEASES_URL)
     req = urllib.request.Request(RELEASES_URL, headers={"Accept": "application/vnd.github+json"})
+    # security-exempt: `req` carries the constant RELEASES_URL (a fixed GitHub API host); urllib keeps the user's proxy settings, which safe_outbound ignores
     with urllib.request.urlopen(req, timeout=30) as r:
         return json.load(r)
 

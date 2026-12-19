@@ -92,3 +92,25 @@ def test_loopback_request_addressed_to_another_name_must_authenticate():
     for host in ("127.0.0.1:8000", "localhost:8000", "[::1]:8000", "127.0.0.2"):
         r = client.get("/api/hub/status", headers={"Host": host})
         assert r.status_code == 200, host
+
+
+def test_loopback_request_the_browser_marks_cross_site_must_authenticate():
+    client = _admin(token="secret123")
+    r = client.get("/api/hub/status", headers={"Sec-Fetch-Site": "cross-site"})
+    assert r.status_code == 401
+    r = client.get(
+        "/api/hub/status",
+        headers={"Sec-Fetch-Site": "cross-site", "Authorization": "Bearer secret123"},
+    )
+    assert r.status_code == 200
+
+
+def test_cross_site_request_from_a_listed_origin_is_the_owners_own_page():
+    client = _admin(origins=[_LISTED_ORIGIN])
+    headers = {"Sec-Fetch-Site": "cross-site", "Origin": _LISTED_ORIGIN}
+    assert client.get("/api/hub/status", headers=headers).status_code == 200
+
+
+def test_same_origin_browser_request_stays_trusted():
+    client = _admin()
+    assert client.get("/api/hub/status", headers={"Sec-Fetch-Site": "same-origin"}).status_code == 200

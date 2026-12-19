@@ -5,6 +5,8 @@ from __future__ import annotations
 from pathlib import Path
 from types import SimpleNamespace
 
+import pytest
+
 from src import install as install_mod
 
 
@@ -368,7 +370,7 @@ def test_download_writes_bytes_and_returns_matching_sha256(monkeypatch, tmp_path
     monkeypatch.setattr(_lib.urllib.request, "urlopen", lambda url, timeout=120: _FakeResponse(payload))
 
     dest = tmp_path / "out.bin"
-    digest = _lib.download("http://example.invalid/asset", dest, expected_sha256=hashlib.sha256(payload).hexdigest())
+    digest = _lib.download("https://github.com/o/r/releases/download/t/asset", dest, expected_sha256=hashlib.sha256(payload).hexdigest())
     assert dest.read_bytes() == payload
     assert digest == hashlib.sha256(payload).hexdigest()
 
@@ -382,7 +384,7 @@ def test_download_rejects_and_removes_file_on_sha_mismatch(monkeypatch, tmp_path
 
     dest = tmp_path / "out.bin"
     with pytest.raises(_lib.InstallError, match="sha256 mismatch"):
-        _lib.download("http://example.invalid/asset", dest, expected_sha256="0" * 64)
+        _lib.download("https://github.com/o/r/releases/download/t/asset", dest, expected_sha256="0" * 64)
     assert not dest.exists()
 
 
@@ -392,7 +394,7 @@ def test_download_skips_verification_when_no_expected_digest(monkeypatch, tmp_pa
     monkeypatch.setattr(_lib.urllib.request, "urlopen", lambda url, timeout=120: _FakeResponse(b"hello world"))
 
     dest = tmp_path / "out.bin"
-    _lib.download("http://example.invalid/asset", dest)  # no expected_sha256 -> no raise
+    _lib.download("https://github.com/o/r/releases/download/t/asset", dest)  # no expected_sha256 -> no raise
     assert dest.read_bytes() == b"hello world"
 
 
@@ -459,7 +461,7 @@ def test_install_assets_extracts_flattens_and_removes_archive(monkeypatch, tmp_p
     monkeypatch.setattr(_lib.urllib.request, "urlopen", lambda url, timeout=120: _FakeResponse(payload))
 
     vendor = tmp_path / "vendor" / "llama.cpp"
-    asset = {"name": "rel.zip", "browser_download_url": "http://example.invalid/rel.zip"}
+    asset = {"name": "rel.zip", "browser_download_url": "https://github.com/o/r/releases/download/t/rel.zip"}
     _lib.install_assets([asset], vendor)
 
     assert (vendor / "llama-server.exe").read_text() == "binary-contents"
@@ -487,3 +489,28 @@ def test_python_check_rejects_below_floor(monkeypatch):
     check = install_mod._check_python_venv()
     assert check.status == "error"
     assert "3.12" in check.label
+
+
+@pytest.mark.parametrize("url", [
+    "https://github.com/ggml-org/llama.cpp/releases/download/b1/llama.zip",
+    "https://objects.githubusercontent.com/github-production-release-asset/1/llama.zip",
+])
+def test_release_asset_url_on_a_github_host_is_accepted(url):
+    from scripts import _lib
+
+    _lib.require_release_asset_url(url)
+
+
+@pytest.mark.parametrize("url", [
+    "http://github.com/ggml-org/llama.cpp/releases/download/b1/llama.zip",
+    "https://github.com.evil.example/llama.zip",
+    "https://evilgithub.com/llama.zip",
+    "https://github.com@evil.example/llama.zip",
+    "https://127.0.0.1/llama.zip",
+    "file:///etc/passwd",
+])
+def test_release_asset_url_off_github_is_refused(url):
+    from scripts import _lib
+
+    with pytest.raises(_lib.InstallError):
+        _lib.require_release_asset_url(url)

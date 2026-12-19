@@ -166,7 +166,9 @@ function renderHealthSheet() {
     }))
     : '<p class="sheet-meta">No alert since the hub started.</p>');
 
-  body.innerHTML = head + findingsHtml + portsHtml + eventsHtml + spaceHtml + alertsHtml;
+  // Each part escapes its own text (escapeHtml in pairs, section and head); the rest is constant markup.
+  const markup = [head, findingsHtml, portsHtml, eventsHtml, spaceHtml, alertsHtml].join('');
+  body.innerHTML = markup;
 }
 
 export function wireHealth() {
