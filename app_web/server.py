@@ -35,6 +35,7 @@ from src.login_lockout import LoginLockout
 from src.request_timing import RequestTimingMiddleware
 from src.runtime_data import runtime_data_dir, runtime_db_path
 from src.schema_routes import SchemaDatabase, schema_router
+from src.security_headers import SecurityHeadersMiddleware
 from src.security_routes import security_router
 from src.self_restart import TRAY_RESTART, RestartTarget, restart_router
 from src.static_versioning import (
@@ -222,6 +223,7 @@ def create_app() -> FastAPI:
     # The same token source as the parent hub (one auth boundary): re-read when
     # the config file changes, so a rotation reaches /admin without a restart.
     app.add_middleware(BearerTokenMiddleware, get_token=current_auth_token)
+    app.add_middleware(SecurityHeadersMiddleware)
     # Added last so it is outermost and times the whole admin stack. The sub-app is
     # mounted at /admin and the scope path keeps that prefix.
     app.add_middleware(_AdminTimingMiddleware, timed_prefix="/admin/api/")

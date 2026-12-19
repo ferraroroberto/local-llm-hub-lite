@@ -493,6 +493,7 @@ class TrayApp:
         """
         url = self.hub.base_url() + path
         try:
+            # security-exempt: `url` is the hub's own base address from the tray's host profile (loopback) plus a fixed admin path
             r = httpx.request(
                 method,
                 url,

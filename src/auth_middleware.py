@@ -8,7 +8,8 @@ panel's), which only ever depends on ``src/``, never the reverse.
 
 Local programs on this PC bypass the bearer token: a loopback, unproxied
 connection addressed to a loopback name, sent either with no ``Origin`` or
-from a loopback / configured (``cors_allow_origins``) origin. Every other
+from a loopback / configured (``cors_allow_origins``) origin, and not marked
+``Sec-Fetch-Site: cross-site`` by the browser. Every other
 caller must present ``Authorization: Bearer <token>``, ``x-api-key:
 <token>`` (the Anthropic SDK's own credential header), or
 ``?token=…`` on the URL (the last is what bookmarked / shared
@@ -113,6 +114,21 @@ def _origin_is_local(headers, cfg) -> bool:
         return True
     return origin in resolve_allowed_origins(getattr(cfg, "cors_allow_origins", None))
 
+def _is_cross_site(headers, cfg) -> bool:
+    """True when the browser says another site sent this request and no allowed origin vouches for it.
+
+    ``Sec-Fetch-Site`` is set by the browser and a page cannot change it. A
+    ``cross-site`` request that names no ``Origin`` (a navigation, an image or
+    a form post) is refused too, so a page open in this PC's browser cannot
+    use the PC's address as a credential; one whose ``Origin`` is loopback or
+    configured is the owner's own page and passes. A caller that is not a
+    browser sends no ``Sec-Fetch-Site`` and is unaffected.
+    """
+    if headers.get("sec-fetch-site", "").strip().lower() != "cross-site":
+        return False
+    return headers.get("origin") is None or not _origin_is_local(headers, cfg)
+
+
 def is_pc_itself(client_host: str, headers, cfg) -> bool:
     """True for a program on this PC, the one caller that skips the token.
 
@@ -206,7 +222,8 @@ def _caller_is_trusted(
     """
     token = (get_token() or "").strip()
     cfg = getattr(app_state, "webapp_config", None)
-    if is_pc_itself(client_host, headers, cfg):
+    cross_site = _is_cross_site(headers, cfg)
+    if not cross_site and is_pc_itself(client_host, headers, cfg):
         return True
     extra = getattr(cfg, "extra_allowlist", []) if cfg else []
     if _client_in_allowlist(client_host, extra):

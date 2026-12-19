@@ -25,6 +25,7 @@ import urllib.request
 import zipfile
 from pathlib import Path
 from typing import List, Optional
+from urllib.parse import urlsplit
 
 _PROJECT_ROOT = str(Path(__file__).resolve().parent.parent)
 if _PROJECT_ROOT not in sys.path:
@@ -80,6 +81,19 @@ def _sha256_of(path: Path) -> str:
     return h.hexdigest()
 
 
+# Hosts a GitHub release asset is served from; the API names the URL, so it is checked before fetching.
+_RELEASE_ASSET_HOSTS = ("github.com", "githubusercontent.com")
+
+
+def require_release_asset_url(url: str) -> None:
+    """Raise unless ``url`` is an https link on a GitHub release-asset host."""
+    parts = urlsplit(url)
+    host = (parts.hostname or "").lower()
+    on_github = any(host == h or host.endswith("." + h) for h in _RELEASE_ASSET_HOSTS)
+    if parts.scheme != "https" or parts.username is not None or not on_github:
+        raise InstallError(f"refusing to download from a non-GitHub release URL: {parts.scheme}://{host}")
+
+
 def download(url: str, dest: Path, *, expected_sha256: Optional[str] = None) -> str:
     """Download ``url`` to ``dest``, returning the sha256 of the bytes written.
 
@@ -87,10 +101,12 @@ def download(url: str, dest: Path, *, expected_sha256: Optional[str] = None) -> 
     downloaded file is verified against it and removed + rejected on a
     mismatch — a corrupted or tampered download must never reach ``extract()``.
     """
+    require_release_asset_url(url)
     out = checked_write_path(dest)
     out.parent.mkdir(parents=True, exist_ok=True)
     log.info("downloading %s", url)
     log.info("       -> %s", out)
+    # security-exempt: `url` passed require_release_asset_url above (https on a GitHub release host) and the bytes are checked against the release digest below when the release lists one; urllib keeps the user's proxy settings, which safe_outbound ignores
     with urllib.request.urlopen(url, timeout=120) as r:
         total = int(r.headers.get("Content-Length", 0))
         seen = 0

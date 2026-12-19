@@ -179,6 +179,7 @@ class HttpServerSession:
             if self.child.exited() is not None:
                 raise self.child.failure("server stopped before it was ready")
             try:
+                # security-exempt: `base` is built from the loopback address and the port of the server this session spawned
                 if httpx.get(f"{self.base}/health", timeout=2.0, **_NO_PROXY).status_code == 200:
                     return
             except httpx.HTTPError:
@@ -191,6 +192,7 @@ class HttpServerSession:
         started = time.perf_counter()
         try:
             with clip.open("rb") as fh:
+                # security-exempt: `base` is built from the loopback address and the port of the server this session spawned
                 resp = httpx.post(f"{self.base}/v1/audio/transcriptions", data=data,
                                   files={"file": (clip.name, fh, "audio/wav")},
                                   timeout=TRANSCRIBE_TIMEOUT_S, **_NO_PROXY)

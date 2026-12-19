@@ -38,6 +38,7 @@ from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.responses import JSONResponse, PlainTextResponse, Response
 
 from ..model_registry import ASR_OFFLINE, ENGINE_FOUNDRY, Model
+from ..security_headers import SecurityHeadersMiddleware
 from . import runtime
 
 logger = logging.getLogger(__name__)
@@ -123,6 +124,7 @@ def transcribe_file(variant: Any, wav: bytes, *, language: Optional[str]) -> str
 def build_app(model: Model, variant: Any) -> FastAPI:
     """The worker's HTTP surface for ``model`` served by the loaded ``variant``."""
     app = FastAPI(title=f"foundry-local worker: {model.id}")
+    app.add_middleware(SecurityHeadersMiddleware)
     # One transcription at a time: the variant is a single in-process model.
     lock = threading.Lock()
     # Fixed at SDK initialisation, so read once; only the folder state is live.
