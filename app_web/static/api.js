@@ -5,31 +5,23 @@ import { requestSignIn } from './_vendored/sign-in/sign-in.js';
 import { clearLastGood } from './last_good.js';
 
 // --------------------------------------------------------------- tokens
+// A link handed to another device carries the token in the URL fragment, which
+// a browser never sends to a server, a log or a Referer header; it is stripped
+// from the address bar as soon as it is read.
 export function tokenFromUrl() {
-  const params = new URLSearchParams(window.location.search);
-  const t = (params.get('token') || '').trim();
+  const frag = new URLSearchParams(window.location.hash.slice(1));
+  const t = (frag.get('token') || '').trim();
   if (!t) return null;
-  params.delete('token');
-  const newQuery = params.toString();
-  const newUrl =
-    window.location.pathname +
-    (newQuery ? '?' + newQuery : '') +
-    window.location.hash;
-  window.history.replaceState({}, '', newUrl);
+  frag.delete('token');
+  const rest = frag.toString();
+  window.history.replaceState(
+    {}, '', window.location.pathname + window.location.search + (rest ? '#' + rest : ''));
   return t;
 }
 
 export function readToken() { return localStorage.getItem(TOKEN_KEY) || ''; }
 export function writeToken(t) { if (t) localStorage.setItem(TOKEN_KEY, t); }
 export function clearToken() { localStorage.removeItem(TOKEN_KEY); }
-
-export function urlWithToken(path) {
-  const token = readToken();
-  if (!token) return path;
-  const url = new URL(path, window.location.origin);
-  url.searchParams.set('token', token);
-  return url.pathname + url.search + url.hash;
-}
 
 // --------------------------------------------------------------- fetch
 export async function api(path, opts) {
@@ -98,23 +90,73 @@ export function putJson(path, payload) {
 }
 
 // --------------------------------------------------------------- SSE
-// EventSource doesn't support custom headers, so we attach the bearer
-// token via ?token=… (the BearerTokenMiddleware accepts that form).
-// Returns the EventSource — caller is responsible for .close().
+// EventSource cannot set a header, so a stream is a fetch that carries the
+// bearer token in ``Authorization`` and parses the event-stream frames itself;
+// the token never rides in a URL. A dropped stream reconnects after a pause
+// (the server replays its seed). A 401 opens the sign-in sheet and stops: the
+// sign-in handler starts the streams again. Returns ``{close()}``.
+// ``retry:`` from the server overrides this, as it does for an EventSource.
+const STREAM_RETRY_MS = 3000;
+
+function sseField(frame, name) {
+  const hit = frame.split('\n').filter(function (l) { return l.startsWith(name + ':'); });
+  return hit.length ? hit[hit.length - 1].slice(name.length + 1).trim() : null;
+}
+
+function sseData(frame) {
+  const lines = frame.split('\n').filter(function (l) { return l.startsWith('data:'); });
+  if (!lines.length) return null;
+  return lines.map(function (l) { return l.slice(5).trimStart(); }).join('\n');
+}
+
 export function eventStream(path, handlers) {
-  const url = urlWithToken(path);
-  const es = new EventSource(url);
-  if (handlers && handlers.message) {
-    es.onmessage = function (ev) {
-      let data = ev.data;
-      try { data = JSON.parse(ev.data); } catch (_) { /* keep raw */ }
-      handlers.message(data, ev);
-    };
+  const ctl = new AbortController();
+  const onMessage = handlers && handlers.message;
+  const onError = handlers && handlers.error;
+  let retryMs = STREAM_RETRY_MS;
+
+  async function pump() {
+    const headers = new Headers({ Accept: 'text/event-stream' });
+    const token = readToken();
+    if (token) headers.set('Authorization', 'Bearer ' + token);
+    const res = await fetch(path, { headers, signal: ctl.signal });
+    if (res.status === 401) { showLogin(); return false; }
+    if (!res.ok || !res.body) throw new Error('stream ' + res.status);
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let buf = '';
+    for (;;) {
+      const chunk = await reader.read();
+      if (chunk.done) return true;
+      buf = (buf + decoder.decode(chunk.value, { stream: true })).split('\r\n').join('\n');
+      let end;
+      while ((end = buf.indexOf('\n\n')) !== -1) {
+        const frame = buf.slice(0, end);
+        const retryText = sseField(frame, 'retry');
+        if (retryText !== null && Number(retryText) >= 0) retryMs = Number(retryText);
+        const raw = sseData(frame);
+        buf = buf.slice(end + 2);
+        if (raw === null || !onMessage) continue;
+        let data = raw;
+        try { data = JSON.parse(raw); } catch (_) { /* keep raw */ }
+        onMessage(data);
+      }
+    }
   }
-  if (handlers && handlers.error) {
-    es.onerror = handlers.error;
-  }
-  return es;
+
+  (async function loop() {
+    while (!ctl.signal.aborted) {
+      try {
+        if (!(await pump())) return;
+      } catch (err) {
+        if (ctl.signal.aborted) return;
+        if (onError) onError(err);
+      }
+      await new Promise(function (r) { setTimeout(r, retryMs); });
+    }
+  })();
+
+  return { close: function () { ctl.abort(); } };
 }
 
 // --------------------------------------------------------------- sign-in

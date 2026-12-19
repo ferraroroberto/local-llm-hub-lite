@@ -22,7 +22,7 @@ notes: >
   never see the sign-in sheet; a caller from another address sees it on the first 401. Settings has no
   tab of its own; the gear in every tab's header opens it. The text-size and
   theme choices are stored in the browser (localStorage), the open tab too, and the Models tab's
-  Active · All scope. A ?token= query parameter on the page URL is stored as the bearer token and then
+  Active · All scope. A #token= fragment on the page URL is stored as the bearer token and then
   stripped from the address bar.
 
 walk:
@@ -207,7 +207,7 @@ surfaces:
     root:
       none: "a query parameter read at boot, with nothing drawn"
     reach:
-      - opening /admin/?token=VALUE, the form the hub prints for a non-loopback client
+      - opening /admin/#token=VALUE, the form the hub prints for a non-loopback client
     does:
       - stores the token as the bearer token for every later call and removes it from the address bar
 

@@ -15,17 +15,18 @@ from tests.e2e.test_models_tab import MODELS
 
 _CACHE_KEY = "llmhub-lite.lastgood.models"
 
-# Records every EventSource the page opens, so the test can read each one's state.
+# Records every event-stream fetch the page opens, so the test can read whether each is still open.
 _TRACK_STREAMS = """
 (() => {
-  const Real = window.EventSource;
+  const real = window.fetch;
   window.__streams = [];
-  window.EventSource = function (url, init) {
-    const es = new Real(url, init);
-    window.__streams.push(es);
-    return es;
+  window.fetch = function (url, init) {
+    const signal = init && init.signal;
+    if (signal && String(url).includes('/admin/api/hub/')) {
+      window.__streams.push({ url: String(url), signal });
+    }
+    return real.apply(this, arguments);
   };
-  window.EventSource.prototype = Real.prototype;
 })();
 """
 
@@ -40,7 +41,7 @@ _SET_HIDDEN = """\
 """
 
 _OPEN_HUB_STREAMS = (
-    "window.__streams.filter(es => es.readyState !== 2 && es.url.includes('/admin/api/hub/')).length"
+    "window.__streams.filter(s => !s.signal.aborted).length"
 )
 
 
