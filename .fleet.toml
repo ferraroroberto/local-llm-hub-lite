@@ -106,11 +106,11 @@ clean_tree_ratchet = { src = "scripts/ratchets/clean_tree_ratchet.py", sha = "ba
 ratchet_baseline = { src = "scripts/ratchets/ratchet_baseline.py", sha = "ba5188e179daeb5032a0141cad6375731ed4fd5a", dest = "scripts/ratchet_baseline.py" }
 personal_data_ratchet = { src = "scripts/ratchets/personal_data_ratchet.py", sha = "ba5188e179daeb5032a0141cad6375731ed4fd5a", dest = "scripts/personal_data_ratchet.py" }
 installer = { src = "src/installer.py", sha = "1dfb7afd31a2e7e536c91729c559438037b99ef0", dest = "src/installer.py" }
-installer_migrate = { src = "src/installer_migrate.py", sha = "48169b83d116d89d467338b6a70e048f0fe01ea9", dest = "src/installer_migrate.py", requires = ["installer", "installer_declaration"] }
+installer_migrate = { src = "src/installer_migrate.py", sha = "5657233088ce6edb07ba4f2e13440f7b40092a03", dest = "src/installer_migrate.py", requires = ["installer", "installer_declaration"] }
 installer_declaration = { src = "src/installer_declaration.py", sha = "48169b83d116d89d467338b6a70e048f0fe01ea9", dest = "src/installer_declaration.py" }
-installer_inplace = { src = "src/installer_inplace.py", sha = "e4c91efeed327c0b2bc243c7a887a92df372b977", dest = "src/installer_inplace.py", requires = ["installer_migrate"] }
+installer_inplace = { src = "src/installer_inplace.py", sha = "5657233088ce6edb07ba4f2e13440f7b40092a03", dest = "src/installer_inplace.py", requires = ["installer_migrate"] }
 setup_bat = { src = "scripts/templates/setup.bat", sha = "a9eb7670170105521070877f3b18c5f60a0dce66", dest = "setup.bat" }
-install_standard_ratchet = { src = "scripts/ratchets/install_standard_ratchet.py", sha = "ba5188e179daeb5032a0141cad6375731ed4fd5a", dest = "scripts/install_standard_ratchet.py" }
+install_standard_ratchet = { src = "scripts/ratchets/install_standard_ratchet.py", sha = "5657233088ce6edb07ba4f2e13440f7b40092a03", dest = "scripts/install_standard_ratchet.py" }
 settings-group = { src = "app/webapp/static/_vendored/settings-group", sha = "978ef661f001567a1df31c29a7f7a885b69de1a2", dest = "app_web/static/_vendored/settings-group" }
 schema_routes = { src = "src/schema_routes.py", sha = "b2aee10ff3db033495dc535e6993ec6a331b98b6", dest = "src/schema_routes.py" }
 data-structure = { src = "app/webapp/static/_vendored/data-structure", sha = "b2aee10ff3db033495dc535e6993ec6a331b98b6", dest = "app_web/static/_vendored/data-structure" }
