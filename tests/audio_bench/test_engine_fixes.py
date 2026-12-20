@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import shutil
 import sys
 import textwrap
 import time
@@ -145,3 +146,6 @@ def test_a_log_still_held_open_does_not_lose_the_table():
     finally:
         for fh in held:
             fh.close()
+        # run_all could not remove its scratch folder while the log was held.
+        for fh in held:
+            shutil.rmtree(Path(fh.name).parent, ignore_errors=True)
