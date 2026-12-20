@@ -111,7 +111,7 @@ installer_declaration = { src = "src/installer_declaration.py", sha = "48169b83d
 installer_inplace = { src = "src/installer_inplace.py", sha = "e4c91efeed327c0b2bc243c7a887a92df372b977", dest = "src/installer_inplace.py", requires = ["installer_migrate"] }
 setup_bat = { src = "scripts/templates/setup.bat", sha = "a9eb7670170105521070877f3b18c5f60a0dce66", dest = "setup.bat" }
 install_standard_ratchet = { src = "scripts/ratchets/install_standard_ratchet.py", sha = "ba5188e179daeb5032a0141cad6375731ed4fd5a", dest = "scripts/install_standard_ratchet.py" }
-settings-group = { src = "app/webapp/static/_vendored/settings-group", sha = "ea2111492c559e6800cc1c6c9f43e0dfa0f23cb4", dest = "app_web/static/_vendored/settings-group" }
+settings-group = { src = "app/webapp/static/_vendored/settings-group", sha = "978ef661f001567a1df31c29a7f7a885b69de1a2", dest = "app_web/static/_vendored/settings-group" }
 schema_routes = { src = "src/schema_routes.py", sha = "b2aee10ff3db033495dc535e6993ec6a331b98b6", dest = "src/schema_routes.py" }
 data-structure = { src = "app/webapp/static/_vendored/data-structure", sha = "b2aee10ff3db033495dc535e6993ec6a331b98b6", dest = "app_web/static/_vendored/data-structure" }
 security-settings = { src = "app/webapp/static/_vendored/security-settings", sha = "954dd62088a59fb13ba2ac758daea68bd8b05fe6", dest = "app_web/static/_vendored/security-settings" }
