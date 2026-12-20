@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import atexit
 import os
+import shutil
 import socket
 import tempfile
 from pathlib import Path
@@ -24,7 +26,10 @@ socket.socketpair = retrying_socketpair(socket.socketpair)
 # the shell then preloads the separate modules instead. Servers the suite spawns inherit it.
 os.environ["LLM_HUB_JS_BUNDLE"] = "0"
 
-os.environ["APP_PASSWORD_FILE"] = str(Path(tempfile.mkdtemp(prefix="local-llm-hub-lite-password-")) / "app_password.json")
+_PASSWORD_DIR = Path(tempfile.mkdtemp(prefix="local-llm-hub-lite-password-"))
+# Created at import, once per pytest process; nothing else owns its removal.
+atexit.register(shutil.rmtree, _PASSWORD_DIR, ignore_errors=True)
+os.environ["APP_PASSWORD_FILE"] = str(_PASSWORD_DIR / "app_password.json")
 
 
 @pytest.fixture

@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import logging
 import os
+import shutil
 import socket
 import subprocess
 import sys
@@ -101,6 +102,20 @@ def _free_tcp_port() -> int:
         s.close()
 
 
+def _remove_dir(path: Path) -> None:
+    """Remove a temp folder; on Windows the just-killed hub may hold it for a moment."""
+    for _ in range(10):
+        try:
+            shutil.rmtree(path)
+            return
+        except FileNotFoundError:
+            return
+        except OSError:
+            time.sleep(0.2)
+    shutil.rmtree(path, ignore_errors=True)
+    logger.warning("⚠️  could not fully remove %s", path)
+
+
 @pytest.fixture(scope="session")
 def hub_url() -> Iterator[str]:
     port = _free_tcp_port()
@@ -109,7 +124,8 @@ def hub_url() -> Iterator[str]:
     env["PYTHONIOENCODING"] = "utf-8"
     env["PYTHONUTF8"] = "1"
     # The disposable hub keeps its runtime databases (the usage log) in a per-run temp folder.
-    env[app_dir_env_var("local-llm-hub-lite")] = tempfile.mkdtemp(prefix="llh-lite-e2e-data-")
+    data_dir = Path(tempfile.mkdtemp(prefix="llh-lite-e2e-data-"))
+    env[app_dir_env_var("local-llm-hub-lite")] = str(data_dir)
     # The autostart sampler hits nvidia-smi every 2s. On a CI runner
     # without an NVIDIA GPU that's noisy but harmless.
     creationflags = 0
@@ -151,6 +167,7 @@ def hub_url() -> Iterator[str]:
             if job:
                 win_job.terminate_and_close(job)
             tail = log_path.read_text(encoding="utf-8")[-1500:]
+            _remove_dir(data_dir)
             pytest.fail(f"hub exited before becoming reachable. Log tail:\n{tail}")
         try:
             r = poll.get(f"{url}/health")
@@ -166,6 +183,7 @@ def hub_url() -> Iterator[str]:
         log_fp.close()
         if job:
             win_job.terminate_and_close(job)
+        _remove_dir(data_dir)
         pytest.fail(f"hub never became reachable: {last_err}")
 
     try:
@@ -187,6 +205,7 @@ def hub_url() -> Iterator[str]:
             proc.kill()
             proc.wait(timeout=5)
         log_fp.close()
+        _remove_dir(data_dir)
 
 
 @pytest.fixture(scope="session")
