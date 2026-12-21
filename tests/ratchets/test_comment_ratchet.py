@@ -13,8 +13,7 @@ import tomllib
 from pathlib import Path
 
 import pytest
-
-from scripts import comment_ratchet as cr
+from fleet_ratchets import comment_ratchet as cr
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 

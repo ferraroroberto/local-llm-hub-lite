@@ -25,11 +25,12 @@ from scripts.static_ratchet_gate import (
     EXIT_NEW,
     EXIT_NOT_CONFIRMED,
     EXIT_PASS,
+    RATCHETS,
     run_stage,
 )
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-SCRIPT = REPO_ROOT / "scripts" / "docs_ratchet.py"
+SCRIPT = RATCHETS / "docs_ratchet.py"
 
 _FAIL_LABELS = {
     EXIT_NEW: "NEW history marker, README past its budget, or missing baseline",

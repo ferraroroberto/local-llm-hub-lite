@@ -2,12 +2,12 @@
 
 The hub serves no webhook route and no WebSocket route, so only the redirect control has a
 surface to drive; replay and ticket carry a reasoned exemption below. Contract:
-docs/security-ratchet.md ("Safe remote control"); the checks: tests/security/_security_contract.py.
+docs/security-ratchet.md ("Safe remote control"); the checks: fleet_ratchets.security_contract.
 """
 
 from __future__ import annotations
 
-from tests.security._security_contract import assert_redirect_to_metadata_refused
+from fleet_ratchets.security_contract import assert_redirect_to_metadata_refused
 
 
 def test_a_redirect_to_the_metadata_address_is_refused() -> None:

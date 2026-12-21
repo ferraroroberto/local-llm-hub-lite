@@ -14,9 +14,13 @@ import subprocess
 import sys
 from pathlib import Path
 
+import fleet_ratchets
+
+_RATCHETS = __import__("pathlib").Path(fleet_ratchets.__path__[0])
+
 REPO_ROOT = Path(__file__).resolve().parents[2]
 GATE = (REPO_ROOT / "scripts" / "verify-before-ship.ps1").read_text(encoding="utf-8")
-SCRIPT = REPO_ROOT / "scripts" / "conventions_ratchet.py"
+SCRIPT = _RATCHETS / "conventions_ratchet.py"
 
 
 def _stage_body(label: str) -> str:
@@ -31,7 +35,7 @@ def test_stage_runs_the_script_directly_after_dead_code_and_before_pytest() -> N
         < GATE.index('Step "pytest (unit)"')
     )
     body = _stage_body("conventions ratchet")
-    assert r"& $Python scripts\conventions_ratchet.py" in body
+    assert r"& $Python -m fleet_ratchets.conventions_ratchet" in body
     assert "||" not in body and "$null" not in body  # nothing folds a failure
 
 

@@ -31,7 +31,7 @@ tmp_server.log
 vendor/
 models/
 
-# Generated from docs/ux-surfaces.yaml by scripts/ux_surface_map.py, never committed
+# Generated from docs/ux-surfaces.yaml by fleet_ratchets.ux_surface_map, never committed
 docs/ux-surface-map.md
 
 # This PC's model-registry overlay (config/models.yaml documents it)

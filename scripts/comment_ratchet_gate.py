@@ -26,11 +26,12 @@ from scripts.static_ratchet_gate import (
     EXIT_NEW,
     EXIT_NOT_CONFIRMED,
     EXIT_PASS,
+    RATCHETS,
     run_stage,
 )
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-SCRIPT = REPO_ROOT / "scripts" / "comment_ratchet.py"
+SCRIPT = RATCHETS / "comment_ratchet.py"
 
 _FAIL_LABELS = {
     EXIT_NEW: "NEW issue-number reference in a source comment, or missing baseline",

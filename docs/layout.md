@@ -2,7 +2,7 @@
 
 ## Where code goes
 
-The structure ratchet (`scripts/structure_ratchet.py`, configured in `.fleet.toml`) declares this repo as `shape = "service"`: `src/`, `tests/`, `app_web/` and `tray/` are required, `scripts/`, `config/`, `launchers/` and `assets/` are allowed, and `docs/`, `.github/` and hidden folders always are. There is no layer pair because `src/` mounts `app_web/` by design. No folder is declared as an exception: the shape covers every top-level folder here. The one declared root file beyond the shape is `setup.bat` (`extra_root_files`), the installer launcher.
+The structure ratchet (`fleet_ratchets.structure_ratchet`, configured in `.fleet.toml`) declares this repo as `shape = "service"`: `src/`, `tests/`, `app_web/` and `tray/` are required, `scripts/`, `config/`, `launchers/` and `assets/` are allowed, and `docs/`, `.github/` and hidden folders always are. There is no layer pair because `src/` mounts `app_web/` by design. No folder is declared as an exception: the shape covers every top-level folder here. The one declared root file beyond the shape is `setup.bat` (`extra_root_files`), the installer launcher.
 
 | Folder | Holds |
 | --- | --- |
@@ -20,4 +20,4 @@ The structure ratchet (`scripts/structure_ratchet.py`, configured in `.fleet.tom
 
 ## What the baseline holds
 
-`.structure-ratchet-baseline.json` records every offender at today's size and excludes nothing; it is empty now, so every file, function and directory is under its limit. A baselined entry may not grow; shrinking one is `scripts/structure_ratchet.py --update-baseline`, and raising or adding needs `--allow-additions` and shows in review.
+`.structure-ratchet-baseline.json` records every offender at today's size and excludes nothing; it is empty now, so every file, function and directory is under its limit. A baselined entry may not grow; shrinking one is `fleet_ratchets.structure_ratchet --update-baseline`, and raising or adding needs `--allow-additions` and shows in review.
