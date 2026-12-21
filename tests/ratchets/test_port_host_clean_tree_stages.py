@@ -33,8 +33,8 @@ def test_stages_run_the_scripts_directly_between_windows_only_and_the_probe() ->
         < GATE.index('Step "runtime write probe (snapshot)"')
     )
     for label, script in (
-        ("port host ratchet", r"scripts\port_host_ratchet.py"),
-        ("clean tree ratchet", r"scripts\clean_tree_ratchet.py"),
+        ("port host ratchet", r"-m fleet_ratchets.port_host_ratchet"),
+        ("clean tree ratchet", r"-m fleet_ratchets.clean_tree_ratchet"),
     ):
         body = _stage_body(label)
         assert f"& $Python {script}" in body
@@ -48,7 +48,7 @@ def test_install_standard_stage_runs_the_script_directly_after_port_host() -> No
         < GATE.index('Step "clean tree ratchet"')
     )
     body = _stage_body("install standard ratchet")
-    assert r"& $Python scripts\install_standard_ratchet.py" in body
+    assert r"& $Python -m fleet_ratchets.install_standard_ratchet" in body
     assert "||" not in body and "$null" not in body
 
 

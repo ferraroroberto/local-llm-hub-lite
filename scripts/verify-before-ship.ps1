@@ -237,7 +237,7 @@ Step "byte-compile" {
 Step "static ratchet" {
     # The wrapper maps the script's exit 3 to NOT CONFIRMED
     # (tests/ratchets/test_static_ratchet_gate.py pins it); call it, never
-    # scripts/static_ratchet.py directly.
+    # fleet_ratchets.static_ratchet directly.
     & $Python -m scripts.static_ratchet_gate
 }
 
@@ -256,125 +256,125 @@ Step "comment ratchet" {
 Step "structure ratchet" {
     # Called directly: Step fails on any non-zero exit, so exit 3 (not
     # confirmed) stops the gate like a finding does.
-    & $Python scripts\structure_ratchet.py
+    & $Python -m fleet_ratchets.structure_ratchet
 }
 
 Step "instruction ratchet" {
     # Called directly, like the structure ratchet: Step fails on any non-zero
     # exit, so exit 3 (not confirmed) stops the gate like a finding does.
-    & $Python scripts\instruction_ratchet.py
+    & $Python -m fleet_ratchets.instruction_ratchet
 }
 
 Step "doc refs ratchet" {
     # Called directly, like the instruction ratchet: Step fails on any non-zero
     # exit, so exit 3 (not confirmed) stops the gate like a finding does.
-    & $Python scripts\doc_refs_ratchet.py
+    & $Python -m fleet_ratchets.doc_refs_ratchet
 }
 
 Step "dead code ratchet" {
     # Called directly, like the doc refs ratchet: Step fails on any non-zero
     # exit, so exit 3 (not confirmed) stops the gate like a finding does.
-    & $Python scripts\dead_code_ratchet.py
+    & $Python -m fleet_ratchets.dead_code_ratchet
 }
 
 Step "conventions ratchet" {
     # Called directly, like the dead code ratchet: Step fails on any non-zero
     # exit, so exit 3 (not confirmed) stops the gate like a finding does
     # (tests/ratchets/test_conventions_ratchet_stage.py pins it).
-    & $Python scripts\conventions_ratchet.py
+    & $Python -m fleet_ratchets.conventions_ratchet
 }
 
 Step "runtime write ratchet" {
     # Called directly, like the conventions ratchet: Step fails on any non-zero
     # exit, so exit 3 (a new write target it cannot resolve) stops the gate
     # like a finding does.
-    & $Python scripts\runtime_write_ratchet.py
+    & $Python -m fleet_ratchets.runtime_write_ratchet
 }
 
 Step "usage track ratchet" {
     # Called directly, like the runtime write ratchet: Step fails on any non-zero
     # exit, so exit 3 (a file that cannot be read, or JS that never closes) stops
     # the gate like a finding does.
-    & $Python scripts\usage_track_ratchet.py
+    & $Python -m fleet_ratchets.usage_track_ratchet
 }
 
 Step "ux surface ratchet" {
     # Called directly, like the usage track ratchet: Step fails on any non-zero
     # exit, so exit 3 (a file that cannot be read, or JS that never closes) stops
     # the gate like a finding does.
-    & $Python scripts\ux_surface_ratchet.py
+    & $Python -m fleet_ratchets.ux_surface_ratchet
 }
 
 Step "design lint ratchet" {
     # Design lint: a new design-system contract finding, or a vendored UI file edited here, fails the ship; exit 3 (not confirmed) fails too.
-    & $Python scripts\design_lint_ratchet.py
+    & $Python -m fleet_ratchets.design_lint_ratchet
 }
 
 Step "request budget ratchet" {
     # Called directly, like the ux surface ratchet: Step fails on any non-zero
     # exit, so exit 3 (a file that cannot be read, or JS that never closes) stops
     # the gate like a finding does.
-    & $Python scripts\request_budget_ratchet.py
+    & $Python -m fleet_ratchets.request_budget_ratchet
 }
 
 Step "windows-only ratchet" {
     # Called directly, like the request budget ratchet: Step fails on any non-zero
     # exit, so exit 3 (a test module that cannot be read or parsed) stops the gate
     # like a finding does.
-    & $Python scripts\windows_only_ratchet.py
+    & $Python -m fleet_ratchets.windows_only_ratchet
 }
 
 Step "probe fake ratchet" {
     # Called directly, like the windows-only ratchet: Step fails on any non-zero
     # exit, so exit 3 (no merge base, a file that cannot be read or parsed) stops
     # the gate like a finding does.
-    & $Python scripts\probe_fake_ratchet.py
+    & $Python -m fleet_ratchets.probe_fake_ratchet
 }
 
 Step "port host ratchet" {
     # Called directly, like the windows-only ratchet: Step fails on any non-zero
     # exit, so exit 3 (git unusable, a file that cannot be read or parsed) stops
     # the gate like a finding does.
-    & $Python scripts\port_host_ratchet.py
+    & $Python -m fleet_ratchets.port_host_ratchet
 }
 
 Step "install standard ratchet" {
     # Called directly, like the port host ratchet: Step fails on any non-zero
     # exit, so exit 3 (an installer module or the playbook that cannot be read)
     # stops the gate like a finding does. It reads files only.
-    & $Python scripts\install_standard_ratchet.py
+    & $Python -m fleet_ratchets.install_standard_ratchet
 }
 
 Step "clean tree ratchet" {
     # Called directly, like the port host ratchet: Step fails on any non-zero
     # exit, so exit 3 (the smoke hub did not start, git unusable) stops the gate
     # like a finding does. It boots a scratch hub; the live :8020 hub is untouched.
-    & $Python scripts\clean_tree_ratchet.py
+    & $Python -m fleet_ratchets.clean_tree_ratchet
 }
 
 Step "personal data ratchet" {
     # Called directly, like the clean tree ratchet: Step fails on any non-zero
     # exit, so exit 3 (no term list, a file that cannot be read) stops the gate
     # like a finding does.
-    & $Python scripts\personal_data_ratchet.py
+    & $Python -m fleet_ratchets.personal_data_ratchet
 }
 
 Step "glossary ratchet" {
     # Called directly: any non-zero exit fails, so exit 3 (not confirmed) stops the gate.
-    & $Python scripts/glossary_ratchet.py
+    & $Python -m fleet_ratchets.glossary_ratchet
 }
 
 Step "security ratchet" {
     # Maintained scanners (ruff bandit codes, Semgrep, pip-audit) keyed into one baseline. Called
     # directly: any non-zero exit fails, so exit 3 (a listed scanner missing or silent) stops the gate.
-    & $Python scripts/security_ratchet.py
+    & $Python -m fleet_ratchets.security_ratchet
 }
 
 # Runtime write probe, first half: what already sits untracked or ignored under
 # the code folders, so the probe after the test runs names only what they wrote.
 $runtimeSnapshot = Join-Path ([IO.Path]::GetTempPath()) "runtime-write-snapshot-$PID.json"
 Step "runtime write probe (snapshot)" {
-    & $Python scripts\runtime_write_ratchet.py --snapshot $runtimeSnapshot
+    & $Python -m fleet_ratchets.runtime_write_ratchet --snapshot $runtimeSnapshot
 }
 
 Step "pytest (unit)" {
@@ -431,7 +431,7 @@ if ($e2e.Tier -eq "skip") {
 
 Step "runtime write probe" {
     # Second half: any file the unit and e2e runs left under a code folder.
-    & $Python scripts\runtime_write_ratchet.py --probe $runtimeSnapshot
+    & $Python -m fleet_ratchets.runtime_write_ratchet --probe $runtimeSnapshot
 }
 
 Write-Host ""

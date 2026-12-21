@@ -57,14 +57,3 @@ def test_the_pre_ship_gate_calls_the_wrapper_not_the_script() -> None:
     docs_at = next(i for i, line in enumerate(lines) if line.startswith('Step "docs ratchet"'))
     pytest_at = next(i for i, line in enumerate(lines) if line.startswith('Step "pytest (unit)"'))
     assert docs_at < stage[0] < pytest_at
-
-
-def test_the_ratchet_script_is_declared_vendored() -> None:
-    """The script is project-scaffolding's, vendored verbatim, so its source and
-    pinned sha are declared in .fleet.toml's [vendored] table."""
-    import tomllib
-
-    fleet = tomllib.loads((REPO_ROOT / ".fleet.toml").read_text(encoding="utf-8"))
-    entry = fleet["vendored"]["comment_ratchet"]
-    assert entry["src"] == "scripts/ratchets/comment_ratchet.py"
-    assert entry["dest"] == "scripts/comment_ratchet.py"

@@ -2,14 +2,14 @@
 #
 # Every screen, card, sheet, dialog, toast, Settings choice, state and key a person can
 # reach in the admin SPA, one entry per surface. The convention is project-scaffolding's
-# docs/ux-surface-map.md. Edit this file; `python scripts/ux_surface_map.py` writes
+# docs/ux-surface-map.md. Edit this file; `python -m fleet_ratchets.ux_surface_map` writes
 # the readable page from it, which is never committed.
 #
 # A change that adds, removes, renames or reshapes a user-visible surface updates its
 # entry here in the same change, adds or removes the matching `data-surface` attribute in
 # app_web/static.
 #
-# The file is a strict YAML subset (scripts/ux_surface_map.py lists it): keys are plain
+# The file is a strict YAML subset (fleet_ratchets.ux_surface_map lists it): keys are plain
 # identifiers, indentation is spaces, a value stays on one line or goes in a `>` block, and
 # a value that starts with a backtick, quote or bracket, or holds ": ", is quoted.
 
