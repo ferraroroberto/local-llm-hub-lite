@@ -19,3 +19,6 @@ winotify>=1.1; platform_system == "Windows"
 # live tray re-renders it on every health-state change (green/amber/grey),
 # so this is a real runtime dependency, not dev-only.
 resvg-py>=0.3.0
+
+# The shared src/ helpers (project-scaffolding docs/helpers-package.md); src/__init__.py puts them on `src`.
+fleet-helpers @ https://github.com/ferraroroberto/project-scaffolding/releases/download/helpers-v1.0.0/fleet_helpers-1.0.0-py3-none-any.whl
