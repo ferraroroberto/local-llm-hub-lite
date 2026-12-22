@@ -41,7 +41,8 @@ def test_only_vendored_files_derive_the_no_window_flag() -> None:
         if path.resolve() == THIS_FILE or not path.is_file():
             continue
         rel = path.relative_to(REPO).as_posix()
-        if rel.startswith(vendored):
+        # src/__init__.py: the fleet-helpers shim, which runs before src.no_window can be imported.
+        if rel.startswith(vendored) or rel == "src/__init__.py":
             continue
         if SECOND_HOME.search(path.read_text(encoding="utf-8")):
             offenders.append(rel)

@@ -135,11 +135,11 @@ def _password_state(root: Path) -> str:
 
 @pytest.fixture
 def password_clone(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    """A set-up checkout (venv, config, the password module) whose password file is a temp path."""
+    """A set-up checkout (venv, config, the shared helpers on `src`) whose password file is a temp path."""
     root = _clone(tmp_path)
     shutil.copyfile(REPO_ROOT / SAMPLE, root / TARGET)
     (root / "src").mkdir()
-    shutil.copyfile(REPO_ROOT / "src" / "password.py", root / "src" / "password.py")
+    shutil.copyfile(REPO_ROOT / "src" / "__init__.py", root / "src" / "__init__.py")  # serves src.password
     interpreter = installer.venv_python(root)
     interpreter.parent.mkdir(parents=True)
     interpreter.write_text("", encoding="utf-8")
