@@ -14,7 +14,7 @@ from src.audio.bench.clips import load_clips
 from src.audio.bench.measure import OK, SKIPPED_VRAM, GpuProbe, run_all
 from src.audio.bench.profiles import PROFILES
 from src.audio.bench.sessions import HttpServerSession, free_port
-from tests.audio_bench.test_bench import _FAKE_SERVER, FakeSampler, FakeSession
+from tests.unit.audio.test_bench import _FAKE_SERVER, FakeSampler, FakeSession
 
 P1000 = PROFILES["p1000"]
 

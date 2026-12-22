@@ -24,7 +24,7 @@ from src.hub_observability import OBS
 from src.openai_upstream import UpstreamError
 from src.routes import anthropic_messages
 from src.translation import anthropic_sse
-from tests.chat._disconnect import assert_disconnect_released_the_backend
+from tests.api.chat._disconnect import assert_disconnect_released_the_backend
 
 _MODEL = "qwen3.5-4b"
 _REQUEST = {

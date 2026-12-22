@@ -10,7 +10,7 @@ import uvicorn
 
 from src import on_demand
 from src import server as server_mod
-from tests.chat._disconnect import wait_for
+from tests.api.chat._disconnect import wait_for
 
 
 @pytest.fixture

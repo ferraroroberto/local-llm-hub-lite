@@ -11,7 +11,7 @@ What the gate proves:
 
 The API-only checks (version endpoint, ?v=<hash> stamps, the request ring,
 toast stacking) are unit tests: ``tests/test_build_info.py``,
-``tests/test_static_versioning.py`` and ``tests/test_server.py``.
+``tests/test_static_versioning.py`` and ``tests/api/chat/test_server.py``.
 
 Runs under Chromium only. WebKit was dropped from the matrix in issue
 #24 — the SPA has no Safari-specific code and WebKit on windows-latest
@@ -29,7 +29,7 @@ from tests.e2e._surface import surface
 
 pytestmark = pytest.mark.usefixtures("admin_url")
 
-SNAPSHOT_DIR = Path(__file__).parent / "snapshots"
+SNAPSHOT_DIR = Path(__file__).parents[1] / "snapshots"
 PHONE_VIEWPORT = {"width": 390, "height": 844}
 
 

@@ -8,7 +8,7 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from tests.loop_pipe.retry import ATTEMPTS, retrying_socketpair
+from tests.unit.harness.retry import ATTEMPTS, retrying_socketpair
 
 
 @pytest.mark.windows_only  # only Windows' emulated socketpair calls accept()

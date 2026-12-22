@@ -21,7 +21,7 @@ from src import on_demand
 from src import server as server_mod
 from src.hub_observability import OBS
 from src.openai_upstream import UpstreamError
-from tests.chat._disconnect import assert_disconnect_released_the_backend, wait_for
+from tests.api.chat._disconnect import assert_disconnect_released_the_backend, wait_for
 
 _MODEL = "qwen3.5-4b"
 _REQUEST = {

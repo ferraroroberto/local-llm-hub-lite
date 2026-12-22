@@ -10,7 +10,7 @@ import pytest
 from src import runtime_files
 from src.runtime_files import CODE_FOLDERS, CodeFolderWriteRefused, checked_write_path
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
+REPO_ROOT = Path(__file__).resolve().parents[3]
 
 
 @pytest.mark.parametrize("folder", CODE_FOLDERS)

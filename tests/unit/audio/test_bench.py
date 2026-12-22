@@ -23,7 +23,7 @@ from src.audio.bench.sessions import (
     Transcript,
 )
 
-REPO = Path(__file__).resolve().parents[2]
+REPO = Path(__file__).resolve().parents[3]
 
 
 def _wav(path: Path, seconds: float, rate: int = 16000, channels: int = 1) -> Path:
