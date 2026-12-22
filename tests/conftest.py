@@ -12,10 +12,10 @@ from pathlib import Path
 import pytest
 import yaml
 
-from tests.loop_pipe.retry import retrying_socketpair
+from tests.unit.harness.retry import retrying_socketpair
 
 # asyncio looks socketpair up at each loop's start, so this covers every
-# TestClient request and asyncio.run in the suite (tests/loop_pipe/retry.py).
+# TestClient request and asyncio.run in the suite (tests/unit/harness/retry.py).
 socket.socketpair = retrying_socketpair(socket.socketpair)
 
 # The login password hash (src/password.py) is read on every login, so a run

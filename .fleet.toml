@@ -348,7 +348,7 @@ unit         = ["tests", "--ignore=tests/e2e"]
 e2e          = ["tests/e2e"]
 
 [e2e]
-static_pytest_target = "tests/e2e/test_smoke.py"
+static_pytest_target = "tests/e2e/webapp/test_smoke.py"
 static_browsers       = ["chromium"]
 full_pytest_target    = "tests/e2e"
 # Timing source for fleet-config's /e2e-audit: the gate writes this JUnit XML on

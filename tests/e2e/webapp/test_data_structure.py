@@ -1,7 +1,7 @@
 """End-to-end test of Settings › Data structure.
 
 The viewer's behaviour is proven in project-scaffolding and the route in
-``tests/data_structure/test_schema_route.py``; ``/admin/api/schema`` is mocked here
+``tests/api/webapp/test_schema_route.py``; ``/admin/api/schema`` is mocked here
 so this proves the app's wiring: it reads only when Settings opens, the row opens the
 vendored sheet with its list and diagram, and Copy Mermaid works on a plain-http
 page, where the Clipboard API is missing and the copy runs inside the open modal.

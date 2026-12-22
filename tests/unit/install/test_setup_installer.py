@@ -21,7 +21,7 @@ import pytest
 from src import installer, installer_migrate, password
 from src.host_profile import hub_port
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
+REPO_ROOT = Path(__file__).resolve().parents[3]
 FIXED_NOW = datetime.datetime(2026, 1, 2, 3, 4, 5)
 SAMPLE = "config/webapp_config.sample.json"
 TARGET = "config/webapp_config.json"

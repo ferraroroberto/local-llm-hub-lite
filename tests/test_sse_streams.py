@@ -21,7 +21,7 @@ from src.async_fanout import AsyncFanout
 
 def _run(coro, timeout: float = 10.0):
     """Run a coroutine on a fresh thread+loop (same pattern as
-    tests/test_async_fanout.py / tests/test_services_router.py)."""
+    tests/unit/core/test_async_fanout.py / tests/test_services_router.py)."""
     bucket: dict = {}
 
     def _worker() -> None:

@@ -72,12 +72,12 @@ def test_unmatched_path_is_fail_safe_full() -> None:
 def test_static_only_routes_static() -> None:
     cfg = _cfg(
         Rule(tier=Category.STATIC, prefix="static/", extensions=("svg",)),
-        static_pytest_target="tests/e2e/test_smoke.py",
+        static_pytest_target="tests/e2e/webapp/test_smoke.py",
         static_browsers=("chromium",),
     )
     r = classify(["static/a.svg"], cfg)
     assert r.tier == "static"
-    assert r.pytest_target == "tests/e2e/test_smoke.py"
+    assert r.pytest_target == "tests/e2e/webapp/test_smoke.py"
     assert r.browsers == ["chromium"]
 
 
@@ -156,7 +156,7 @@ def test_real_rules_route_representative_paths() -> None:
     assert tier("app_web/routers/models.py") == "full"
     assert tier("app_web/static/api.js") == "full"
     assert tier("tray/tray_app.py") == "full"
-    assert tier("tests/e2e/test_smoke.py") == "surface"
+    assert tier("tests/e2e/webapp/test_smoke.py") == "surface"
     assert tier("tests/e2e/conftest.py") == "full"
 
     # Inert static assets -> static.

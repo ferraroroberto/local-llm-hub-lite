@@ -21,7 +21,7 @@ from tests._webapp_token import pin_auth_token
 _PROXY_HEADERS = {"X-Forwarded-For": "203.0.113.5"}  # forces is_loopback=False
 TOKEN = "secret123"
 ORIGIN = {"Origin": "http://testserver"}
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[3]
 
 
 def _admin_client() -> TestClient:

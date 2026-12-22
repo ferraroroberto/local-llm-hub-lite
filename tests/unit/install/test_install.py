@@ -471,7 +471,7 @@ def test_install_assets_extracts_flattens_and_removes_archive(monkeypatch, tmp_p
 
 def test_python_floor_matches_documented_and_ci_version():
     # The doctor's floor must not drift from what CLAUDE.md and the nightly's `[ci.nightly] python` state.
-    root = Path(__file__).resolve().parent.parent
+    root = Path(__file__).resolve().parents[3]
     major, minor = install_mod.MIN_PYTHON
     claude_md = (root / "CLAUDE.md").read_text(encoding="utf-8")
     assert f"Python {major}.{minor}+" in claude_md
