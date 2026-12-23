@@ -2,9 +2,9 @@
 
 `scripts/clean_tree_ratchet.py` is a baseline-and-ratchet stage for the pre-ship gate. It records `git status --porcelain`, runs the repo's declared start smoke once, records the status again, and **fails when the smoke added, modified or deleted a path** the committed baseline does not list. Existing debt never blocks work; it cannot grow either.
 
-It enforces the decision "A clean pull plus restart is the whole update" in [architecture-decisions.md](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/architecture-decisions.md): starting, restarting and gating a repo leaves `git status` unchanged, with runtime output in ignored state dirs or the runtime data root. A start that regenerates a tracked file, appends to a script, or drops a log or cache next to the code turns the next `git pull --ff-only` into a conflict or a pile of untracked files. It is the decision's second check; the first, the [port host ratchet](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/port-host-ratchet.md), keeps machine-local values out of tracked scripts and code.
+It enforces the decision "A clean pull plus restart is the whole update" in [architecture-decisions.md](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/architecture-decisions.md): starting, restarting and gating a repo leaves `git status` unchanged, with runtime output in ignored state dirs or the runtime data root. A start that regenerates a tracked file, appends to a script, or drops a log or cache next to the code turns the next `git pull --ff-only` into a conflict or a pile of untracked files. It is the decision's second check; the first, the [port host ratchet](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/ratchets/machine/port-host-ratchet.md), keeps machine-local values out of tracked scripts and code.
 
-It has the shape of the other ratchets ([adopting-ratchets.md](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/adopting-ratchets.md)): an opt-in `.fleet.toml` table, a named rule, a committed baseline, the same flags, and exit 3 for "not confirmed". It is one stdlib-only file with no sibling.
+It has the shape of the other ratchets ([adopting-ratchets.md](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/ratchets/general/adopting-ratchets.md)): an opt-in `.fleet.toml` table, a named rule, a committed baseline, the same flags, and exit 3 for "not confirmed". It is one stdlib-only file with no sibling.
 
 ## The rule
 
@@ -86,7 +86,7 @@ settle_s     = 2                   # default; seconds the server keeps running a
 data_dir_env = "MYAPP_DATA_DIR"    # optional; exported as the scratch `{data_dir}`
 ```
 
-Then `scripts/tools/adopt_ratchets.py <target> --ratchets clean_tree` copies the script, records it under `[vendored]` and writes a commented `smoke` line; fill it in and run `--init`, or do the same by hand ([adopting-ratchets.md](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/adopting-ratchets.md)). Start from a clean tree, so the first baseline holds only what the smoke writes. The stage costs one app boot, a few seconds for a typical web app.
+Then `scripts/tools/adopt_ratchets.py <target> --ratchets clean_tree` copies the script, records it under `[vendored]` and writes a commented `smoke` line; fill it in and run `--init`, or do the same by hand ([adopting-ratchets.md](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/ratchets/general/adopting-ratchets.md)). Start from a clean tree, so the first baseline holds only what the smoke writes. The stage costs one app boot, a few seconds for a typical web app.
 
 **A Streamlit app is a command smoke.** Its server answers `/_stcore/health` before any page has run, because a page runs only when a browser session connects, so a server smoke would observe Streamlit and none of the app's code. The scaffold enables the check for itself with a command smoke that runs the page once through `streamlit.testing.v1.AppTest`, with the app folder on `sys.path` as `streamlit run` puts it, and exits 1 on a page exception; its baseline is empty.
 

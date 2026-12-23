@@ -2,7 +2,7 @@
 
 The hub serves no webhook route and no WebSocket route, so only the redirect control has a
 surface to drive; replay and ticket carry a reasoned exemption below. Contract:
-docs/security-ratchet.md ("Safe remote control"); the checks: fleet_ratchets.security_contract.
+docs/ratchets/safety/security-ratchet.md ("Safe remote control"); the checks: fleet_ratchets.security_contract.
 """
 
 from __future__ import annotations
