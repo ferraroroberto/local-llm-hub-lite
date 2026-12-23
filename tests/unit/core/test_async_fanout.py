@@ -1,4 +1,4 @@
-"""Unit tests for src/async_fanout.py's AsyncFanout (issue #195).
+"""Unit tests for src/observability/async_fanout.py's AsyncFanout (issue #195).
 
 Extracted from Observatory (hub_observability.py) and RingHandler
 (hub_log.py) — both previously carried an identical, untested
@@ -12,7 +12,7 @@ from __future__ import annotations
 import asyncio
 import threading
 
-from src.async_fanout import AsyncFanout
+from src.observability.async_fanout import AsyncFanout
 
 
 def _run(coro):

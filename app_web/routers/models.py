@@ -13,19 +13,20 @@ import httpx
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import JSONResponse
 
-from src import on_demand
-from src.http_client import get_async_client
-from src.model_registry import (
+from src.http.http_client import get_async_client
+from src.http.request_pools import HEAVY_READ, HOT_POLL, run_in_pool
+from src.process import backend_process as bp
+from src.process import on_demand
+from src.process.hot_snapshot import HotSnapshot
+from src.process.model_registry import (
     Model,
     enabled_models,
     is_launchable,
     is_spawnable,
 )
-from src.model_registry import (
+from src.process.model_registry import (
     resolve as resolve_model,
 )
-from src.process import backend_process as bp
-from src.process.hot_snapshot import HotSnapshot
 from src.process.outcomes import Result
 from src.process.server_process import (
     OWNERSHIP_NONE,
@@ -33,7 +34,6 @@ from src.process.server_process import (
     snapshot_listening_pids,
 )
 from src.process.serving_state import LOAD_DEADLINE_S
-from src.request_pools import HEAVY_READ, HOT_POLL, run_in_pool
 
 logger = logging.getLogger(__name__)
 router = APIRouter()

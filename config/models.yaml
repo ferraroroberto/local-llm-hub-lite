@@ -51,7 +51,7 @@
 # Field reference (hosts row):
 #   enabled        registry keys this host serves (autostarted/offered)
 #   vram_mb        discrete-GPU VRAM ceiling in MB; optional — unset disables
-#                  the on-demand overcommit warning (src/on_demand.py checks
+#                  the on-demand overcommit warning (src/process/on_demand.py checks
 #                  the running models' `est_vram_mb` sum against this before
 #                  spawning another on-demand model; advisory only, never
 #                  blocks the load)

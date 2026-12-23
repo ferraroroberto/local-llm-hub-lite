@@ -16,7 +16,7 @@ from pathlib import Path
 
 import pytest
 
-from src.event_loop import LOOP_FACTORY, selector_loop_factory
+from src.http.event_loop import LOOP_FACTORY, selector_loop_factory
 from src.no_window import NO_WINDOW
 
 _REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -53,7 +53,7 @@ def test_loop_factory_dotted_path_matches_module():
     """LOOP_FACTORY is a dotted-path string uvicorn imports fresh via
     importlib -- it must resolve to this module regardless of how the
     servers import the constant themselves."""
-    assert LOOP_FACTORY == "src.event_loop:selector_loop_factory"
+    assert LOOP_FACTORY == "src.http.event_loop:selector_loop_factory"
 
 
 def _wires_loop_factory(relpath: str) -> None:

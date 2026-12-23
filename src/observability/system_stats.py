@@ -14,7 +14,7 @@ from typing import Optional
 
 import psutil
 
-from .no_window import NO_WINDOW
+from src.no_window import NO_WINDOW
 
 logger = logging.getLogger(__name__)
 

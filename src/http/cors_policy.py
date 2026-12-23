@@ -17,7 +17,7 @@ Three deliberate choices, each of which is the security-relevant half:
   honoured — ``allow_origins=["*"]`` is exactly the shape that turns a
   loopback-trusting service into one any page in the browser can drive.
 - **Loopback is the default because it is already the trust boundary.**
-  The bearer gate (``src/auth_middleware.py``) lets a loopback caller
+  The bearer gate (``src/http/auth_middleware.py``) lets a loopback caller
   through without a token, so letting a loopback *origin* read the
   response grants nothing it did not already have. A page served from a
   non-loopback origin still makes its request from 127.0.0.1 — so the
@@ -44,7 +44,7 @@ from typing import Any, Dict, Iterable, List, Optional
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from .webapp_config import WebappConfig
+from src.http.webapp_config import WebappConfig
 
 logger = logging.getLogger(__name__)
 
@@ -165,7 +165,7 @@ def install_cors(app: FastAPI, cfg: Optional[WebappConfig] = None) -> List[str]:
     preflight ``OPTIONS`` — which carries no ``Authorization`` header, by
     the browser's design — to be answered rather than 401'd.
 
-    ``cfg`` is a :class:`~src.webapp_config.WebappConfig` or ``None``
+    ``cfg`` is a :class:`~src.http.webapp_config.WebappConfig` or ``None``
     (config unreadable → loopback-only, the safe default). Returns the
     resolved extra-origin list, for logging and tests.
     """

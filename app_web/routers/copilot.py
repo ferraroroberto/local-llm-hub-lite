@@ -10,7 +10,7 @@ from typing import Any, Dict
 
 from fastapi import APIRouter
 
-from src.request_pools import HEAVY_READ, run_in_pool
+from src.http.request_pools import HEAVY_READ, run_in_pool
 from src.usage import copilot_usage
 
 router = APIRouter()

@@ -8,8 +8,8 @@ from typing import Iterator
 import pytest
 import uvicorn
 
-from src import on_demand
 from src import server as server_mod
+from src.process import on_demand
 from tests.api.chat._disconnect import wait_for
 
 

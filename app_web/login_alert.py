@@ -10,10 +10,10 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
+from src.http.webapp_config import WebappConfig
 from src.login_alert import build_login_alert
 from src.login_lockout import LockoutAlert
 from src.notify import Notifier, TelegramConfig, build_notifier
-from src.webapp_config import WebappConfig
 
 APP_NAME = "Local LLM Hub Lite"
 

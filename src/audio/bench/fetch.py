@@ -19,7 +19,8 @@ from typing import List, Optional
 
 import httpx
 
-from ...runtime_files import checked_write_path
+from src.process.runtime_files import checked_write_path
+
 from .artifacts import (
     ALL_ITEMS,
     BENCH_MODELS,

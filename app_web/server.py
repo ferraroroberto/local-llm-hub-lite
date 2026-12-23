@@ -29,22 +29,26 @@ from fastapi.staticfiles import StaticFiles
 from starlette.responses import Response
 from starlette.types import Receive, Scope, Send
 
-from src.auth_middleware import BearerTokenMiddleware, require_authenticated
 from src.health import watch as health_watch
-from src.login_lockout import LoginLockout
-from src.request_timing import RequestTimingMiddleware
-from src.runtime_data import runtime_data_dir, runtime_db_path
-from src.schema_routes import SchemaDatabase, schema_router
-from src.security_headers import SecurityHeadersMiddleware
-from src.security_routes import security_router
-from src.self_restart import TRAY_RESTART, RestartTarget, restart_router
-from src.static_versioning import (
+from src.http.auth_middleware import BearerTokenMiddleware, require_authenticated
+from src.http.security_headers import SecurityHeadersMiddleware
+from src.http.static_versioning import (
     compute_asset_hashes,
     fleet_hash_of,
     rewrite_js_imports,
 )
+from src.http.webapp_config import (
+    current_auth_token,
+    load_webapp_config,
+    store_auth_token,
+)
+from src.login_lockout import LoginLockout
+from src.request_timing import RequestTimingMiddleware
+from src.runtime_data import runtime_data_dir, runtime_db_path
+from src.schema_routes import SchemaDatabase, schema_router
+from src.security_routes import security_router
+from src.self_restart import TRAY_RESTART, RestartTarget, restart_router
 from src.usage_log import usage_router
-from src.webapp_config import current_auth_token, load_webapp_config, store_auth_token
 
 from .js_bundle import BUNDLE_DIR, JsBundleHost
 from .login_alert import APP_NAME, make_alert_owner, telegram_notifier

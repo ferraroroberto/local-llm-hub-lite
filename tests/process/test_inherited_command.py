@@ -15,9 +15,9 @@ import psutil
 import pytest
 from fastapi.testclient import TestClient
 
-from src.model_registry import ENGINE_FOUNDRY, Model
 from src.process import backend_process as bp
 from src.process import server_process as sp
+from src.process.model_registry import ENGINE_FOUNDRY, Model
 
 PID = 4242
 PORT = 8123

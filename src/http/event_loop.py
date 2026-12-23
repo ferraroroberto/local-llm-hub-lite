@@ -50,4 +50,4 @@ def selector_loop_factory() -> asyncio.AbstractEventLoop:
     return asyncio.new_event_loop()
 
 
-LOOP_FACTORY = "src.event_loop:selector_loop_factory"
+LOOP_FACTORY = "src.http.event_loop:selector_loop_factory"

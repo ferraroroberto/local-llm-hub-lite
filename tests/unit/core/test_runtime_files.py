@@ -7,8 +7,12 @@ from pathlib import Path
 
 import pytest
 
-from src import runtime_files
-from src.runtime_files import CODE_FOLDERS, CodeFolderWriteRefused, checked_write_path
+from src.process import runtime_files
+from src.process.runtime_files import (
+    CODE_FOLDERS,
+    CodeFolderWriteRefused,
+    checked_write_path,
+)
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 

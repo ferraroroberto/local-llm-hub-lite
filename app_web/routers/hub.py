@@ -25,10 +25,10 @@ from typing import Any, Dict, List
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import StreamingResponse
 
-from src.hub_log import HUB_LOG
-from src.hub_observability import OBS
+from src.http.request_pools import HEAVY_READ, HOT_POLL, USER_ACTION, run_in_pool
+from src.observability.hub_log import HUB_LOG
+from src.observability.hub_observability import OBS
 from src.process.server_process import lan_ip
-from src.request_pools import HEAVY_READ, HOT_POLL, USER_ACTION, run_in_pool
 
 from ._helpers import maybe_json, sse_stream
 
@@ -99,7 +99,7 @@ async def requests_recent(limit: int = 50) -> Dict[str, Any]:
 
 @router.get("/api/hub/requests/stream")
 async def requests_stream(request: Request) -> StreamingResponse:
-    from src.hub_observability import _rec_to_dict
+    from src.observability.hub_observability import _rec_to_dict
 
     return sse_stream(
         request, OBS.subscribe, OBS.unsubscribe,
@@ -135,7 +135,7 @@ async def stats() -> Dict[str, Any]:
     LIVE.note_demand()
     snapshot = OBS.latest_resources(_STATS_MAX_AGE_S)
     if snapshot is None:
-        from src import system_stats
+        from src.observability import system_stats
 
         snapshot = {
             "ram": system_stats.ram_stats(),

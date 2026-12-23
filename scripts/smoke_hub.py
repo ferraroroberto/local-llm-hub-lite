@@ -19,7 +19,7 @@ import yaml
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(PROJECT_ROOT))
 
-from src.runtime_files import checked_write_path  # noqa: E402
+from src.process.runtime_files import checked_write_path  # noqa: E402
 
 
 def main(argv: list[str]) -> int:

@@ -11,8 +11,8 @@ import threading
 import time
 from typing import Any, Callable, Dict, List
 
-from src import on_demand
-from src.hub_observability import OBS
+from src.observability.hub_observability import OBS
+from src.process import on_demand
 
 
 def wait_for(predicate: Callable[[], bool], timeout: float = 10.0) -> bool:

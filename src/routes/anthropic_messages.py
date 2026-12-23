@@ -16,11 +16,16 @@ from fastapi import HTTPException
 from fastapi.responses import StreamingResponse
 from starlette.types import Receive, Scope, Send
 
-from .. import on_demand as _on_demand
-from ..chat_translation import MessagesRequest, prepare_openai_call
-from ..hub_observability import stamp_ctx_failure
-from ..model_registry import Model
-from ..openai_upstream import UpstreamError, call_openai_chat_stream, iter_cleaned_sse
+from src.observability.hub_observability import stamp_ctx_failure
+from src.process import on_demand as _on_demand
+from src.process.model_registry import Model
+from src.translation.chat_translation import MessagesRequest, prepare_openai_call
+from src.translation.openai_upstream import (
+    UpstreamError,
+    call_openai_chat_stream,
+    iter_cleaned_sse,
+)
+
 from ..translation.anthropic_sse import (
     AnthropicStreamState,
     anthropic_stream_error,

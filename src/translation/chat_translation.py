@@ -19,8 +19,8 @@ from typing import Any, Dict, List, Optional, Tuple, Union
 from fastapi import HTTPException
 from pydantic import BaseModel
 
-from .model_registry import Model
-from .openai_upstream import (
+from src.process.model_registry import Model
+from src.translation.openai_upstream import (
     UpstreamError,
     anthropic_to_openai_messages,
     anthropic_tool_params,
@@ -110,7 +110,7 @@ def prepare_openai_call(
     # On-demand lifecycle: a cold ``startup: on_demand`` local backend
     # is spawned here and the request blocks until it answers (503 on load
     # failure) — same hook the OpenAI-shape route applies in server.py.
-    from .server_common import ensure_backend_ready_or_503
+    from src.http.server_common import ensure_backend_ready_or_503
     ensure_backend_ready_or_503(model)
     base_url = model.url
     if not base_url:
@@ -137,7 +137,7 @@ def prepare_openai_call(
 
 def _run_openai_backend(model: Model, req: MessagesRequest) -> Dict[str, Any]:
     base_url, messages, extra = prepare_openai_call(model, req)
-    from . import on_demand as _on_demand
+    from src.process import on_demand as _on_demand
     try:
         with _on_demand.tracking(model):
             raw = call_openai_chat(

@@ -21,8 +21,9 @@ from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from typing import Callable, Dict, List, Optional, Sequence, Union
 
+from src.process.runtime_files import checked_write_path
+
 from ...no_window import NO_WINDOW
-from ...runtime_files import checked_write_path
 from .artifacts import Artifact, artifacts
 from .candidates import BENCH_MODELS, FASTER_WHISPER_DIR, PROJECT_ROOT, WHISPER_WEIGHTS
 from .download import ArtifactError

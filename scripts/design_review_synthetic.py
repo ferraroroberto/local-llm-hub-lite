@@ -44,8 +44,8 @@ sys.path.insert(0, str(PROJECT_ROOT))
 
 from src.no_window import NO_WINDOW  # noqa: E402
 from src.process import win_job  # noqa: E402
+from src.process.runtime_files import checked_write_path  # noqa: E402
 from src.runtime_data import app_dir_env_var  # noqa: E402
-from src.runtime_files import checked_write_path  # noqa: E402
 
 logger = logging.getLogger("design_review_synthetic")
 
@@ -101,7 +101,8 @@ def serve(hub_port: int, data_dir: Path) -> int:
     scratch.write_text(
         yaml.safe_dump(_registry(hub_port, _free_port(), _free_port())), encoding="utf-8"
     )
-    from src import host_profile, password, webapp_config
+    from src import host_profile, password
+    from src.http import webapp_config
 
     host_profile.CONFIG_PATH = scratch
     webapp_config.DEFAULT_CONFIG_PATH = data_dir / "webapp_config.json"

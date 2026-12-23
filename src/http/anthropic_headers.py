@@ -8,7 +8,7 @@ worth closing — a caller opting into a beta the hub does not implement
 deserves an answer, not a shrug.
 
 What this module decides (the middleware in
-:mod:`src.trace_id_middleware` applies it):
+:mod:`src.http.trace_id_middleware` applies it):
 
 - **``anthropic-version``** is echoed back. A request without one is still
   served, and the response carries :data:`DEFAULT_ANTHROPIC_VERSION`. The
@@ -26,7 +26,7 @@ What this module decides (the middleware in
 
 ``request-id`` is *not* built here — it is an alias of the trace ID the
 X-Trace-Id contract already computes, so it lives with that contract in
-:mod:`src.trace_id_middleware`.
+:mod:`src.http.trace_id_middleware`.
 """
 
 from __future__ import annotations

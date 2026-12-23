@@ -7,8 +7,8 @@ needs a token written there calls ``pin_auth_token``.
 
 from __future__ import annotations
 
-from src import webapp_config
-from src.webapp_config import WebappConfig, save_webapp_config
+from src.http import webapp_config
+from src.http.webapp_config import WebappConfig, save_webapp_config
 
 
 def pin_auth_token(token: str) -> None:

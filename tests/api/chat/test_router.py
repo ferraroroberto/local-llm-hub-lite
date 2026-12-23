@@ -9,9 +9,9 @@ from __future__ import annotations
 
 from fastapi.testclient import TestClient
 
-from src import chat_translation as chat_translation_mod
 from src import server as server_mod
-from src.model_registry import resolve_any
+from src.process.model_registry import resolve_any
+from src.translation import chat_translation as chat_translation_mod
 
 
 def _fake_openai_response(text: str = "pong"):

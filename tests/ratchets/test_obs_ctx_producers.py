@@ -9,7 +9,7 @@ as ``ctx.<slot> = ...`` anywhere under ``src/``.
 import re
 from pathlib import Path
 
-from src.hub_observability import ObservabilityCtx
+from src.observability.hub_observability import ObservabilityCtx
 
 SRC = Path(__file__).resolve().parents[2] / "src"
 # ``start_ns`` is stamped by the context's own constructor, not by a route.

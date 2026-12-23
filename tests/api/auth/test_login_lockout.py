@@ -15,9 +15,9 @@ from fastapi.testclient import TestClient
 from app_web import login_alert
 from app_web import server as admin_server
 from src import password as app_password
+from src.http.webapp_config import WebappConfig
 from src.login_lockout import LoginLockout
 from src.notify import NotifierError
-from src.webapp_config import WebappConfig
 from tests._webapp_token import pin_auth_token
 
 PASSWORD = "correct horse"

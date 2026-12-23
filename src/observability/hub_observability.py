@@ -21,7 +21,7 @@ from collections import deque
 from dataclasses import dataclass, field
 from typing import Any, AsyncIterator, Callable, Deque, Dict, List, Optional, Tuple
 
-from .async_fanout import AsyncFanout
+from src.observability.async_fanout import AsyncFanout
 
 logger = logging.getLogger(__name__)
 

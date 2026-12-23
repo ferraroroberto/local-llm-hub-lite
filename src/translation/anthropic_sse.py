@@ -16,7 +16,7 @@ import uuid
 from dataclasses import dataclass, field
 from typing import Any, Dict, Iterator, List
 
-from ..openai_upstream import (
+from src.translation.openai_upstream import (
     UpstreamError,
     anthropic_stop_reason,
     anthropic_tool_use_block,

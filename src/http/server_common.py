@@ -13,8 +13,8 @@ import logging
 
 from fastapi import HTTPException
 
-from .model_registry import Model, enabled_models
-from .model_registry import resolve as resolve_model
+from src.process.model_registry import Model, enabled_models
+from src.process.model_registry import resolve as resolve_model
 
 logger = logging.getLogger(__name__)
 
@@ -35,13 +35,13 @@ def resolve_model_or_400(model_name: str) -> Model:
 def ensure_backend_ready_or_503(model: Model) -> None:
     """Bring a ``startup: on_demand`` local backend up before dispatch.
 
-    No-op for eager rows (``src.on_demand`` decides). A cold on-demand
+    No-op for eager rows (``src.process.on_demand`` decides). A cold on-demand
     backend is spawned here and the call blocks until it answers — so the
     first request pays the load. A spawn/readiness failure surfaces as a
     distinct 503 rather than the generic connect-error 502, so "model failed
     to load" is tellable apart from "model crashed mid-serve" in client logs.
     """
-    from . import on_demand
+    from src.process import on_demand
 
     try:
         on_demand.ensure_ready(model)

@@ -16,7 +16,7 @@ import asyncio
 import threading
 
 from app_web.routers._helpers import sse_pack, sse_stream
-from src.async_fanout import AsyncFanout
+from src.observability.async_fanout import AsyncFanout
 
 
 def _run(coro, timeout: float = 10.0):

@@ -30,9 +30,9 @@ import threading
 import time
 from typing import Any, Dict, Optional
 
-from .model_registry import STARTUP_ON_DEMAND, Model, serving_row
-from .process.outcomes import Outcome
-from .process.serving_state import LOAD_DEADLINE_S, ServingState
+from src.process.model_registry import STARTUP_ON_DEMAND, Model, serving_row
+from src.process.outcomes import Outcome
+from src.process.serving_state import LOAD_DEADLINE_S, ServingState
 
 logger = logging.getLogger(__name__)
 
@@ -171,8 +171,8 @@ def _warn_on_vram_overcommit(model: Model) -> Optional[int]:
     always proceeds. Returns the projected total (MB) when it overcommits,
     ``None`` otherwise (including hosts with no ceiling).
     """
-    from .host_profile import resolve as resolve_host
-    from .process import backend_process as bp
+    from src.host_profile import resolve as resolve_host
+    from src.process import backend_process as bp
 
     try:
         host = resolve_host()
@@ -208,7 +208,7 @@ def ensure_ready(model: Model, deadline_s: float = READY_DEADLINE_S) -> None:
     ``deadline_s`` expires — raising :class:`OnDemandNotReady` so the route
     can surface a distinct 503.
     """
-    from .process import backend_process as bp
+    from src.process import backend_process as bp
 
     model = serving_row(model)
     if not is_on_demand(model) or model.virtual or not model.port:
@@ -264,8 +264,8 @@ def idle_unload_pass(now: Optional[float] = None) -> Dict[str, Any]:
     so it still unloads one full window later rather than immediately or
     never. Returns ``{model_id: action}`` for observability/tests.
     """
-    from .model_registry import enabled_models
-    from .process import backend_process as bp
+    from src.process import backend_process as bp
+    from src.process.model_registry import enabled_models
 
     t = time.monotonic() if now is None else now
     results: Dict[str, Any] = {}
@@ -310,7 +310,7 @@ async def idle_unload_loop() -> None:
     :func:`idle_unload_pass`, off-loop (``bp`` calls shell out / probe)."""
     import asyncio
 
-    from .request_pools import BACKEND_LIFECYCLE, run_in_pool
+    from src.http.request_pools import BACKEND_LIFECYCLE, run_in_pool
 
     while True:
         await asyncio.sleep(IDLE_CHECK_INTERVAL_S)

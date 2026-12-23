@@ -92,7 +92,7 @@ class AlertLedger:
             sent[condition] = ts
             if self._path is None:
                 return
-            from ..runtime_files import checked_write_path
+            from src.process.runtime_files import checked_write_path
             try:
                 target = checked_write_path(self._path())
                 # runtime-write-exempt: the path comes from runtime_data_dir in _ledger_path
@@ -304,7 +304,7 @@ WATCH = HealthWatch(host_id=_host_id, ledger=AlertLedger(_ledger_path))
 
 async def run_loop() -> None:
     """Tick forever on the fixed cadence; a tick that raises is logged, never fatal."""
-    from ..request_pools import HEALTH, run_in_pool
+    from src.http.request_pools import HEALTH, run_in_pool
 
     await asyncio.sleep(BOOT_DELAY_S)
     first = True

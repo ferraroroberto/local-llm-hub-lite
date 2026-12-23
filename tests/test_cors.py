@@ -18,10 +18,10 @@ from __future__ import annotations
 
 from fastapi.testclient import TestClient
 
-from src import cors_policy
 from src import server as server_mod
-from src import webapp_config as webapp_config_mod
-from src.webapp_config import WebappConfig
+from src.http import cors_policy
+from src.http import webapp_config as webapp_config_mod
+from src.http.webapp_config import WebappConfig
 from tests._webapp_token import pin_auth_token
 
 LOOPBACK_ORIGIN = "http://localhost:3000"

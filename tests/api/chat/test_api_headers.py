@@ -18,8 +18,8 @@ from __future__ import annotations
 
 from fastapi.testclient import TestClient
 
-from src import anthropic_headers
 from src import server as server_mod
+from src.http import anthropic_headers
 
 
 def _client() -> TestClient:

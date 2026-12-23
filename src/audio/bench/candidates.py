@@ -19,9 +19,10 @@ from typing import Callable, Dict, FrozenSet, List, Optional
 
 import yaml
 
+from src.process.model_registry import ENGINE_FOUNDRY, Model, all_models
+from src.process.runtime_files import checked_write_path
+
 from ... import host_profile
-from ...model_registry import ENGINE_FOUNDRY, Model, all_models
-from ...runtime_files import checked_write_path
 from .sessions import LOOPBACK, HttpServerSession, RunnerSession, Session, free_port
 
 PROJECT_ROOT = Path(__file__).resolve().parents[3]

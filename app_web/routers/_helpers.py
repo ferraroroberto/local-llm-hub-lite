@@ -12,7 +12,7 @@ from typing import Any, AsyncIterator, Callable, Dict, List, Optional, TypeVar
 from fastapi import Request
 from fastapi.responses import StreamingResponse
 
-from src.auth_middleware import resolve_client_address
+from src.http.auth_middleware import resolve_client_address
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
 STATIC_DIR = Path(__file__).resolve().parent.parent / "static"

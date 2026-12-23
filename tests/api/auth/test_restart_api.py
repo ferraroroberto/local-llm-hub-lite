@@ -14,7 +14,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from app_web import server as admin_server
-from src.auth_middleware import require_authenticated
+from src.http.auth_middleware import require_authenticated
 from src.self_restart import TRAY_RESTART, RestartTarget, restart_router
 from tests._webapp_token import pin_auth_token
 

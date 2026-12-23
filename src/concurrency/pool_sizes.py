@@ -1,7 +1,7 @@
 """Worker pool sizes: the defaults, their bounds, and the owner's saved overrides.
 
 ``config/worker_pools.json`` (gitignored, ``{"hot-poll": 8, ...}``) holds the
-sizes the owner chose in Settings. :mod:`src.request_pools` reads it once at import,
+sizes the owner chose in Settings. :mod:`src.http.request_pools` reads it once at import,
 because an executor's size is fixed when it is built, so a saved size applies
 at the next hub restart. The one-thread ``sampler`` and ``health`` lanes are not
 here: each is one loop on its own lane, so a second thread would do nothing.
@@ -21,7 +21,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Dict, Mapping, Optional
 
-from ..runtime_files import checked_write_path
+from src.process.runtime_files import checked_write_path
 
 logger = logging.getLogger(__name__)
 

@@ -1,7 +1,7 @@
 """Structural check for the recurring documentation-audit bucket (issue #94).
 
 README.md and config/models.yaml's field-reference comments called
-``est_vram_mb`` "display only" while src/on_demand.py actually feeds it into
+``est_vram_mb`` "display only" while src/process/on_demand.py actually feeds it into
 the on-demand overcommit warning, checked against the host's ``vram_mb``
 ceiling -- a field config/models.yaml's own field reference never
 documented and the README's config block never showed. Ground-truth both
@@ -18,7 +18,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 README = (ROOT / "README.md").read_text(encoding="utf-8")
 MODELS_YAML = (ROOT / "config" / "models.yaml").read_text(encoding="utf-8")
-ON_DEMAND = (ROOT / "src" / "on_demand.py").read_text(encoding="utf-8")
+ON_DEMAND = (ROOT / "src" / "process" / "on_demand.py").read_text(encoding="utf-8")
 
 
 def _readme_config_reference_section() -> str:
@@ -39,7 +39,7 @@ def test_on_demand_actually_checks_est_vram_mb_against_host_vram_mb():
 def test_models_yaml_field_reference_does_not_call_est_vram_mb_display_only():
     assert "display only" not in MODELS_YAML.lower(), (
         "config/models.yaml's field reference still calls est_vram_mb "
-        "'display only', but src/on_demand.py feeds it into the on-demand "
+        "'display only', but src/process/on_demand.py feeds it into the on-demand "
         "overcommit warning"
     )
     assert "est_vram_mb" in MODELS_YAML and "overcommit" in MODELS_YAML.lower()

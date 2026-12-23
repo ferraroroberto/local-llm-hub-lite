@@ -17,7 +17,7 @@ from fastapi.testclient import TestClient
 from app_web import server as admin_server
 from app_web.js_bundle import JsBundleHost
 from app_web.routers._helpers import STATIC_DIR
-from src.static_versioning import rewrite_index_html
+from src.http.static_versioning import rewrite_index_html
 
 
 def _fake_esbuild(static_dir: Path, out_dir: Path, entry: str) -> None:

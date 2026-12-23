@@ -11,7 +11,7 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import HTMLResponse
 from starlette.responses import Response
 
-from src.static_versioning import rewrite_index_html
+from src.http.static_versioning import rewrite_index_html
 
 from ._helpers import STATIC_DIR
 from .version import IDENTITY

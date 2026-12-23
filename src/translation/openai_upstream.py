@@ -30,7 +30,7 @@ from typing import Any, Dict, Iterator, List, Optional, Set
 
 import httpx
 
-from .http_client import get_sync_client
+from src.http.http_client import get_sync_client
 
 
 class UpstreamError(RuntimeError):

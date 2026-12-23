@@ -16,9 +16,9 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from src import chat_translation
 from src import server as server_mod
 from src.routes import anthropic_messages, token_counting
+from src.translation import chat_translation
 
 _MODEL = "qwen3.5-4b"
 _SCHEMA = {"type": "object", "properties": {"path": {"type": "string"}}}

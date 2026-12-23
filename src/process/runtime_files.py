@@ -19,7 +19,7 @@ from typing import Union
 #: Mirrors ``[runtime_write_ratchet] code_folders`` in ``.fleet.toml``; a test keeps them equal.
 CODE_FOLDERS = ("src", "app_web", "tray", "scripts")
 
-_REPO_ROOT = Path(__file__).resolve().parents[1]
+_REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
 class CodeFolderWriteRefused(ValueError):

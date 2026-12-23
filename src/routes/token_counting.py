@@ -19,10 +19,10 @@ from typing import Any, Dict, List
 import httpx
 from fastapi import HTTPException
 
-from .. import on_demand as _on_demand
-from ..chat_translation import MessagesRequest, prepare_openai_call
-from ..http_client import get_sync_client
-from ..model_registry import Model
+from src.http.http_client import get_sync_client
+from src.process import on_demand as _on_demand
+from src.process.model_registry import Model
+from src.translation.chat_translation import MessagesRequest, prepare_openai_call
 
 logger = logging.getLogger(__name__)
 

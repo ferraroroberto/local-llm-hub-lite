@@ -11,10 +11,10 @@ import pytest
 from fastapi import FastAPI, HTTPException
 from fastapi.testclient import TestClient
 
-from src import model_registry
 from src.audio import server_audio_asr
 from src.audio.server_audio_common import HEADER_SERVED_MODEL
 from src.foundry import worker
+from src.process import model_registry
 from tests.foundry._fake_sdk import ASR_VARIANT, OFFLINE_VARIANT, FakeVariant
 
 WHISPER = {"display_name": "whisper-large-v3-turbo", "backend": "whisper",

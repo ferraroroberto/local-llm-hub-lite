@@ -10,8 +10,8 @@ from fastapi.testclient import TestClient
 
 from src import install as install_mod
 from src import server as server_mod
-from src import system_stats
-from src.hub_observability import OBS
+from src.observability import system_stats
+from src.observability.hub_observability import OBS
 
 
 @pytest.fixture

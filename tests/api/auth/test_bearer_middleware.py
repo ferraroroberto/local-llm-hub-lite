@@ -1,4 +1,4 @@
-"""Unit tests for src/auth_middleware.py's shared ``_authenticate`` helper
+"""Unit tests for src/http/auth_middleware.py's shared ``_authenticate`` helper
 (issue #195): BearerTokenMiddleware (the /admin sub-app) and
 ParentBearerTokenMiddleware (the parent hub app) both delegate to it now
 instead of each carrying its own near-identical dispatch body. These tests
@@ -146,7 +146,7 @@ def test_parent_refuses_a_token_in_the_url_query(monkeypatch):
 
 
 def test_lan_link_carries_the_token_in_the_fragment_not_the_query():
-    from src.webapp_config import append_auth_token
+    from src.http.webapp_config import append_auth_token
 
     url = append_auth_token("http://192.0.2.7:8020/admin/?tab=hub", "abc")
     assert url == "http://192.0.2.7:8020/admin/?tab=hub#token=abc"

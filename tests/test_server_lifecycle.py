@@ -1,4 +1,4 @@
-"""Unit tests for src/server_lifecycle.py's background-task lifecycle (#416).
+"""Unit tests for src/http/server_lifecycle.py's background-task lifecycle (#416).
 
 ``wire_observatory_loop`` spawns 4 perpetual/one-shot tasks on the running
 loop (resource sampler, machine health tick, backend autostart, on-demand
@@ -13,9 +13,8 @@ from __future__ import annotations
 
 import asyncio
 
-from src import model_registry
-from src import server_lifecycle as sl
-from src.process import backend_process
+from src.http import server_lifecycle as sl
+from src.process import backend_process, model_registry
 from src.process.outcomes import Outcome, Result
 
 

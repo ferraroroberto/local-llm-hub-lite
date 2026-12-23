@@ -38,13 +38,13 @@ import httpx
 import pystray
 
 from src.host_profile import CONFIG_PATH, _load_config, hub_port
-from src.http_client import client_id_headers
-from src.model_registry import Model, enabled_models, is_launchable
+from src.http.http_client import client_id_headers
+from src.http.webapp_config import append_auth_token, ensure_auth_token
 from src.no_window import NO_WINDOW
 from src.process.backend_process import STOP_KILL_WAIT_S, STOP_TERMINATE_WAIT_S
+from src.process.model_registry import Model, enabled_models, is_launchable
 from src.process.server_process import WIN_NEW_GROUP, lan_ip
 from src.process.serving_state import LOAD_DEADLINE_S
-from src.webapp_config import append_auth_token, ensure_auth_token
 
 from .icon import COLOR_RUNNING, COLOR_STARTING, COLOR_STOPPED, make_icon_image
 from .single_instance import cross_process_lock

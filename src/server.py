@@ -33,33 +33,34 @@ from fastapi.responses import (
 )
 from pydantic import BaseModel
 
-from . import on_demand as _on_demand
-from .audio.server_audio_asr import router as _audio_router
-from .auth_middleware import ParentBearerTokenMiddleware
-from .chat_translation import MessagesRequest, _run_openai_backend
-from .compression import StreamSafeGZipMiddleware
-from .cors_policy import install_cors
-from .health_routes import health_router
-from .host_profile import hub_bind_host, hub_port
-from .hub_log import install_root_handler
-from .hub_observability import ObservatoryMiddleware, stamp_ctx_failure
-from .model_registry import Model, enabled_models
-from .openai_upstream import (
+from src.http.auth_middleware import ParentBearerTokenMiddleware
+from src.http.cors_policy import install_cors
+from src.http.security_headers import SecurityHeadersMiddleware
+from src.http.server_common import ensure_backend_ready_or_503 as _ensure_backend_ready
+from src.http.server_common import resolve_model_or_400 as _resolve
+from src.http.trace_id_middleware import TraceIdHeaderMiddleware
+from src.http.webapp_config import current_auth_token
+from src.observability.hub_log import install_root_handler
+from src.observability.hub_observability import ObservatoryMiddleware, stamp_ctx_failure
+from src.process import on_demand as _on_demand
+from src.process.model_registry import Model, enabled_models
+from src.translation.chat_translation import MessagesRequest, _run_openai_backend
+from src.translation.openai_upstream import (
     UpstreamError,
     call_openai_chat,
     call_openai_chat_stream,
     clean_openai_response,
     iter_cleaned_sse,
 )
+
+from .audio.server_audio_asr import router as _audio_router
+from .compression import StreamSafeGZipMiddleware
+from .health_routes import health_router
+from .host_profile import hub_bind_host, hub_port
 from .routes.anthropic_errors import install_anthropic_error_handlers
 from .routes.anthropic_messages import ClosingStreamingResponse
 from .routes.anthropic_messages import stream_messages as _stream_messages
 from .routes.token_counting import count_tokens as _count_tokens
-from .security_headers import SecurityHeadersMiddleware
-from .server_common import ensure_backend_ready_or_503 as _ensure_backend_ready
-from .server_common import resolve_model_or_400 as _resolve
-from .trace_id_middleware import TraceIdHeaderMiddleware
-from .webapp_config import current_auth_token
 
 logging.basicConfig(
     level=logging.INFO,
@@ -108,7 +109,7 @@ app.add_middleware(TraceIdHeaderMiddleware)
 # is not taken from this snapshot: ``current_auth_token`` follows the file,
 # so a rotation applies without a restart.
 try:
-    from .webapp_config import load_webapp_config as _load_wcfg
+    from src.http.webapp_config import load_webapp_config as _load_wcfg
     app.state.webapp_config = _load_wcfg()
 except Exception as _exc:  # noqa: BLE001
     logger.warning("⚠️ could not load webapp_config: %s", _exc)
@@ -120,7 +121,7 @@ except Exception as _exc:  # noqa: BLE001
 # travel the full stack and meet the gate unchanged. Loopback origins are
 # allowed by default, extra origins are named in webapp_config.json, and
 # a wildcard never ships — the policy and its rationale live in
-# src/cors_policy.py.
+# src/http/cors_policy.py.
 install_cors(app, getattr(app.state, "webapp_config", None))
 
 # Response compression, added after CORS so it is the outermost layer: an auth
@@ -133,8 +134,8 @@ app.add_middleware(StreamSafeGZipMiddleware, bypass_paths=())
 # Startup/shutdown handlers + the background resource sampler live in
 # server_lifecycle.py — server.py stays app construction +
 # route registration.
-from .server_lifecycle import register as _register_lifecycle  # noqa: E402
-from .server_lifecycle import start_mounted_app  # noqa: E402
+from src.http.server_lifecycle import register as _register_lifecycle  # noqa: E402
+from src.http.server_lifecycle import start_mounted_app  # noqa: E402
 
 _register_lifecycle(app)
 
@@ -482,7 +483,7 @@ app.include_router(_audio_router)
 def main() -> None:
     import uvicorn
 
-    from src.event_loop import LOOP_FACTORY
+    from src.http.event_loop import LOOP_FACTORY
     uvicorn.run(
         "src.server:app",
         host=hub_bind_host(),

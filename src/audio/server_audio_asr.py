@@ -20,11 +20,12 @@ from typing import Optional
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import Response
 
-from ..http_client import get_async_client
-from ..hub_observability import stamp_ctx_failure
-from ..model_registry import Model
-from ..request_pools import BACKEND_READY, run_in_pool
-from ..server_common import ensure_backend_ready_or_503
+from src.http.http_client import get_async_client
+from src.http.request_pools import BACKEND_READY, run_in_pool
+from src.http.server_common import ensure_backend_ready_or_503
+from src.observability.hub_observability import stamp_ctx_failure
+from src.process.model_registry import Model
+
 from .server_audio_common import (
     HEADER_REQUESTED_MODEL,
     HEADER_SERVED_HOST,
@@ -63,7 +64,7 @@ def _local_asr() -> Optional[Model]:
     but the registry refused (an alias standing in for a runtime model) is
     a 503 naming the reason, never a silent fall back to another model.
     """
-    from ..model_registry import (
+    from src.process.model_registry import (
         ENGINE_FOUNDRY,
         enabled_models,
         registry_problems,
@@ -106,8 +107,8 @@ def _whisper_model_for_request(model_name: str) -> Model:
     400 when the named model is not a transcription backend, 503 when it is
     a configured transcription model this host does not serve.
     """
-    from ..model_registry import resolve as _resolve_model
-    from ..model_registry import resolve_any
+    from src.process.model_registry import resolve as _resolve_model
+    from src.process.model_registry import resolve_any
 
     local = _local_asr()
 

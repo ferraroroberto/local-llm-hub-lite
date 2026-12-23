@@ -75,7 +75,7 @@ def test_a_poll_inside_the_window_does_not_wake_the_live_sleep():
 
 def test_hub_stats_read_marks_a_viewer_watching(monkeypatch):
     from src import server as server_mod
-    from src import system_stats
+    from src.observability import system_stats
 
     monkeypatch.setattr(system_stats, "gpu_stats", lambda: [])
     monkeypatch.setattr(live_stats.LIVE, "_last_demand", None)

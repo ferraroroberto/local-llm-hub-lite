@@ -5,7 +5,7 @@
   * ``PUT /api/worker-pools`` — ``{"sizes": {"<pool>": <int>, ...}}``; refuses a
     value that is not a whole number in range (400, with the reason).
 
-The executors are sized when the hub starts (``src/request_pools.py``), so
+The executors are sized when the hub starts (``src/http/request_pools.py``), so
 a save applies at the next restart; ``restart_pending`` says when the saved
 sizes differ from the running ones.
 """
@@ -17,7 +17,7 @@ from typing import Any, Dict
 from fastapi import APIRouter, HTTPException, Request
 
 from src.concurrency import pool_sizes
-from src.request_pools import RUNNING_SIZES, USER_ACTION, run_in_pool
+from src.http.request_pools import RUNNING_SIZES, USER_ACTION, run_in_pool
 
 from ._helpers import maybe_json
 

@@ -17,7 +17,8 @@ import sys
 from pathlib import Path
 from typing import List, Optional
 
-from ...runtime_files import checked_write_path
+from src.process.runtime_files import checked_write_path
+
 from . import candidates as cands
 from .artifacts import python_versions
 from .clips import ClipError, NoClips, load_clips

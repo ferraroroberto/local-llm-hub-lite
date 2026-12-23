@@ -18,7 +18,7 @@ import threading
 from collections import deque
 from typing import Deque, List
 
-from .async_fanout import AsyncFanout
+from src.observability.async_fanout import AsyncFanout
 
 RING_MAX = 2000
 

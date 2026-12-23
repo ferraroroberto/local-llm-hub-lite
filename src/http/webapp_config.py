@@ -24,11 +24,11 @@ from pathlib import Path
 from typing import Optional
 from urllib.parse import urlencode, urlparse, urlunparse
 
-from .runtime_files import checked_write_path
+from src.process.runtime_files import checked_write_path
 
 logger = logging.getLogger(__name__)
 
-PROJECT_ROOT = Path(__file__).resolve().parent.parent
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_CONFIG_PATH = PROJECT_ROOT / "config" / "webapp_config.json"
 SAMPLE_CONFIG_PATH = PROJECT_ROOT / "config" / "webapp_config.sample.json"
 
@@ -38,7 +38,7 @@ class WebappConfig:
     """User-authored, persisted webapp settings."""
 
     # Bearer token every non-local caller must present (see
-    # src/auth_middleware.py for what counts as local). Empty string admits
+    # src/http/auth_middleware.py for what counts as local). Empty string admits
     # local and ``extra_allowlist`` callers only.
     auth_token: str = ""
     # Optional password gate that hands the bearer token back to the
@@ -49,7 +49,7 @@ class WebappConfig:
     # of loopback. Empty by default — keep auth strict.
     extra_allowlist: list = field(default_factory=list)
     # Extra browser origins allowed to call the hub from page JavaScript,
-    # on top of loopback (which is always allowed — see src/cors_policy.py).
+    # on top of loopback (which is always allowed — see src/http/cors_policy.py).
     # Exact origins only, e.g. "https://llm.example.com"; a "*" entry is
     # dropped with a warning rather than honoured. Read once at startup,
     # so a change here needs a hub restart — unlike ``auth_token``.

@@ -241,7 +241,7 @@ baseline = ".ratchets/dead-code.json"
 # live in app_web/routers, so scan-per-request reads them. src/request_timing.py and
 # the poll helper are vendored and wired in: the admin app mounts the timing middleware,
 # the page polls through startPoll, and blocking calls run on the named pools in
-# src/request_pools.py. The baseline is empty. Exit 3 (git unusable, a file that cannot be read or
+# src/http/request_pools.py. The baseline is empty. Exit 3 (git unusable, a file that cannot be read or
 # closed) fails the gate as NOT CONFIRMED. Procedure + limits: project-scaffolding
 # docs/ratchets/web/request-budget-ratchet.md; the rules and why: docs/polling-budget.md.
 [request_budget_ratchet]
@@ -262,7 +262,7 @@ visible_requests_per_minute = 60
 # Background loops that run while nobody is viewing the admin page, each with its reason
 # (request_budget_ratchet's unwatched-loop rule).
 [[request_budget.loops]]
-path       = "src/server_lifecycle.py"
+path       = "src/http/server_lifecycle.py"
 function   = "_resource_sampler"
 interval_s = 2
 why        = "records the RAM, CPU and GPU history the Hub tab charts on open, so the history exists before anyone looks, and the current reading the stats read serves from memory"
@@ -274,7 +274,7 @@ interval_s = 2
 why        = "keeps the tray icon colour true to the hub's state, which is shown with no page open"
 
 [[request_budget.loops]]
-path       = "src/on_demand.py"
+path       = "src/process/on_demand.py"
 function   = "ensure_ready"
 interval_s = 1
 why        = "a request is parked on a cold on-demand backend and must answer the moment it is up; the wait ends at the load deadline"
@@ -496,7 +496,7 @@ baseline = ".ratchets/runtime-write.json"
 # The service shape keeps code in app_web/ and tray/ too, beside src/ and scripts/.
 code_folders = ["src", "app_web", "tray", "scripts"]
 # checked_write_path returns a caller-named path unchanged and raises when it resolves under a
-# code folder, so a write through it is guarded at run time (src/runtime_files.py).
+# code folder, so a write through it is guarded at run time (src/process/runtime_files.py).
 safe_calls = ["checked_write_path"]
 
 # [usage_track_ratchet] -- fleet_ratchets.usage_track_ratchet (with its reader

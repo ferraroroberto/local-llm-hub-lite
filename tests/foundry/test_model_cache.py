@@ -10,7 +10,7 @@ from fastapi.testclient import TestClient
 
 from src import host_profile
 from src.foundry import runtime, worker
-from src.model_registry import ENGINE_FOUNDRY, Model
+from src.process.model_registry import ENGINE_FOUNDRY, Model
 from tests.foundry import _fake_sdk as fake
 from tests.foundry._fake_sdk import ASR_VARIANT, FakeCatalog, FakeVariant
 
