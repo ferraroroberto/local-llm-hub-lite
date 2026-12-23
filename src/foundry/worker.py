@@ -37,8 +37,9 @@ from typing import Any, Iterable, List, Optional
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.responses import JSONResponse, PlainTextResponse, Response
 
-from ..model_registry import ASR_OFFLINE, ENGINE_FOUNDRY, Model
-from ..security_headers import SecurityHeadersMiddleware
+from src.http.security_headers import SecurityHeadersMiddleware
+from src.process.model_registry import ASR_OFFLINE, ENGINE_FOUNDRY, Model
+
 from . import runtime
 
 logger = logging.getLogger(__name__)

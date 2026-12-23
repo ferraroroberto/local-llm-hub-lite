@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import threading
 
-from src import http_client
+from src.http import http_client
 
 
 def test_get_sync_client_concurrent_first_use_builds_once():

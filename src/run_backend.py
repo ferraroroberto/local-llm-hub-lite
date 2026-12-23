@@ -21,8 +21,13 @@ from pathlib import Path
 
 log = logging.getLogger(__name__)
 
+from src.process.model_registry import (
+    enabled_models,
+    is_launchable,
+    launchable_local_ids,
+)
+
 from .host_profile import resolve as resolve_host
-from .model_registry import enabled_models, is_launchable, launchable_local_ids
 from .process.backend_process import (
     backend_env,
     build_command,

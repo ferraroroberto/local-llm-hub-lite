@@ -12,7 +12,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from src.static_versioning import (
+from src.http.static_versioning import (
     compute_asset_hashes,
     rewrite_index_html,
     rewrite_js_imports,

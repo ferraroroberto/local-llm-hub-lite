@@ -20,4 +20,4 @@ def test_a_redirect_to_the_metadata_address_is_refused() -> None:
 
 
 # security-contract-exempt: replay: the hub accepts no webhook; every route is a model request or an admin call, and no signed delivery reaches it, so there is no delivery to replay
-# security-contract-exempt: ticket: the hub has no WebSocket route (src/auth_middleware.py); every live stream is SSE over plain HTTP behind the same auth middleware, so no ticket is minted or redeemed
+# security-contract-exempt: ticket: the hub has no WebSocket route (src/http/auth_middleware.py); every live stream is SSE over plain HTTP behind the same auth middleware, so no ticket is minted or redeemed

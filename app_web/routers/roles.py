@@ -16,7 +16,7 @@ from typing import Any, Dict, List, Optional
 from fastapi import APIRouter
 
 from src.host_profile import _load_config
-from src.model_registry import all_models
+from src.process.model_registry import all_models
 
 router = APIRouter()
 

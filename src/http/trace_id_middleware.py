@@ -20,7 +20,7 @@ including the 401s and 4xx envelopes raised before any route runs:
   ``X-Trace-Id`` a random 128-bit ID keeps the header unconditional
   rather than silently absent.
 - **``anthropic-version`` / ``anthropic-beta``**, on the Anthropic-shape
-  routes only, per :mod:`src.anthropic_headers`.
+  routes only, per :mod:`src.http.anthropic_headers`.
 
 ``X-Trace-Id`` itself is untouched — existing clients read it and must
 keep seeing exactly what they saw before.
@@ -36,8 +36,8 @@ import secrets
 import uuid as _uuid
 from typing import Any, Awaitable, Callable, Optional
 
-from .anthropic_headers import parity_headers
-from .routes.anthropic_errors import is_anthropic_shape_path
+from src.http.anthropic_headers import parity_headers
+from src.routes.anthropic_errors import is_anthropic_shape_path
 
 logger = logging.getLogger(__name__)
 

@@ -12,7 +12,7 @@ from typing import Dict
 from fastapi import APIRouter, Request
 
 from src.build_info import build_identity
-from src.static_versioning import asset_hash_for
+from src.http.static_versioning import asset_hash_for
 
 router = APIRouter()
 

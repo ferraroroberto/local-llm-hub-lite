@@ -36,8 +36,8 @@ import time
 from pathlib import Path
 from typing import TYPE_CHECKING, Dict, Mapping, Optional
 
-from ..http_client import get_sync_client
-from ..model_registry import (
+from src.http.http_client import get_sync_client
+from src.process.model_registry import (
     ENGINE_FOUNDRY,
     ENGINE_WHISPER,
     Model,
@@ -45,7 +45,8 @@ from ..model_registry import (
     is_launchable,
     is_spawnable,
 )
-from ..runtime_files import checked_write_path
+from src.process.runtime_files import checked_write_path
+
 from .outcomes import Outcome, Result
 from .server_process import (
     WIN_NEW_GROUP,

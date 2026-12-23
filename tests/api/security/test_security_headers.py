@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 
 from app_web import server as admin_server
 from src import server as server_mod
-from src.security_headers import SECURITY_HEADERS, SecurityHeadersMiddleware
+from src.http.security_headers import SECURITY_HEADERS, SecurityHeadersMiddleware
 from tests._webapp_token import pin_auth_token
 
 _EXPECTED = {name.decode(): value.decode() for name, value in SECURITY_HEADERS.items()}

@@ -7,8 +7,8 @@ import json
 
 import pytest
 
-from src import request_pools as pools
 from src.concurrency import pool_sizes
+from src.http import request_pools as pools
 
 DEFAULT_SIZES = {"hot-poll": 8, "heavy-read": 2, "user-action": 4, "backend-lifecycle": 4, "backend-ready": 8}
 

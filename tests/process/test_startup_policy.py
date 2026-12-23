@@ -5,8 +5,7 @@ from __future__ import annotations
 import yaml
 from fastapi.testclient import TestClient
 
-from src import model_registry
-from src.process import startup_policy
+from src.process import model_registry, startup_policy
 
 CONFIG = {
     "hub": {"port": 8020},

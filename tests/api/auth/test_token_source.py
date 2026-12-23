@@ -15,7 +15,7 @@ from fastapi.testclient import TestClient
 
 from app_web import server as admin_server
 from src import server as server_mod
-from src import webapp_config
+from src.http import webapp_config
 from tests._webapp_token import pin_auth_token
 
 _REMOTE = {"X-Forwarded-For": "203.0.113.5"}
@@ -49,7 +49,7 @@ def test_rotation_on_disk_reaches_both_apps_without_a_restart():
 
 
 def test_a_missing_file_is_logged_once_across_many_requests(caplog):
-    caplog.set_level(logging.INFO, logger="src.webapp_config")
+    caplog.set_level(logging.INFO, logger="src.http.webapp_config")
     hub = TestClient(server_mod.app)
     for _ in range(5):
         assert hub.get("/v1/models").status_code == 200  # loopback, no token needed
@@ -65,6 +65,6 @@ def test_a_token_minted_after_start_is_picked_up():
 
 def test_an_unreadable_file_means_no_token_and_one_warning(caplog):
     webapp_config.DEFAULT_CONFIG_PATH.write_text("{not json", encoding="utf-8")
-    caplog.set_level(logging.WARNING, logger="src.webapp_config")
+    caplog.set_level(logging.WARNING, logger="src.http.webapp_config")
     assert [webapp_config.current_auth_token() for _ in range(3)] == ["", "", ""]
     assert caplog.text.count("Could not read") == 1

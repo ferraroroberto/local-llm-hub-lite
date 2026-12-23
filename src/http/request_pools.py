@@ -18,8 +18,8 @@ import contextvars
 import functools
 from typing import Any, Callable, TypeVar
 
-from .concurrency.pool_sizes import effective_sizes
-from .request_timing import TimedExecutor
+from src.concurrency.pool_sizes import effective_sizes
+from src.request_timing import TimedExecutor
 
 T = TypeVar("T")
 

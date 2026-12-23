@@ -10,7 +10,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from src.foundry import worker
-from src.model_registry import ASR_OFFLINE, ENGINE_FOUNDRY, Model
+from src.process.model_registry import ASR_OFFLINE, ENGINE_FOUNDRY, Model
 from tests.foundry._fake_sdk import (
     ASR_VARIANT,
     OFFLINE_VARIANT,

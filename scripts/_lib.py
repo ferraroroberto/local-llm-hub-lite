@@ -32,7 +32,7 @@ if _PROJECT_ROOT not in sys.path:
     sys.path.insert(0, _PROJECT_ROOT)
 
 from src.no_window import NO_WINDOW  # noqa: E402
-from src.runtime_files import checked_write_path  # noqa: E402
+from src.process.runtime_files import checked_write_path  # noqa: E402
 
 log = logging.getLogger(__name__)
 

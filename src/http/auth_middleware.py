@@ -39,7 +39,7 @@ from fastapi.responses import JSONResponse
 from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoint
 from starlette.responses import Response
 
-from .cors_policy import LOOPBACK_ORIGIN_REGEX, resolve_allowed_origins
+from src.http.cors_policy import LOOPBACK_ORIGIN_REGEX, resolve_allowed_origins
 
 logger = logging.getLogger(__name__)
 

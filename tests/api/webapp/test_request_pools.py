@@ -16,8 +16,8 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from app_web import server as admin_server
-from src import request_pools
 from src import server as server_mod
+from src.http import request_pools
 from src.request_timing import TimedExecutor
 
 _MARK: contextvars.ContextVar[str] = contextvars.ContextVar("mark", default="unset")
@@ -94,7 +94,7 @@ def _loopback(app: FastAPI) -> TestClient:
 
 
 def test_admin_api_reports_the_pool_a_request_used(monkeypatch):
-    from src import system_stats
+    from src.observability import system_stats
 
     monkeypatch.setattr(system_stats, "gpu_stats", lambda: [])
 

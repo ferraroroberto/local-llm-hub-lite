@@ -27,8 +27,9 @@ from typing import IO, Dict, List, Optional, Protocol
 import httpx
 import psutil
 
+from src.process.runtime_files import checked_write_path
+
 from ...no_window import NO_WINDOW
-from ...runtime_files import checked_write_path
 
 logger = logging.getLogger(__name__)
 

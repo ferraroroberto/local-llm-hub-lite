@@ -36,7 +36,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, Response
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from ..hub_observability import stamp_ctx_failure
+from src.observability.hub_observability import stamp_ctx_failure
 
 # Paths speaking the Anthropic wire shape. Prefix-matched so the siblings
 # (e.g. /v1/messages/count_tokens) are covered too.

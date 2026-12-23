@@ -13,8 +13,8 @@ import logging
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional
 
-from .host_profile import HostProfile, _load_config
-from .host_profile import resolve as resolve_host
+from src.host_profile import HostProfile, _load_config
+from src.host_profile import resolve as resolve_host
 
 logger = logging.getLogger(__name__)
 
@@ -70,7 +70,7 @@ class Model:
     # Process-lifecycle policy. ``eager`` (the default) means the
     # model is autostarted with the hub. ``on_demand`` means nothing starts
     # it eagerly: the first request that routes to it spawns the backend
-    # (the request waits for readiness), and ``src.on_demand``'s idle
+    # (the request waits for readiness), and ``src.process.on_demand``'s idle
     # watchdog stops it again after ``idle_unload_minutes`` without traffic.
     # Any unknown value is normalized to ``eager`` so a typo can't silently
     # disable a model.
@@ -270,7 +270,7 @@ def desired_model_ids(host: Optional[HostProfile] = None) -> List[str]:
     A model belongs to the desired running set when it is launchable here
     (enabled ∧ spawnable ∧ non-virtual, exactly ``launchable_local_ids``)
     and declares ``startup: eager`` (``on_demand`` rows are never
-    desired; ``src.on_demand`` owns their lifecycle). This one derivation
+    desired; ``src.process.on_demand`` owns their lifecycle). This one derivation
     feeds hub autostart on boot
     (``server_lifecycle._autostart_configured_backends``).
     """

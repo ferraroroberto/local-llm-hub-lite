@@ -15,10 +15,10 @@ from typing import Any, Dict
 from fastapi import APIRouter, HTTPException, Request
 
 from src import password
-from src.auth_middleware import is_pc_itself
+from src.http.auth_middleware import is_pc_itself
+from src.http.webapp_config import WebappConfig, current_auth_token
 from src.login_lockout import LoginLockout, retry_after_header
-from src.runtime_files import checked_write_path
-from src.webapp_config import WebappConfig, current_auth_token
+from src.process.runtime_files import checked_write_path
 
 from ._helpers import PROJECT_ROOT, client_ip, maybe_json
 

@@ -7,11 +7,17 @@ from pathlib import Path
 
 import pytest
 
-from src import host_profile, install, model_registry
+from src import host_profile, install
 from src.audio import server_audio_asr
 from src.foundry import __main__ as foundry_cli
 from src.foundry import runtime
-from src.model_registry import ASR_OFFLINE, ASR_STREAMING, ENGINE_FOUNDRY, STARTUP_EAGER
+from src.process import model_registry
+from src.process.model_registry import (
+    ASR_OFFLINE,
+    ASR_STREAMING,
+    ENGINE_FOUNDRY,
+    STARTUP_EAGER,
+)
 from tests.foundry._fake_sdk import ASR_VARIANT, OFFLINE_VARIANT
 
 CONFIG_DIR = Path(__file__).resolve().parents[2] / "config"

@@ -28,8 +28,9 @@ import sys
 from collections.abc import Iterable
 from typing import Optional
 
+from src.http.http_client import get_sync_client
+
 from ..host_profile import hub_port
-from ..http_client import get_sync_client
 from ..no_window import NO_WINDOW
 from ..ports_scan import Reason, ScanResult, ScanUnknown, scan_listeners
 

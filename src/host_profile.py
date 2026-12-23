@@ -5,7 +5,7 @@ machine): its ``enabled:`` list names the registry rows the hub serves and
 its optional ``vram_mb`` is the on-demand overcommit ceiling.
 
 ``_load_config()`` below is also the single cached YAML loader for
-``config/models.yaml`` — ``src/model_registry.py`` imports it directly
+``config/models.yaml`` — ``src/process/model_registry.py`` imports it directly
 rather than keeping its own parallel cache of the same file, and the
 admin roles router reads the raw ``roles:`` block through it. A
 machine-local ``config/models.local.yaml`` beside it is deep-merged on top.

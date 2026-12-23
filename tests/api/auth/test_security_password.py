@@ -15,7 +15,7 @@ from fastapi.testclient import TestClient
 
 from app_web import server as admin_server
 from src import password as app_password
-from src.webapp_config import (
+from src.http.webapp_config import (
     WebappConfig,
     current_auth_token,
     load_webapp_config,

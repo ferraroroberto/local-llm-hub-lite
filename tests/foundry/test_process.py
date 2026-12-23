@@ -10,8 +10,8 @@ import pytest
 
 from src import host_profile
 from src.foundry import runtime
-from src.model_registry import ENGINE_FOUNDRY, Model
 from src.process import backend_process as bp
+from src.process.model_registry import ENGINE_FOUNDRY, Model
 from src.process.outcomes import Outcome
 from tests.foundry._fake_sdk import ASR_VARIANT
 

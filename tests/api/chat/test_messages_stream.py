@@ -18,12 +18,12 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from src import on_demand
 from src import server as server_mod
-from src.hub_observability import OBS
-from src.openai_upstream import UpstreamError
+from src.observability.hub_observability import OBS
+from src.process import on_demand
 from src.routes import anthropic_messages
 from src.translation import anthropic_sse
+from src.translation.openai_upstream import UpstreamError
 from tests.api.chat._disconnect import assert_disconnect_released_the_backend
 
 _MODEL = "qwen3.5-4b"

@@ -11,7 +11,7 @@ from fastapi.testclient import TestClient
 
 from app_web import server as admin_server
 from src import server as server_mod
-from src.webapp_config import WebappConfig
+from src.http.webapp_config import WebappConfig
 from tests._webapp_token import pin_auth_token
 
 _REMOTE = {"X-Forwarded-For": "203.0.113.5"}

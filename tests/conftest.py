@@ -47,7 +47,8 @@ def write_config(tmp_path, monkeypatch):
     Pass ``dirpath`` to write a *second* config in the same test — the file
     name is fixed, so a distinct directory is what makes it a distinct file.
     """
-    from src import host_profile, model_registry
+    from src import host_profile
+    from src.process import model_registry
 
     def _write(content: dict, *, dirpath=None) -> Path:
         cfg = Path(dirpath or tmp_path) / "models.yaml"
@@ -93,7 +94,7 @@ def _reset_shared_http_clients():
     ``get_async_client()`` / ``get_sync_client()`` reconstruct the patched class
     fresh, and so a real client built in one test never leaks into the next.
     """
-    from src import http_client
+    from src.http import http_client
 
     http_client._async_client = None
     http_client._sync_client = None
@@ -111,7 +112,7 @@ def _isolated_webapp_config(tmp_path, monkeypatch):
     inherit another test's cached one. Tests that need a token write it with
     ``tests._webapp_token.pin_auth_token``.
     """
-    from src import webapp_config
+    from src.http import webapp_config
 
     monkeypatch.setattr(webapp_config, "DEFAULT_CONFIG_PATH", tmp_path / "webapp_config.json")
     webapp_config.reset_auth_token_cache()

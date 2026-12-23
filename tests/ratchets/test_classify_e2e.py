@@ -164,7 +164,7 @@ def test_real_rules_route_representative_paths() -> None:
     assert tier("app_web/static/_vendored/nav/nav-tabs.html") == "static"
 
     # Backend / tooling / docs -> skip.
-    assert tier("src/model_registry.py") == "skip"
+    assert tier("src/process/model_registry.py") == "skip"
     assert tier("tests/test_config.py") == "skip"
     assert tier("tests/fixtures/llama_cpp_releases.json") == "skip"
     assert tier("scripts/download_models.py") == "skip"

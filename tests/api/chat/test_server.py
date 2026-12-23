@@ -8,8 +8,8 @@ from __future__ import annotations
 
 from fastapi.testclient import TestClient
 
-from src import chat_translation as chat_translation_mod
 from src import server as server_mod
+from src.translation import chat_translation as chat_translation_mod
 
 
 def _fake_openai_response(text: str = "Hello from fake backend"):
@@ -183,7 +183,7 @@ def test_messages_image_block_returns_400(monkeypatch):
 
 
 def test_messages_upstream_error_returns_502(monkeypatch):
-    from src.openai_upstream import UpstreamError
+    from src.translation.openai_upstream import UpstreamError
 
     def fake_call(base_url, model, messages, **kwargs):
         raise UpstreamError("boom")
@@ -250,6 +250,6 @@ def test_hub_status_summary_totals_the_counters_for_the_glance():
 
 def test_overall_p50_is_none_before_any_request():
     """A hub that has served nothing reports no median, never a made-up zero."""
-    from src.hub_observability import Observatory
+    from src.observability.hub_observability import Observatory
 
     assert Observatory().overall_p50_ms() is None

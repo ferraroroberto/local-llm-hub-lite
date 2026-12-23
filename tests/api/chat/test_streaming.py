@@ -22,10 +22,10 @@ from typing import Iterator, List
 import pytest
 from fastapi.testclient import TestClient
 
-from src import chat_translation as chat_translation_mod
-from src import openai_upstream as upstream_mod
 from src import server as server_mod
-from src.openai_upstream import (
+from src.translation import chat_translation as chat_translation_mod
+from src.translation import openai_upstream as upstream_mod
+from src.translation.openai_upstream import (
     ThinkStripper,
     clean_openai_chunk,
     clean_openai_response,

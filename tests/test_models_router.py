@@ -10,8 +10,8 @@ from __future__ import annotations
 from fastapi.testclient import TestClient  # noqa: E402
 
 from app_web.routers import models as models_router  # noqa: E402
-from src.model_registry import resolve_any  # noqa: E402
 from src.process import backend_process as bp  # noqa: E402
+from src.process.model_registry import resolve_any  # noqa: E402
 
 
 def _port(model_id: str) -> int:
@@ -118,7 +118,7 @@ def test_start_unknown_model_404():
 def test_start_arms_the_idle_clock_before_spawning(monkeypatch):
     """A manual start restarts the idle window; otherwise the stale timestamp
     from an earlier request lets the next sweep unload the fresh process."""
-    from src import on_demand
+    from src.process import on_demand
     from src.process.outcomes import Outcome, Result
 
     on_demand.reset()

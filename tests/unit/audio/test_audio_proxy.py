@@ -20,9 +20,9 @@ import httpx
 import pytest
 from fastapi import HTTPException
 
-from src import model_registry
 from src.audio import server_audio_asr
-from src.hub_observability import ObservabilityCtx
+from src.observability.hub_observability import ObservabilityCtx
+from src.process import model_registry
 
 
 # --------------------------------------------------------------------------- #

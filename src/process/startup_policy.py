@@ -18,9 +18,10 @@ from typing import Any, Dict, List
 
 import yaml
 
-from .. import host_profile, model_registry
-from ..model_registry import STARTUP_EAGER, STARTUP_ON_DEMAND
-from ..runtime_files import checked_write_path
+from src import host_profile
+from src.process import model_registry
+from src.process.model_registry import STARTUP_EAGER, STARTUP_ON_DEMAND
+from src.process.runtime_files import checked_write_path
 
 logger = logging.getLogger(__name__)
 

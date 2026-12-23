@@ -15,9 +15,9 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from src import openai_upstream
 from src import server as server_mod
-from src.hub_observability import OBS
+from src.observability.hub_observability import OBS
+from src.translation import openai_upstream
 
 _MESSAGES = [{"role": "user", "content": "hi"}]
 _REQUEST = {"model": "qwen3.5-4b", "messages": _MESSAGES}

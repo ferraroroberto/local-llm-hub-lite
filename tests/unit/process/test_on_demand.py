@@ -11,9 +11,10 @@ import logging
 
 import pytest
 
-from src import host_profile, model_registry, on_demand
-from src.model_registry import Model
+from src import host_profile
 from src.process import backend_process as bp
+from src.process import model_registry, on_demand
+from src.process.model_registry import Model
 from src.process.outcomes import Outcome, Result
 
 
@@ -112,7 +113,7 @@ def test_vram_overcommit_warns_and_returns_projection(monkeypatch, caplog):
     }
     monkeypatch.setattr(bp, "running_backends", lambda: running)
 
-    with caplog.at_level(logging.WARNING, logger="src.on_demand"):
+    with caplog.at_level(logging.WARNING, logger="src.process.on_demand"):
         projected = on_demand._warn_on_vram_overcommit(_model(est_vram_mb=13400))
     assert projected == 2100 + 2200 + 13400
     assert any("VRAM overcommit" in r.message for r in caplog.records)
@@ -122,7 +123,7 @@ def test_vram_within_budget_stays_silent(monkeypatch, caplog):
     monkeypatch.setattr(host_profile, "resolve", lambda: _Profile(16384))
     monkeypatch.setattr(bp, "running_backends", dict)
 
-    with caplog.at_level(logging.WARNING, logger="src.on_demand"):
+    with caplog.at_level(logging.WARNING, logger="src.process.on_demand"):
         assert on_demand._warn_on_vram_overcommit(_model(est_vram_mb=13400)) is None
     assert not caplog.records
 

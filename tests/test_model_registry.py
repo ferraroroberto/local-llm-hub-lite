@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from src import host_profile, model_registry
+from src import host_profile
+from src.process import model_registry
 
 
 def test_enabled_models_follow_the_hosts_enabled_list(write_config):
@@ -300,7 +301,7 @@ def test_startup_and_idle_unload_fields(monkeypatch, write_config):
 
 def test_desired_model_ids_excludes_on_demand_rows(monkeypatch, write_config):
     """#422/#430: an on_demand row is never in the desired set — hub
-    autostart skips it. The first request loads it (src/on_demand.py owns
+    autostart skips it. The first request loads it (src/process/on_demand.py owns
     that lifecycle)."""
     write_config({
         "hub": {"port": 8000},

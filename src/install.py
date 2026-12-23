@@ -28,15 +28,16 @@ from typing import Callable, List, Optional, Tuple
 
 log = logging.getLogger(__name__)
 
-from .host_profile import hub_port
-from .host_profile import resolve as resolve_host
-from .model_registry import (
+from src.process.model_registry import (
     ENGINE_FOUNDRY,
     enabled_models,
     is_launchable,
     is_spawnable,
     registry_problems,
 )
+
+from .host_profile import hub_port
+from .host_profile import resolve as resolve_host
 from .no_window import NO_WINDOW
 from .process.backend_process import llama_server_binary, whisper_server_binary
 

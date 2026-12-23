@@ -12,9 +12,11 @@ import pytest
 import yaml
 from fastapi.testclient import TestClient
 
-from src import chat_translation, host_profile, model_registry
+from src import host_profile
 from src import server as server_mod
+from src.process import model_registry
 from src.routes import anthropic_messages, token_counting
+from src.translation import chat_translation
 
 _ID = "qwen3.5-4b-nothink"
 _OFF = {"enable_thinking": False}

@@ -1,6 +1,6 @@
 """Download GGUF files for each enabled local model into models/.
 
-Reads config/models.yaml via src.model_registry. Only models enabled for
+Reads config/models.yaml via src.process.model_registry. Only models enabled for
 the active host profile are downloaded. Files land in the directory of each
 row's `model_path` (`models/` for the shipped rows).
 
@@ -25,8 +25,8 @@ from huggingface_hub import hf_hub_download, list_repo_files
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(PROJECT_ROOT))
 
-from src.model_registry import Model, enabled_models, is_spawnable  # noqa: E402
-from src.runtime_files import checked_write_path  # noqa: E402
+from src.process.model_registry import Model, enabled_models, is_spawnable  # noqa: E402
+from src.process.runtime_files import checked_write_path  # noqa: E402
 
 
 def _pattern_match(name: str, pattern: str) -> bool:

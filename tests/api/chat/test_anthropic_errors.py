@@ -19,9 +19,9 @@ import anthropic
 import pytest
 from fastapi.testclient import TestClient
 
-from src import chat_translation as chat_translation_mod
 from src import server as server_mod
 from src.routes import anthropic_errors
+from src.translation import chat_translation as chat_translation_mod
 
 
 def _client() -> TestClient:
@@ -84,7 +84,7 @@ def test_messages_400_uses_anthropic_envelope():
 
 
 def test_messages_502_maps_to_api_error(monkeypatch):
-    from src.openai_upstream import UpstreamError
+    from src.translation.openai_upstream import UpstreamError
 
     def fake_call(base_url, model, messages, **kwargs):
         raise UpstreamError("upstream exploded")
@@ -153,7 +153,7 @@ def test_other_routes_keep_default_shape():
 # ---- observability ring still sees these as errors ----
 
 def test_error_still_lands_in_the_observability_ring():
-    from src.hub_observability import OBS
+    from src.observability.hub_observability import OBS
 
     r = _unknown_model_request(_client())
     assert r.status_code == 400
@@ -164,7 +164,7 @@ def test_error_still_lands_in_the_observability_ring():
 
 
 def test_unknown_model_400_records_its_reason_in_the_ring():
-    from src.hub_observability import OBS
+    from src.observability.hub_observability import OBS
 
     _unknown_model_request(_client())
     detail = OBS.recent_errors(limit=1)[0]["error_detail"]
@@ -173,7 +173,7 @@ def test_unknown_model_400_records_its_reason_in_the_ring():
 
 
 def test_unknown_model_400_on_the_openai_route_records_its_reason():
-    from src.hub_observability import OBS
+    from src.observability.hub_observability import OBS
 
     r = _client().post(
         "/v1/chat/completions",
@@ -186,7 +186,7 @@ def test_unknown_model_400_on_the_openai_route_records_its_reason():
 
 
 def test_validation_422_records_its_reason_in_the_ring():
-    from src.hub_observability import OBS
+    from src.observability.hub_observability import OBS
 
     r = _client().post("/v1/messages", json={"model": "does-not-exist"})
     assert r.status_code == 422

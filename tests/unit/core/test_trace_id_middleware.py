@@ -9,7 +9,10 @@ the integration tests against the API routes.
 
 from __future__ import annotations
 
-from src.trace_id_middleware import TraceIdHeaderMiddleware, derive_trace_id_from_uuid
+from src.http.trace_id_middleware import (
+    TraceIdHeaderMiddleware,
+    derive_trace_id_from_uuid,
+)
 
 
 def test_no_x_trace_id_derives_nothing():

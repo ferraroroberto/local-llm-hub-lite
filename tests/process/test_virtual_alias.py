@@ -8,8 +8,9 @@ import os
 
 import pytest
 
-from src import model_registry, on_demand, run_backend
+from src import run_backend
 from src.process import backend_process as bp
+from src.process import model_registry, on_demand
 from src.process import server_process as sp
 from src.process.outcomes import Outcome, Result
 from tray import tray

@@ -14,7 +14,8 @@ from pathlib import Path
 import httpx
 import truststore
 
-from ...runtime_files import checked_write_path
+from src.process.runtime_files import checked_write_path
+
 from .artifacts import Artifact
 
 logger = logging.getLogger(__name__)

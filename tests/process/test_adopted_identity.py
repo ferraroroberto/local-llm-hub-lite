@@ -18,9 +18,10 @@ import psutil
 import pytest
 from fastapi.testclient import TestClient
 
-from src import model_registry, on_demand, server_lifecycle
+from src.http import server_lifecycle
 from src.ports_scan import scan_listeners
 from src.process import backend_process as bp
+from src.process import model_registry, on_demand
 from src.process.outcomes import Outcome, Result
 from src.process.server_process import snapshot_listening_pids
 from src.process.serving_state import ServingState

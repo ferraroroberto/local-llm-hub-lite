@@ -9,8 +9,8 @@ from __future__ import annotations
 from fastapi.testclient import TestClient
 
 from src import server as server_mod
-from src.hub_observability import CALLER_MAX_LEN, OBS, caller_from_headers
-from src.model_registry import enabled_models
+from src.observability.hub_observability import CALLER_MAX_LEN, OBS, caller_from_headers
+from src.process.model_registry import enabled_models
 
 _BODY = {"model": "claude-haiku-4-5", "max_tokens": 16, "messages": [{"role": "user", "content": "hi"}]}
 
