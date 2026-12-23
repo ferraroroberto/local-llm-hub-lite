@@ -499,6 +499,7 @@ class TrayApp:
                 url,
                 headers=client_id_headers("tray-admin"),
                 timeout=ADMIN_CALL_TIMEOUT_S,
+                trust_env=False,
             )
         except httpx.HTTPError as exc:
             return False, f"hub unreachable: {exc}", None
