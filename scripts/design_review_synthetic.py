@@ -122,7 +122,7 @@ def _wait_ready(proc: subprocess.Popen, base: str, log_path: Path) -> bool:
             return False
         try:
             # security-exempt: `base` is the loopback address of the synthetic hub this script just spawned on a free port
-            if httpx.get(f"{base}/health", timeout=1.0).status_code == 200:
+            if httpx.get(f"{base}/health", timeout=1.0, trust_env=False).status_code == 200:
                 return True
         except httpx.HTTPError:
             pass

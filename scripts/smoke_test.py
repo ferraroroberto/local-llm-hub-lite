@@ -45,6 +45,7 @@ def via_raw_http(model_name: str) -> str:
             "messages": [{"role": "user", "content": "Reply with exactly: pong"}],
         },
         timeout=300.0,
+        trust_env=False,
     )
     r.raise_for_status()
     body = r.json()
@@ -57,7 +58,7 @@ def via_raw_http(model_name: str) -> str:
 def main() -> int:
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     try:
-        httpx.get(f"{BASE_URL}/health", timeout=5.0).raise_for_status()
+        httpx.get(f"{BASE_URL}/health", timeout=5.0, trust_env=False).raise_for_status()
     except Exception as e:
         log.error("hub not reachable at %s: %s", BASE_URL, e)
         log.error("start it with: .venv\\Scripts\\python -m src.run_backend hub")

@@ -16,9 +16,10 @@ callers pass the real timeout via the request's ``timeout=`` argument (httpx
 applies it per-request). Do **not** close the shared client inside a request
 handler.
 
-The llama-server / whisper-server backends run in their own process and
-can't use these — they're reached over loopback HTTP, not an in-process
-client.
+These clients are for loopback calls only (the hub and its backends), so they
+set ``trust_env=False``: a PC with ``HTTP_PROXY`` and no ``NO_PROXY`` would
+otherwise send ``127.0.0.1`` to the proxy and read a healthy model as down.
+An outside address needs the proxy, so it must not go through them.
 """
 
 from __future__ import annotations
@@ -62,7 +63,9 @@ def get_async_client() -> httpx.AsyncClient:
     """
     global _async_client
     if _async_client is None or _async_client.is_closed:
-        _async_client = httpx.AsyncClient(timeout=_DEFAULT_TIMEOUT, limits=_LIMITS)
+        _async_client = httpx.AsyncClient(
+            timeout=_DEFAULT_TIMEOUT, limits=_LIMITS, trust_env=False
+        )
     return _async_client
 
 
@@ -75,7 +78,9 @@ def get_sync_client() -> httpx.Client:
     global _sync_client
     with _sync_client_lock:
         if _sync_client is None or _sync_client.is_closed:
-            _sync_client = httpx.Client(timeout=_DEFAULT_TIMEOUT, limits=_LIMITS)
+            _sync_client = httpx.Client(
+                timeout=_DEFAULT_TIMEOUT, limits=_LIMITS, trust_env=False
+            )
         return _sync_client
 
 
