@@ -1,6 +1,6 @@
 r"""The gate's comment-ratchet stage: run the script, map its exit code.
 
-    & .\.venv\Scripts\python.exe -m scripts.comment_ratchet_gate
+    & .\.venv\Scripts\python.exe -m scripts.gates.comment_ratchet_gate
 
 `scripts/comment_ratchet.py` (vendored from project-scaffolding) exits 0 on a pass, 1
 on a new/grown issue-number reference in a source comment, or a
@@ -21,7 +21,7 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-from scripts.static_ratchet_gate import (
+from scripts.gates.static_ratchet_gate import (
     EXIT_CONFIG,
     EXIT_NEW,
     EXIT_NOT_CONFIRMED,
@@ -30,7 +30,7 @@ from scripts.static_ratchet_gate import (
     run_stage,
 )
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
+REPO_ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = RATCHETS / "comment_ratchet.py"
 
 _FAIL_LABELS = {

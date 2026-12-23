@@ -1,6 +1,6 @@
 r"""The gate's docs-ratchet stage: run the vendored script, map its exit code.
 
-    & .\.venv\Scripts\python.exe -m scripts.docs_ratchet_gate
+    & .\.venv\Scripts\python.exe -m scripts.gates.docs_ratchet_gate
 
 `scripts/docs_ratchet.py` (vendored, never edited here) exits 0 on a pass, 1 on a
 new marker or a README past its budget, 2 on a bad table or baseline and 3 when
@@ -20,7 +20,7 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-from scripts.static_ratchet_gate import (
+from scripts.gates.static_ratchet_gate import (
     EXIT_CONFIG,
     EXIT_NEW,
     EXIT_NOT_CONFIRMED,
@@ -29,7 +29,7 @@ from scripts.static_ratchet_gate import (
     run_stage,
 )
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
+REPO_ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = RATCHETS / "docs_ratchet.py"
 
 _FAIL_LABELS = {

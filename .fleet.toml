@@ -155,7 +155,7 @@ baseline = ".ratchets/static.json"
 exclude  = ["**/_vendored/**", "vendor/**", "models/**"]
 
 # [docs_ratchet] -- the scaffold's baseline-and-ratchet docs check. The gate runs
-# fleet_ratchets.docs_ratchet through scripts/docs_ratchet_gate.py: README.md past its
+# fleet_ratchets.docs_ratchet through scripts/gates/docs_ratchet_gate.py: README.md past its
 # size budget or baselined size, or a new history marker (issue reference, dated
 # heading, changelog heading) in README.md or docs/**/*.md that is not in
 # .docs-ratchet-baseline.json, fails. No generated or dated report folder exists
@@ -167,7 +167,7 @@ baseline = ".ratchets/docs.json"
 
 # [comment_ratchet] -- the scaffold's baseline-and-ratchet check on issue
 # references (`#NNN`) inside comments, vendored from project-scaffolding.
-# The gate runs fleet_ratchets.comment_ratchet through scripts/comment_ratchet_gate.py:
+# The gate runs fleet_ratchets.comment_ratchet through scripts/gates/comment_ratchet_gate.py:
 # a file whose count of references rises above .comment-ratchet-baseline.json,
 # or a new file carrying any, fails. Every .fleet.toml [vendored] dest is
 # excluded. Exit 3 (a file could not be read) fails as NOT CONFIRMED.

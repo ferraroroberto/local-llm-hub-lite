@@ -16,7 +16,7 @@ from pathlib import Path
 
 import pytest
 
-from scripts import comment_ratchet_gate as gate
+from scripts.gates import comment_ratchet_gate as gate
 from tests.ratchets.test_static_ratchet_gate import (
     _fake_script,
     assert_only_zero_passes_and_three_is_not_confirmed,
@@ -51,7 +51,7 @@ def test_the_pre_ship_gate_calls_the_wrapper_not_the_script() -> None:
     body = lines[stage[0] + 1 : lines.index("}", stage[0])]
     calls = [line for line in body if line.strip().startswith("&")]
     assert len(calls) == 1
-    assert "-m scripts.comment_ratchet_gate" in calls[0]
+    assert "-m scripts.gates.comment_ratchet_gate" in calls[0]
     assert "comment_ratchet.py" not in calls[0]
     # After the docs ratchet, before the unit suite.
     docs_at = next(i for i, line in enumerate(lines) if line.startswith('Step "docs ratchet"'))
