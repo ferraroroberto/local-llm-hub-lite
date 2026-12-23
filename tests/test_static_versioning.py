@@ -122,7 +122,7 @@ def test_served_admin_index_stamps_every_static_asset() -> None:
 
     r = TestClient(server_mod.app).get("/admin/")
     assert r.status_code == 200
-    for asset in ("styles.css", "main.js", "_vendored/nav/nav-tabs.css"):
+    for asset in ("styles/styles.css", "main.js", "_vendored/nav/nav-tabs.css"):
         assert re.search(rf"/admin/static/{re.escape(asset)}\?v=[0-9a-f]{{4,}}", r.text), asset
 
 

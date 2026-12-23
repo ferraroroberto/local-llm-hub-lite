@@ -83,7 +83,7 @@ def test_the_startup_update_toast_and_setting_are_wired_to_routes_the_admin_app_
     # name the prefixed paths or the startup check and the setting miss with a 404.
     static = ROOT / "app_web" / "static"
     main_js = (static / "main.js").read_text(encoding="utf-8")
-    settings_js = (static / "settings.js").read_text(encoding="utf-8")
+    settings_js = (static / "settings" / "settings.js").read_text(encoding="utf-8")
     assert "startupEndpoint: '/admin/api/restart/startup-check'" in main_js
     assert "endpoint: '/admin/api/restart/auto-update'" in settings_js
     client = _admin_client()

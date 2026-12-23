@@ -3,25 +3,25 @@
  * background event streams.
  */
 
-import { state, els, STATUS_POLL_MS, MODELS_POLL_MS } from './state.js';
-import { jsonApi, postStatus, tokenFromUrl, writeToken, setSignInHandler, toast } from './api.js';
+import { state, els, STATUS_POLL_MS, MODELS_POLL_MS } from './shared/state.js';
+import { jsonApi, postStatus, tokenFromUrl, writeToken, setSignInHandler, toast } from './shared/api.js';
 import { initRestartSheet } from './_vendored/page-foot/restart-sheet.js';
 import { initStartupUpdate } from './_vendored/page-foot/startup-update.js';
 import { buildReadoutText } from './_vendored/page-foot/page-foot.js';
 import { initBuildWatch } from './_vendored/build-watch/build-watch.js';
 import { startPoll } from './_vendored/poll/poll.js';
 import { wireTabs, onTabChange } from './tabs.js';
-import { wireInfoSheet } from './rows.js';
-import { wireUsageLog } from './usage.js';
-import { wireHub, fetchHubStatus, startHubStreams, stopHubStreams, renderSparklines, renderHeadLine } from './hub.js';
-import { wireHealth, fetchHealth, HEALTH_POLL_MS } from './health.js';
-import { wireModels, fetchModels, onModelsTabOpen, paintLastGoodModels } from './models.js';
-import { wireRolesCard } from './roles_card.js';
-import { wireTheme } from './theme.js';
-import { wireWorkerPools } from './pools.js';
-import { wireSettings, fetchInstallStatus } from './settings.js';
-import { wireCopilotUsage } from './copilot_usage.js';
-import { wirePlayground, fetchPlaygroundModels } from './playground.js';
+import { wireInfoSheet } from './shared/rows.js';
+import { wireUsageLog } from './shared/usage.js';
+import { wireHub, fetchHubStatus, startHubStreams, stopHubStreams, renderSparklines, renderHeadLine } from './hub/hub.js';
+import { wireHealth, fetchHealth, HEALTH_POLL_MS } from './hub/health.js';
+import { wireModels, fetchModels, onModelsTabOpen, paintLastGoodModels } from './models/models.js';
+import { wireRolesCard } from './models/roles_card.js';
+import { wireTheme } from './shared/theme.js';
+import { wireWorkerPools } from './settings/pools.js';
+import { wireSettings, fetchInstallStatus } from './settings/settings.js';
+import { wireCopilotUsage } from './hub/copilot_usage.js';
+import { wirePlayground, fetchPlaygroundModels } from './playground/playground.js';
 
 async function fetchVersion() {
   try {

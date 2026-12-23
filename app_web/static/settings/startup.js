@@ -7,9 +7,9 @@
  * nothing now, and the sheet says so.
  */
 
-import { els, state } from './state.js';
-import { jsonApi, toast } from './api.js';
-import { switchEl, setSwitch } from './_vendored/switch/switch.js';
+import { els, state } from '../shared/state.js';
+import { jsonApi, toast } from '../shared/api.js';
+import { switchEl, setSwitch } from '../_vendored/switch/switch.js';
 
 function patchStartup(id, withHub) {
   return jsonApi('/admin/api/startup', {

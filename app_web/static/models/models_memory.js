@@ -13,9 +13,9 @@
  * models not running now.
  */
 
-import { state, els } from './state.js';
-import { jsonApi, escapeHtml, fmtGb, shortGpu, isAuthError } from './api.js';
-import { row } from './rows.js';
+import { state, els } from '../shared/state.js';
+import { jsonApi, escapeHtml, fmtGb, shortGpu, isAuthError } from '../shared/api.js';
+import { row } from '../shared/rows.js';
 import { isServing } from './serving_state.js';
 
 /* The one machine: the memory rows and the summary are keyed by this id. */

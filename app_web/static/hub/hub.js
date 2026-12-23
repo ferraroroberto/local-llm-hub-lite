@@ -14,11 +14,11 @@
  * header line.
  */
 
-import { els, state, STATS_POLL_MS } from './state.js';
-import { jsonApi, eventStream, escapeHtml, fmtClock, fmtDuration, renderCounterTable, shortGpu, modelLabelText, applyListFilter, tokPair, isAuthError } from './api.js';
-import { icon } from './_vendored/icons/icons.js';
-import { startPoll } from './_vendored/poll/poll.js';
-import { row, setHeadLine, setFilterTrigger, defineInfo } from './rows.js';
+import { els, state, STATS_POLL_MS } from '../shared/state.js';
+import { jsonApi, eventStream, escapeHtml, fmtClock, fmtDuration, renderCounterTable, shortGpu, modelLabelText, applyListFilter, tokPair, isAuthError } from '../shared/api.js';
+import { icon } from '../_vendored/icons/icons.js';
+import { startPoll } from '../_vendored/poll/poll.js';
+import { row, setHeadLine, setFilterTrigger, defineInfo } from '../shared/rows.js';
 import { healthHeadPart } from './health.js';
 
 // The ring the server keeps, and so the most rows a list here holds.

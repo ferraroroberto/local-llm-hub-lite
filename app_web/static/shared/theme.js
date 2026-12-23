@@ -8,7 +8,7 @@
  */
 
 import { els, THEME_KEY } from './state.js';
-import { icon } from './_vendored/icons/icons.js';
+import { icon } from '../_vendored/icons/icons.js';
 
 const darkQuery = window.matchMedia('(prefers-color-scheme: dark)');
 

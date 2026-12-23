@@ -4,8 +4,8 @@
  * row of data). Read each time Settings opens, never polled.
  */
 
-import { jsonApi } from './api.js';
-import { initDataStructure } from './_vendored/data-structure/data-structure.js';
+import { jsonApi } from '../shared/api.js';
+import { initDataStructure } from '../_vendored/data-structure/data-structure.js';
 
 // The Clipboard API is missing or refuses on a plain-http page (a phone on the LAN or
 // tailnet), so the fallback copies a selected hidden textarea, still inside the tap. The

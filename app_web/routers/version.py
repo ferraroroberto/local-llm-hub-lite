@@ -26,5 +26,5 @@ async def version(request: Request) -> Dict[str, str]:
     return {
         "git_sha": IDENTITY["git_sha"],
         "built_at": IDENTITY["built_at"],
-        "asset_hash": asset_hash_for(asset_hashes, "styles.css") or "",
+        "asset_hash": asset_hash_for(asset_hashes, "styles/styles.css") or "",
     }

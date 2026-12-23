@@ -8,8 +8,8 @@
  * made elsewhere shows up next time you look, without a background timer.
  */
 
-import { els } from './state.js';
-import { jsonApi, escapeHtml } from './api.js';
+import { els } from '../shared/state.js';
+import { jsonApi, escapeHtml } from '../shared/api.js';
 
 // -------------------------------------------------------------- formatting
 // role_key -> a human label without hardcoding every role name: split on the

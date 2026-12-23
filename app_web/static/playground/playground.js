@@ -5,9 +5,9 @@
  * flight keeps running and every mode keeps its last result.
  */
 
-import { els, PLAYGROUND_MODE_KEY } from './state.js';
-import { api, jsonApi, toast } from './api.js';
-import { setHeadLine } from './rows.js';
+import { els, PLAYGROUND_MODE_KEY } from '../shared/state.js';
+import { api, jsonApi, toast } from '../shared/api.js';
+import { setHeadLine } from '../shared/rows.js';
 
 const PLAY_MODES = ['chat', 'transcribe'];
 const MODE_LABEL = { chat: 'Chat', transcribe: 'Transcribe' };
