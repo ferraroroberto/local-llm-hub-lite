@@ -2,9 +2,9 @@
 
 `scripts/install_standard_ratchet.py` is a baseline-and-ratchet stage for the pre-ship gate. It reads the repo and **fails when a piece of the fleet install standard is missing** that the committed baseline does not already list. Existing debt never blocks work; it cannot grow either.
 
-It enforces the decision "Every app installs, reinstalls and migrates through the scaffold installer" in [architecture-decisions.md](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/architecture-decisions.md): `setup.bat` for a fresh install, `setup.bat -MigrateFrom <folder>` and `setup.bat -Replace` / `-InPlace` (the reinstall at the same path with a dated backup) all come from the one vendored [installer](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/installer.md), what moves is declared in `.fleet.toml`, and one playbook, `docs/install.md`, has an Install, an Update and a Migrate section. An app whose installer falls behind, whose launcher lacks a migrate entry point, whose migration table goes missing or whose playbook loses a section would need a hand-made workaround on the next move to another PC; the ratchet catches it in that app's own gate.
+It enforces the decision "Every app installs, reinstalls and migrates through the scaffold installer" in [architecture-decisions.md](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/architecture-decisions.md): `setup.bat` for a fresh install, `setup.bat -MigrateFrom <folder>` and `setup.bat -Replace` / `-InPlace` (the reinstall at the same path with a dated backup) all come from the one vendored [installer](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/shared-code/installer.md), what moves is declared in `.fleet.toml`, and one playbook, `docs/install.md`, has an Install, an Update and a Migrate section. An app whose installer falls behind, whose launcher lacks a migrate entry point, whose migration table goes missing or whose playbook loses a section would need a hand-made workaround on the next move to another PC; the ratchet catches it in that app's own gate.
 
-It has the shape of the other ratchets ([adopting-ratchets.md](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/adopting-ratchets.md)): an opt-in `.fleet.toml` table, named rules, a committed baseline, the same flags, and exit 3 for "not confirmed". It is one stdlib-only file plus the shared `ratchet_baseline.py`. It reads files only: it never runs `setup.bat`, starts the app or touches the network.
+It has the shape of the other ratchets ([adopting-ratchets.md](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/ratchets/general/adopting-ratchets.md)): an opt-in `.fleet.toml` table, named rules, a committed baseline, the same flags, and exit 3 for "not confirmed". It is one stdlib-only file plus the shared `ratchet_baseline.py`. It reads files only: it never runs `setup.bat`, starts the app or touches the network.
 
 ## The rules
 
@@ -20,7 +20,7 @@ Fix: re-vendor the module byte for byte from project-scaffolding and record its 
 
 ### `migrate-table`
 
-`[install.migrate]` (with `[install.endpoint]`) is absent or does not parse. It is parsed by the repo's own `src/installer_migrate.py`, the code `setup.bat -MigrateFrom` runs, so the ratchet and the installer never disagree on what is valid; the hit prints the installer's own message, naming the key. With that module, or the `src/installer_declaration.py` or `src/ports_scan.py` it loads, missing the table cannot be parsed, which is a hit, not a pass. Fix: declare the tables ([installer.md](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/installer.md#migrating-an-existing-install)).
+`[install.migrate]` (with `[install.endpoint]`) is absent or does not parse. It is parsed by the repo's own `src/installer_migrate.py`, the code `setup.bat -MigrateFrom` runs, so the ratchet and the installer never disagree on what is valid; the hit prints the installer's own message, naming the key. With that module, or the `src/installer_declaration.py` or `src/ports_scan.py` it loads, missing the table cannot be parsed, which is a hit, not a pass. Fix: declare the tables ([installer.md](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/shared-code/installer.md#migrating-an-existing-install)).
 
 ### `playbook-sections`
 
@@ -35,7 +35,7 @@ The playbook (`docs/install.md`, or `playbook`) is missing, or has no `## Instal
 | `-Replace`, `-InPlace` | a line that tests an argument for the flag (`if /i "%%~A"=="-Replace"`) a line that runs `installer_inplace.py` (the run renames the folder, so it cannot go through `installer.py`), and a `copy` line into its temporary folder for each of `installer_migrate.py`, `installer_declaration.py`, `installer_inplace.py` and `ports_scan.py` |
 | `-MigrateFrom` | a line that passes `%*` on to `installer.py`, which declares the flag |
 
-A flag named only in a `REM` or `::` comment or in an `echo` message is not offered. The list is the `ENTRY_POINTS` table in the script; the scaffold's own test fails until it names the same entry points as the playbook template's Migrate section, so a new entry point there reaches every adopter with the next re-vendor of the ratchet. Modifiers (`-WhatIf`, `-StopOld`, `-Json`) are the installer's own and are not listed. Fix: vendor `scripts/templates/setup.bat` again (manifest key `setup_bat`), with the app's own steps in `scripts/setup_after.bat` ([installer](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/installer.md#the-after-install-step)).
+A flag named only in a `REM` or `::` comment or in an `echo` message is not offered. The list is the `ENTRY_POINTS` table in the script; the scaffold's own test fails until it names the same entry points as the playbook template's Migrate section, so a new entry point there reaches every adopter with the next re-vendor of the ratchet. Modifiers (`-WhatIf`, `-StopOld`, `-Json`) are the installer's own and are not listed. Fix: vendor `scripts/templates/setup.bat` again (manifest key `setup_bat`), with the app's own steps in `scripts/setup_after.bat` ([installer](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/shared-code/installer.md#the-after-install-step)).
 
 ## What is not checked
 
@@ -73,7 +73,7 @@ playbook = "docs/install.md"                    # default
 setup    = "setup.bat"                          # default
 ```
 
-Then `scripts/tools/adopt_ratchets.py <target> --ratchets install_standard` copies the script, records it under `[vendored]` and enables the table; run `--init`, or do the same by hand ([adopting-ratchets.md](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/adopting-ratchets.md)). An app that already follows [installer.md](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/installer.md) starts with an empty baseline.
+Then `scripts/tools/adopt_ratchets.py <target> --ratchets install_standard` copies the script, records it under `[vendored]` and enables the table; run `--init`, or do the same by hand ([adopting-ratchets.md](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/ratchets/general/adopting-ratchets.md)). An app that already follows [installer.md](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/shared-code/installer.md) starts with an empty baseline.
 
 The scaffold enables it for itself with `playbook` and `setup` pointing at the templates, so the playbook's three sections and the launcher's entry points are held by the same rules adopters are. It is not an installable app, so its baseline lists its missing `[install.migrate]`.
 

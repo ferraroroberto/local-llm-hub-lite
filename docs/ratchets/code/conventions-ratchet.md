@@ -4,13 +4,13 @@
 
 Before it, each convention was guarded by a one-off test in whichever repo last hit the bug: a no-window spawn test here, a constant-time compare test in one app, a raw-git check in another. This stage is the one vendored copy of those guards. A repo that adopts it can delete its local duplicate once the matching rule is enabled and its baseline is committed.
 
-It reuses the shape of the [dead code ratchet](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/dead-code-ratchet.md): an opt-in `.fleet.toml` table, a committed baseline, the same flags, and exit 3 for "not confirmed". It is stdlib-only and imports nothing it scans. It is four files: the ratchet (configuration, scanning, baseline), `scripts/conventions_readers.py`, the pure readers (syntax-tree predicates and the web and text line rules), `scripts/conventions_state.py`, the implicit-state-machine readers for Python and JavaScript/TypeScript, and `scripts/conventions_hub.py`, the `hub-client-id` reader, loaded only while that rule is on; the split keeps each under the structure limits.
+It reuses the shape of the [dead code ratchet](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/ratchets/code/dead-code-ratchet.md): an opt-in `.fleet.toml` table, a committed baseline, the same flags, and exit 3 for "not confirmed". It is stdlib-only and imports nothing it scans. It is four files: the ratchet (configuration, scanning, baseline), `scripts/conventions_readers.py`, the pure readers (syntax-tree predicates and the web and text line rules), `scripts/conventions_state.py`, the implicit-state-machine readers for Python and JavaScript/TypeScript, and `scripts/conventions_hub.py`, the `hub-client-id` reader, loaded only while that rule is on; the split keeps each under the structure limits.
 
 ## The rules
 
-Each rule is opted into by name in `rules`. A rule that needs the repo's own helper refuses to run until the helper is declared, so a repo without one is never flagged for not using it.
+Each rule is opted into by name in `rules`, except `static-mount`, which every enabled stage runs. A rule that needs the repo's own helper refuses to run until the helper is declared, so a repo without one is never flagged for not using it.
 
-**Test modules** (any file under a `tests/` or `test/` folder, `test_*.py`, `*_test.py`, `conftest.py`) are held to `no-window` and `browser-per-iteration` only. Fixtures legitimately spell drive paths, raw compares and raw git calls; a capture walk is as likely to live in a test as in a script. `sleep-poll` and `host-identity` are the other way round: they read test modules only.
+**Test modules** (any file under a `tests/` or `test/` folder, `test_*.py`, `*_test.py`, `conftest.py`) are held to `no-window` and `browser-per-iteration` only. Fixtures legitimately spell drive paths, raw compares and raw git calls; a capture walk is as likely to live in a test as in a script. `sleep-poll`, `host-identity` and `state-monkeypatch` are the other way round: they read test modules only.
 
 ### `no-window`
 
@@ -57,11 +57,11 @@ helper = fleet_root() / "shared-tools" / "bin" / "send_file.py"
 
 `fleet_root()` returns the directory holding the fleet's repos, resolved in this order:
 
-1. the `FLEET_ROOT` environment variable;
-2. the machine-local config `$XDG_CONFIG_HOME/fleet/fleet.toml` (`~/.config/fleet/fleet.toml` when unset), key `root`. It lives in the user's home, never in a repo, because the root is a fact about the machine;
-3. the parent of the git checkout holding the module, so a repo cloned at `<root>/<repo>`, or a worktree at `<root>/<repo>-wt-<N>`, needs no setup.
+1. the `FLEET_ROOT` environment variable, then the `fleet_root` key of `~/.fleet/fleet.toml` (`$FLEET_HOME/fleet.toml` when set): both are [`fleet_paths`](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/shared-code/fleet-paths.md), which `fleet_root` delegates to;
+2. the older machine-local config `$XDG_CONFIG_HOME/fleet/fleet.toml` (`~/.config/fleet/fleet.toml` when unset), key `root`. It lives in the user's home, never in a repo, because the root is a fact about the machine;
+3. the parent of the repo holding the nearest `.fleet.toml` above the module, else the parent of the git checkout holding the module, so a repo cloned at `<root>/<repo>`, or a worktree at `<root>/<repo>-wt-<N>`, needs no setup.
 
-Every step yields an existing absolute directory or raises `FleetRootError` naming the step and the value it read. A set-but-wrong value never falls through to the next step, so a typo in `FLEET_ROOT` surfaces instead of resolving to wherever the checkout sits. When no step applies (no variable, no `root` key, and the module is not inside a git checkout), it raises rather than guessing. Tests: `tests/locations/test_fleet_root.py`.
+Every step yields an existing absolute directory or raises `FleetRootError` naming the step and the value it read. A set-but-wrong value never falls through to the next step, so a typo in `FLEET_ROOT` surfaces instead of resolving to wherever the checkout sits. When no step applies (no variable, no `fleet_root` or `root` key, and the module is not inside a git checkout), it raises rather than guessing. Tests: `tests/unit/locations/test_fleet_root.py`.
 
 A location that is genuinely one fixed place on every machine (the runtime-data root `C:/sqlite` in `src/runtime_data.py`) keeps its literal under a `no-drive-path-exempt` marker with the reason.
 
@@ -216,7 +216,7 @@ A fix passes a named constant (`timeout=GIT_TIMEOUT_S`) and handles `subprocess.
 
 > **Windows ephemeral port exhaustion takes down the whole fleet at once** — all local web apps dead 1–4 min at once, then self-healing, is a drained dynamic port range, not one app's diff … then fix the leaking burst and pool connections first.
 
-A browser context starts with an empty HTTP cache, so a capture walk that opens one per screenshot re-fetches every module and stylesheet each time, and every closed connection leaves a TIME_WAIT entry on the target port for minutes. One such walk left a few hundred sockets on one port and took the host's whole ephemeral pool with it. The convention is one browser and one reused context per walk, paced by the TIME_WAIT count: the vendored `tests/e2e/_paced_browser.py` (manifest key `paced_browser`), described under "One paced, reused browser for every walk" in [playwright-ui-testing.md](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/playwright-ui-testing.md).
+A browser context starts with an empty HTTP cache, so a capture walk that opens one per screenshot re-fetches every module and stylesheet each time, and every closed connection leaves a TIME_WAIT entry on the target port for minutes. One such walk left a few hundred sockets on one port and took the host's whole ephemeral pool with it. The convention is one browser and one reused context per walk, paced by the TIME_WAIT count: the vendored `tests/e2e/_paced_browser.py` (manifest key `paced_browser`), described under "One paced, reused browser for every walk" in [playwright-ui-testing.md](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/testing/playwright-ui-testing.md).
 
 A hit is, inside a `for`, `async for`, `while` or comprehension body:
 
@@ -232,7 +232,7 @@ Two loops are legitimate and take `# browser-per-iteration-exempt: <reason>`: a 
 
 ### `sleep-poll`
 
-> **A test that starts background work joins it before asserting** ([join-not-poll](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/join-not-poll.md)).
+> **A test that starts background work joins it before asserting** ([join-not-poll](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/processes/join-not-poll.md)).
 
 A test that sleeps and looks again is racing the work it waits for, and loses on the slowest runner. The fix is the vendored `tests/background/_join_background.py` (manifest key `join_background`): `join()` for threads, futures and pools, `join_async()` for asyncio tasks.
 
@@ -297,6 +297,37 @@ Two kinds of read are legitimate and take `# host-identity-exempt: <reason>`: a 
 **The e2e half.** The harness starts the app under test with `synthetic_host_env(os.environ, root)`, a copy of the environment pointing at the same synthetic home, and the screenshot privacy check fails a page that shows `SYNTHETIC_ACCOUNT` as well as one that shows the real home. An app that renders the account name in any form therefore fails on the developer's own machine before merge. The synthetic home applies only to fixture users and that app process, never to the whole gate: git, pip and Playwright read their own settings from the real home.
 
 **Enabling it in a repo that has hits today.** Vendor `tests/host/_synthetic_host.py`, register the fixture in `tests/conftest.py`, add `"host-identity"` to `rules` and record today's hits with `--update-baseline --allow-additions` (or `--init` when there is no baseline yet). Then move each test onto the fixture, or mark the deliberate live-host and privacy checks, so the baseline reaches zero.
+
+### `state-monkeypatch`
+
+> **A test never patches an attribute of an application `State` with `setattr`.**
+
+pytest 9.2 changed how `monkeypatch` undoes a `setattr` on a plain instance: it reads the old value from `target.__dict__`. Starlette's `State` (`app.state`) keeps its values in a private `_state` dict, so no old value is found and the undo **deletes** the attribute instead of restoring it. Every later test in the same process that reads it fails with `AttributeError: 'State' object has no attribute ...`. A venv built fresh gets the new pytest, an older one restores correctly, so a repo is green on one machine and red on the other (a nightly on a fresh runner). A scan of the source catches it on every pytest version; a behaviour test fails only on 9.2 or later.
+
+A hit, in a test module only, is a `.setattr(...)` call, on any receiver (`monkeypatch`, a `MonkeyPatch()` instance), whose target is:
+
+- an object spelled `<x>.state` (`app.state`, `client.app.state`, `main.app.state`), with the attribute name next;
+- or the dotted string form, `setattr("pkg.main.app.state.thing", value)`, whose last-but-one part is `state`.
+
+Not hits: an object held in state (`monkeypatch.setattr(app.state.config, "key", value)`), replacing the `state` attribute itself (`setattr(app, "state", fake)`), the builtin `setattr(...)` (nothing undoes it), a plain assignment, and `mock.patch.object(app.state, ...)`, whose undo restores correctly. A target reached through a variable (`state = app.state`) is missed, never invented.
+
+```python
+# bad
+def test_reads_the_flag(monkeypatch, app):
+    monkeypatch.setattr(app.state, "flag", True)
+
+# fixed: assign in a fixture and restore after the yield
+@pytest.fixture
+def flag_on(app):
+    old = app.state.flag
+    app.state.flag = True
+    yield
+    app.state.flag = old
+```
+
+A call that is right as written (a `State` subclass that restores itself) takes `# state-monkeypatch-exempt: <reason>`. A marker with no reason exempts nothing.
+
+**Enabling it in a repo that has hits today.** Add `"state-monkeypatch"` to `rules` and record today's hits with `--update-baseline --allow-additions` (or `--init` when there is no baseline yet), then move each patch into a fixture so the baseline reaches zero.
 
 ### `hub-client-id`
 
@@ -363,9 +394,31 @@ The global excludes file is switched off, not only discounted: git reports a glo
 
 **Enabling it in a repo that has the hit today.** Add the line to `.gitignore` in the same change that adds `"launcher-tmp-ignored"` to `rules`. Do not baseline it: the fix is one line.
 
+### `static-mount`
+
+There is **no global-instruction line** for this rule. It enforces the repo's static-asset convention (`CLAUDE.md`, "Webapp static-asset cache-busting"): a web page's static files are served only through the vendored `StampedStaticFiles` in `src/static_mount.py` (manifest key `static_mount`).
+
+A bare `StaticFiles` mount sends no `Cache-Control`. After an update a browser reuses a cached module next to a newer one, the module graph fails at import, and nothing on the page can be clicked. The convention used to be prose, so a new app could mount the stock class and pass its gate.
+
+**It is the one rule that is on without being named.** Every repo that enables the stage runs it, with no `rules` entry and no `[[conventions_ratchet.must_use]]` table, so a new web app is held to it from adoption. A repo with no static mount has no hit, so nothing changes for it. `exclude_by_rule = { static-mount = [...] }` keeps one path out (a preview script that serves a downloaded file, say); a single call takes the marker below.
+
+A hit is a call to `fastapi.staticfiles.StaticFiles` or `starlette.staticfiles.StaticFiles`, **or a class that lists one as a base**, in any file but one named `static_mount.py`, wherever the adopter copied it. The subclass counts because a private `CachingStaticFiles(StaticFiles)` is how an app re-implements the mount without ever calling the stock class by name. The name is resolved through the module's imports the way `must-use` resolves its own (`from starlette.staticfiles import StaticFiles as SF`, `import starlette.staticfiles as sf`, `from fastapi import staticfiles`). It is not reported in a test module, for a relative import, or for a `StaticFiles` the module defines itself.
+
+```python
+# bad
+app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+
+# fixed: src/static_mount.py is vendored verbatim; the build is one value for the whole graph
+app.mount("/static", StampedStaticFiles(directory=STATIC_DIR, build=fleet_hash(STATIC_DIR)), name="static")
+```
+
+A mount that is a documented exception carries `# static-mount-exempt: <reason>`. Wiring and the cache policies: [app onboarding §4a](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/webapp/app-onboarding.md).
+
+**Enabling it in a repo that mounts `StaticFiles` today.** Re-vendoring the script turns the rule on, so the same change records today's mounts: `--update-baseline --allow-additions` (or `--init` when there is no baseline yet). Moving each mount to the vendored class shrinks the baseline with `--update-baseline`; the goal is a baseline with no `static-mount` entries, not a standing ledger. A repo whose stage is not enabled is unaffected.
+
 ### `must-use`
 
-There is **no global-instruction line** for this rule. It enforces a convention the repo's own `CLAUDE.md` states by naming one home for a job: a pooled HTTP session, one SQLite connection dependency, one static-file class, one atomic-write helper. The scaffold's own `CLAUDE.md` names several (outbound-connection discipline, the `get_db` dependency, `CachingStaticFiles`).
+There is **no global-instruction line** for this rule. It enforces a convention the repo's own `CLAUDE.md` states by naming one home for a job: a pooled HTTP session, one SQLite connection dependency, one atomic-write helper. The scaffold's own `CLAUDE.md` names several (outbound-connection discipline, the `get_db` dependency).
 
 Re-implementing a canonical helper is the most common duplication finding the audits report, and `jscpd` misses it because the copies are rarely byte-identical. This rule checks the thing that is stable instead: a call to the primitive the helper wraps, made outside the helper. It is data, not code. A repo lists one table per helper in its own `.fleet.toml`, and listing the first entry is what turns the rule on (it need not be named in `rules`):
 
@@ -401,7 +454,7 @@ resp = requests.get(url, timeout=10)
 
 `secret-compare` and `git-wrapper` run through the same code path: each is a built-in entry whose call set is fixed and whose helper is read from `secret_helpers` or `git_wrappers`. They keep their rule names, config keys and baseline keys.
 
-**Entries worth declaring.** An entry names the repo's own home for the job, so the scaffold can recommend the ones whose home it defines, and a shape for the ones whose home differs per repo. All three below were dry-run over the fleet (hit counts and what was checked by hand are in the table at the end); `paths` keeps the first and the third off one-shot scripts and migrations:
+**Entries worth declaring.** An entry names the repo's own home for the job, so the scaffold can recommend the ones whose home it defines, and a shape for the ones whose home differs per repo. Both below were dry-run over the fleet (hit counts and what was checked by hand are in the table at the end); `paths` keeps both off one-shot scripts and migrations:
 
 ```toml
 [[conventions_ratchet.must_use]]
@@ -411,26 +464,21 @@ why    = "CLAUDE.md: outbound-connection discipline, one pooled session"
 paths  = ["app/", "src/"]
 
 [[conventions_ratchet.must_use]]
-call   = ["fastapi.staticfiles.StaticFiles", "starlette.staticfiles.StaticFiles"]
-helper = ["src/static_versioning.py"]
-why    = "CLAUDE.md: static assets go through CachingStaticFiles"
-
-[[conventions_ratchet.must_use]]
 call   = "sqlite3.connect"
 helper = ["src/db.py"]                           # the module that defines get_db: replace with the repo's own
 why    = "CLAUDE.md: one get_db dependency owns the connection"
 paths  = ["app/", "src/"]
 ```
 
-The first two helpers are scaffold-vendored files at a fixed path. The `sqlite3.connect` helper is the repo's own, and its name differs (`db.py`, `connection.py`, `store.py`): name the file that holds `get_db`, or the folder when the connection is built in several modules of one package. `os.replace` suits the same shape with an atomic-write helper as its home.
+The first helper is a scaffold-vendored file at a fixed path (the static-file mount is the built-in `static-mount` rule, not an entry). The `sqlite3.connect` helper is the repo's own, and its name differs (`db.py`, `connection.py`, `store.py`): name the file that holds `get_db`, or the folder when the connection is built in several modules of one package. `os.replace` suits the same shape with an atomic-write helper as its home.
 
-An entry is data in the adopting repo's own `.fleet.toml`. Re-vendoring `scripts/conventions_ratchet.py` never adds one, so no adopter turns red until its owner pastes the entry and records today's hits (below). The scaffold's own `.fleet.toml` declares the first and the third, with its usage log as the one `sqlite3.connect` home and a baseline of zero.
+An entry is data in the adopting repo's own `.fleet.toml`. Re-vendoring `scripts/conventions_ratchet.py` never adds one, so no adopter turns red until its owner pastes the entry and records today's hits (below). The scaffold's own `.fleet.toml` declares both, with its usage log as the one `sqlite3.connect` home and a baseline of zero.
 
 **Enabling an entry in a repo that has hits today.** Add the table, then record today's hits with `--update-baseline --allow-additions` (or `--init` when there is no baseline yet). Fix them in a follow-up: each fixed call shrinks the baseline with `--update-baseline`, and the goal is a baseline with no `must-use` entries left, not a standing ledger. A call that should stay takes the marker above.
 
 ### `state-literal`
 
-> An *implicit state machine* is a concept that really has modes (stopped, loading, ready, failed) but never declares them as one official state. ([implicit-state-machines.md](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/implicit-state-machines.md))
+> An *implicit state machine* is a concept that really has modes (stopped, loading, ready, failed) but never declares them as one official state. ([implicit-state-machines.md](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/processes/implicit-state-machines.md))
 
 The three state rules are the deterministic scan that page describes: they flag **suspects**, and an agent deep-dive confirms each one before anything is declared or refactored. A lifecycle word is one of `idle`, `loading`, `loaded`, `ready`, `starting`, `started`, `running`, `stopping`, `stopped`, `pending`, `queued`, `waiting`, `failed`, `finished`, `completed`, `done`, `cancelled`, `canceled`, `crashed`, `retrying`, `paused`, `resuming`, `connecting`, `connected`, `disconnected`, `booting`, `warming`, `succeeded`, `errored`, `aborted`, `expired`, `draining`, `terminated`, `killed`, `dead`, `offline`, `online`, `in_progress` and `scheduled` (any case). Generic outcome words (`error`, `success`, `ok`, `active`, `unknown`) are left out: as values they are mostly log levels, HTTP outcomes and toggles.
 
@@ -481,7 +529,7 @@ derive = "deriveUploadState"         # a top-level function or const there
 
 Code in a declared module is never reported by the three state rules. Its spellings still count toward the cross-module rules, so a second module that re-spells the declared states (`state-set-repeat`) or writes its flag (`state-write`) is a hit: the fix is to import the declared type or call the derive function. The table is validated whenever the stage is enabled: a missing `name`, `module` or `type`, a non-string value or an unknown key is a configuration error (exit 2). A declared JS/TS module resolves the same way: its top-level `const`, `let`, `var`, `function`, `class`, `enum`, `type` and `interface` names, exported or not, define it. With a state rule listed, a declared module that does not exist or parse, or that defines no top-level `type` or `derive` name, is **not confirmed** (exit 3), never a skip, because a stale declaration would exempt a module that no longer owns the state.
 
-**What the state rules cannot see.** A state held in names that say nothing (`if proc and not err`), a mode inferred from an empty field or a timer, an outcome passed as prose, unknown folded into a negative, and in-memory restart latches (a flag that survives in a long-lived process and is lost on restart). Those stay review-checklist items in [implicit-state-machines.md](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/implicit-state-machines.md). A status vocabulary that belongs to a remote API (a GitHub run's `in_progress`, a vehicle's `online`) is a hit at the boundary that translates it; that spot is usually the derive function, so declare it or mark it.
+**What the state rules cannot see.** A state held in names that say nothing (`if proc and not err`), a mode inferred from an empty field or a timer, an outcome passed as prose, unknown folded into a negative, and in-memory restart latches (a flag that survives in a long-lived process and is lost on restart). Those stay review-checklist items in [implicit-state-machines.md](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/processes/implicit-state-machines.md). A status vocabulary that belongs to a remote API (a GitHub run's `in_progress`, a vehicle's `online`) is a hit at the boundary that translates it; that spot is usually the derive function, so declare it or mark it.
 
 #### State rules in JavaScript and TypeScript: how the files are read
 
@@ -506,7 +554,7 @@ A call that must break a rule keeps a reasoned marker on one of its own lines, o
 return subprocess.run(cmd, cwd=str(PROJECT_ROOT)).returncode
 ```
 
-`no-pwsh-stub` takes its marker on the hit's line or the line right above (see its section). In a web file the marker sits in that file's comment syntax (`<!-- ... -->`, `// ...`, `/* ... */`), on the hit's line or in the comment block right above it. The marker names one rule (`<rule>-exempt`) and needs text after it. A bare `# no-window-exempt` exempts nothing, and a marker for another rule does not cover this one. This is the same marker the scaffold's own `tests/test_no_window_convention.py` reads. The three state rules take the same marker in JavaScript and TypeScript, as `// <rule>-exempt: <reason>` or `/* <rule>-exempt: <reason> */`; a marked site is not reported but still counts as a second home for `state-set-repeat` and `state-write`.
+`no-pwsh-stub` takes its marker on the hit's line or the line right above (see its section). In a web file the marker sits in that file's comment syntax (`<!-- ... -->`, `// ...`, `/* ... */`), on the hit's line or in the comment block right above it. The marker names one rule (`<rule>-exempt`) and needs text after it. A bare `# no-window-exempt` exempts nothing, and a marker for another rule does not cover this one. This is the same marker the scaffold's own `tests/unit/repo/test_no_window_convention.py` reads. The three state rules take the same marker in JavaScript and TypeScript, as `// <rule>-exempt: <reason>` or `/* <rule>-exempt: <reason> */`; a marked site is not reported but still counts as a second home for `state-set-repeat` and `state-write`.
 
 ## Scope
 
@@ -560,7 +608,7 @@ A failing check prints every hit of the risen rule in the file, as `<path>:<line
 
 Re-vendoring the script never breaks a repo that has not opted in: an absent `[conventions_ratchet]` table, or `enabled = false`, prints `conventions ratchet: not enabled` and exits 0 (declared, not inferred).
 
-1. Vendor `scripts/conventions_ratchet.py` and its siblings `scripts/conventions_readers.py`, `scripts/conventions_state.py` and `scripts/conventions_hub.py` byte-for-byte (`python scripts/tools/adopt_ratchets.py <repo> --ratchets conventions` from a scaffold checkout copies and declares them, see [adopting-ratchets.md](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/adopting-ratchets.md); inside the fleet, `/propagate-vendored conventions_ratchet`, whose `requires` carries every sibling; manifest keys `conventions_ratchet`, `conventions_readers`, `conventions_state` and `conventions_hub`) and declare all four in the repo's `[vendored]` table. The ratchet loads the siblings by path and exits 3 when one is missing. It needs Python 3.11+ (`tomllib`) and `git`; it parses code with the running interpreter's grammar, so run it with the interpreter the project targets.
+1. Vendor `scripts/conventions_ratchet.py` and its siblings `scripts/conventions_readers.py`, `scripts/conventions_state.py` and `scripts/conventions_hub.py` byte-for-byte (`python scripts/tools/adopt_ratchets.py <repo> --ratchets conventions` from a scaffold checkout copies and declares them, see [adopting-ratchets.md](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/ratchets/general/adopting-ratchets.md); inside the fleet, `/propagate-vendored conventions_ratchet`, whose `requires` carries every sibling; manifest keys `conventions_ratchet`, `conventions_readers`, `conventions_state` and `conventions_hub`) and declare all four in the repo's `[vendored]` table. The ratchet loads the siblings by path and exits 3 when one is missing. It needs Python 3.11+ (`tomllib`) and `git`; it parses code with the running interpreter's grammar, so run it with the interpreter the project targets.
 2. Add to the repo's own `.fleet.toml`, enabling only the rules that apply:
 
    ```toml
@@ -584,7 +632,7 @@ Re-vendoring the script never breaks a repo that has not opted in: an absent `[c
 3. Declare every vendored copy in `[vendored]` first (an undeclared copy of a scaffold ratchet reports its own `git` spawn as yours). Then run `python scripts/conventions_ratchet.py --init`, review the baseline, and commit it. Each entry is either a violation worth a follow-up fix or a legitimate exception worth an exempt marker. **Adoption never requires the fixes first.**
 4. Add a gate stage that runs `python scripts/conventions_ratchet.py` and fails on any non-zero exit. The scaffold's `scripts/verify-before-ship.ps1` places it after the dead code ratchet and before `mypy`. **Do not path-route it**: it is cheap, and a rule added to `rules` must see the whole tree.
 5. Delete the repo's local guard test for a rule once that rule is enabled here with a baseline of zero for it; keep the test while the baseline still carries debt, because the test is zero-tolerance and the ratchet is not.
-6. Only if the repo uses this scaffold's diff-proportionate e2e routing ([e2e-routing.md](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/e2e-routing.md)), add a `tier = "none"` rule for the baseline file to `.fleet.toml` `[e2e]` and a matching assertion in `tests/test_classify_e2e.py`.
+6. Only if the repo uses this scaffold's diff-proportionate e2e routing ([e2e-routing.md](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/testing/e2e-routing.md)), add a `tier = "none"` rule for the baseline file to `.fleet.toml` `[e2e]` and a matching assertion in `tests/test_classify_e2e.py`.
 
 The script spawns `git` with `CREATE_NO_WINDOW`, derived locally (it is vendor-verbatim, so it cannot import `src/no_window.py`), and with `GIT_OPTIONAL_LOCKS=0`. It shares its config, glob and baseline helpers with the sibling ratchets by copy, because each vendored file must be self-contained.
 
@@ -604,14 +652,14 @@ A promotion issue names the rule, plus the repo, pull request and check path for
 | The check… | Lands as |
 |---|---|
 | is a pattern in Python source that stdlib `ast` can see without importing the scanned code | a new rule in this stage |
-| is already reported by `ruff` or `jscpd` | a rule family in the [static ratchet](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/static-ratchet.md) |
+| is already reported by `ruff` or `jscpd` | a rule family in the [static ratchet](https://github.com/ferraroroberto/project-scaffolding/blob/main/docs/ratchets/code/static-ratchet.md) |
 | is a call to one primitive that the repo's `CLAUDE.md` gives a single home | a `[[conventions_ratchet.must_use]]` entry in the adopting repo's `.fleet.toml`, no new code here |
 | is a one-line pattern in web or text files (a regex per line, a marker on the line or above it) | a new rule in this stage, as `password-input-vendored` and `no-pwsh-stub` are |
 | measures a size, or needs its own perimeter or baseline semantics rather than matching a pattern | a new ratchet with the same contract: opt-in table, committed baseline, shrink-only `--update-baseline`, visible `--allow-additions`, exit 3 for not confirmed |
 
 ### Landing it
 
-A new rule is off until a repo names it in `rules`, so re-vendoring the script never breaks a repo. A rule that needs the repo's own helper refuses to run without it. Close the promotion issue with the scaffold pull request that ships the rule. Then roll the rule out with `/propagate-vendored conventions_ratchet`, plus one adoption issue in each repo that wrote the local check: enable the rule, commit its baseline, and delete the local test as step 5 of "Adopting it" describes.
+A new rule is off until a repo names it in `rules`, so re-vendoring the script never breaks a repo. A rule that needs the repo's own helper refuses to run without it. The one exception is a rule that holds a convention every new app must meet from its first commit (`static-mount`): it is on for every enabled stage, so its re-vendor change records the baseline in the same pull request. Close the promotion issue with the scaffold pull request that ships the rule. Then roll the rule out with `/propagate-vendored conventions_ratchet`, plus one adoption issue in each repo that wrote the local check: enable the rule, commit its baseline, and delete the local test as step 5 of "Adopting it" describes.
 
 ## Cost and measured hit rate
 
@@ -626,7 +674,7 @@ A read-only dry run with **every rule on** over every fleet checkout (42 repos),
 | `git-wrapper` | 24 | 11 | all | 24 of 24 raw `git` spawns; 4 are the repos' own wrappers and 10 are the scaffold's vendored scripts, which adopters exclude through `[vendored]`. Of the three repos that have a wrapper today, one real hit remains: an undeclared vendored copy |
 | `login-lockout` | 11 | 11 (of 44) | all | 11 of 11 unguarded password routes, one per web app with a password sign-in: nine with no limit, two with a hand-rolled counter the vendored module replaces. Run alone, 0.3 to 1.2 s per repo |
 | `must-use` `requests.<verb>` outside `src/pooled_http.py`, `paths = ["app/", "src/"]` | 14 (57 with no `paths`) | 8 (13) | all 14 in scope; the 43 outside it are one-shot scripts and were not checked | 7 of 14: 4 per-request API calls, a link fetch, a pagination loop and a health probe. 7 are a kind a marker covers: 3 tray one-shots posting once to the app's own port, 3 calls in a benchmark script, 1 repo's own loopback wrapper that is its helper |
-| `must-use` `StaticFiles` outside the app's static-versioning module | 2 | 2 | all | 2 of 2: a PWA server mounting stock static files with no cache-busting |
+| `static-mount` (a `StaticFiles` call or subclass outside `static_mount.py`) | not counted: 17 fleet checkouts name `StaticFiles` in non-test Python (imports and mentions included, so an upper bound), among them two earlier hand-checked mounts of stock static files with no cache-busting | 17 | none: the count is an upper bound until each repo's stage records its baseline | not established: each adopter's first run after re-vendoring reports the real count, and a repo that already routes through a private subclass reports the subclass line |
 | `must-use` `sqlite3.connect` outside the repo's `get_db` home, no `paths`, every `[vendored]` copy and test module skipped | 45 (1 to 7 per repo, 7 each in two repos) | 21 (of 30 active) | none: the home differs per repo, so each hit counts until the repo names it | not established: the counts are an upper bound until each repo's `helper` is declared, which removes the home's own calls |
 | `no-pwsh-stub` | 28 | 5 (of 44) | all | 24 of 28 are the stub run as a command in a gate or restart line: the gate command in `CLAUDE.md` and the README, `docs/` pages, and `scripts/*.ps1` usage banners. 4 are a kind a marker covers: 3 `run: pwsh -File` steps in CI workflows, where a hosted runner has a real `pwsh`, and 1 `Get-Command pwsh` lookup. 8 more sit under `tests/` folders, which the rule skips. |
 | `subprocess-timeout` | 128 (24 are in scaffold scripts: 18 in adopters' copies of `gen_tailscale_cert.py`, 5 in `classify_e2e.py` (the scaffold's own 2 since fixed) and 1 in a `gen_ssl_cert.py`) | 21 (of 44) | 14 of the 104 hits outside the scaffold-script copies, every 7th, source read | 12 of 14: a `git`, `ffmpeg`, `ffprobe`, `clip`, `systemctl`, `launchctl` or Ghostscript call that waits on a child with no bound. 2 are a kind a marker covers: foreground runners that block for the child's life. The issue's own hand sample found 8 of 10 real, 2 deliberate. Vendored destinations and test modules are not read. |
@@ -634,6 +682,7 @@ A read-only dry run with **every rule on** over every fleet checkout (42 repos),
 | `sleep-poll` | 246 (14 in the scaffold) | 26 (of 48) | 15 sampled at random, source read | 15 of 15 are a loop waiting by looking again: about half for work the test's own process runs (a scan, a job, a refresh), which the helper joins, and half for another process, a browser or a file, which take a marker. Counting every sleep inside any loop reported 289, and 4 of a 16-hit sample of those were pacing or idle loops, so a loop must be able to end on a condition. Run over each repo's tracked test modules with the rule forced on, read-only, `[vendored]` copies skipped. |
 | `path-sep` | 16 | 10 (of 46) | all, source read | 6 of 16 are the defect: a path parsed out of a `.bat` file (a wrapper's target, a venv reference) joined or wrapped in `Path` as written, in two repos that share the code. 10 are a kind a marker covers: 5 `@include` partial names parsed from the repo's own HTML, 3 a skill folder parsed from the agent's prompt, 1 a file name the same host listed, 1 a script reference parsed from Markdown. Before whole-file reads and `posixpath.join` were dropped, the same run reported 28: the 12 extra were `gitdir:` pointers, a run-id file and URL-path joins, none real. Run over each repo's tracked Python files with the rule forced on, read-only, test modules skipped. |
 | `host-identity` | 31 outside the scaffold (the scaffold's own 2 moved to the fixture or marked) | 8 (of 47) | all 31, source read | 12 of 31 belong on the fixture: 8 compare a default path the code builds against `Path.home()`, 2 fixture apps read the real `~/.claude.json`, 1 uses the home as an arbitrary working directory, 1 passes a real home path as a test argument. 19 are a kind a marker covers: 14 guard the live install on this machine (a tray helper, hook files, a design spec under the real home), and 5 are privacy checks comparing output with the real home or account. Run over each repo's tracked Python files with the rule forced on, read-only, `[vendored]` copies excluded. |
+| `state-monkeypatch` | 3 (none in the scaffold) | 2 (of 48) | all 3, source read | 3 of 3 patch an attribute of an app's `State` with `monkeypatch.setattr` and are the cases the rule was written for. Run over each repo's tracked Python files with the rule forced on, read-only, test modules only. |
 | `hub-client-id` | 52 | 19 (of 48) | all 52, source read | 52 of 52 call a hub endpoint, or build a hub client, with no header: 17 SDK clients given a hub `base_url` and 35 requests or `urllib` calls to a hub path or a hub-named url (`/v1/messages`, `/v1/chat/completions`, `/v1/models`, `/v1/audio/...`, a hub's `/health` and `/admin/api/...`). 39 belong to a feature and need the header. 13 are a kind a marker covers: 6 are a hub probing its own or a peer hub's liveness, 7 are benchmark or canary scripts. 17 of the 52 are in the two hub repos. Before the rule was scope-aware and stopped treating a port alone as a hub, the same run reported 67: the 15 extra were dict `.get` lookups reached through a hub-named value, a name assigned in another function, an app's own API on `localhost:8000`, and an `urlopen` of a `Request` counted twice. Run over each repo's tracked Python files with the rule forced on, read-only, test modules and `[vendored]` copies skipped. |
 | `no-constant-getter` | 0 | 0 (of 50) | the detector, against the one case known before the rule: it reports that getter on the pre-fix tree | not applicable: the only known case was fixed in the repo that wrote the local check. Run over each repo's tracked Python files with the rule forced on, read-only, test modules and `[vendored]` copies skipped. |
 | `state-literal` | repo-a 55, repo-b 9, repo-c 15, repo-d 21 (100) | 4 of 4 | 42 sampled at random (10 to 12 per repo), source read | 38 of 42 are a lifecycle status compared or stored outside any declared machine (a job record's `"running"`, a run's `"failed"`, a container's `"running"`, a transcription's `"done"`). 4 are a remote API's vocabulary translated at the boundary (a GitHub run's `in_progress`, a vehicle's `online`), the spot a derive function belongs: declare it or mark it. A wider probe that did not require a state-named holder counted 74 / 44 / 30 in the first three repos |
@@ -676,6 +725,8 @@ The false-positive kinds that remain:
 `tests/ratchets/conventions/test_conventions_env_ignored.py` covers `env-ignored`: the scaffold's own `.gitignore` ignoring `.env` and its variants while the samples stay visible, every way the gate fails (no file, no line, only the variants, a negation, a subfolder-only line, a machine-local exclude, a committed `.env`), the spellings that pass, and exit 3 when `git check-ignore` cannot answer.
 
 `tests/ratchets/conventions/test_conventions_launcher_tmp_ignored.py` covers `launcher-tmp-ignored`: the scaffold's own `.gitignore` passing, every way the gate fails (no file, no line, a negation, a subfolder-only line, a global ignore, a clone-local exclude), the spellings that pass, a global ignore not hiding the repo's own line, both `.gitignore` rules reporting on the one file, and exit 3 when `git check-ignore` cannot answer.
+
+`tests/ratchets/conventions/test_conventions_static_mount.py` covers `static-mount`: the rule on with no `rules` entry and no `must_use` table, every import spelling of a bare mount failing, a subclass of either stock class failing, the vendored class, a class the module defines itself and a relative import passing, the vendored module wherever it is copied, test modules, `exclude_by_rule` and a reasoned marker (no reason exempts nothing), and a throwaway repo with a bare mount and no `must_use` entry failing the gate by rule, file and line, an existing mount recorded and a second one failing, and a migrated mount shrinking the baseline to zero.
 
 `tests/ratchets/test_conventions_path_sep.py` covers `path-sep`: the `.bat` wrapper-script scan that joined a regex match onto its folder failing, and the same function with the separator normalised passing; every text source and join spelling; a whole-file pointer read and a `posixpath.join` passing; names followed through unpacking, loops, comprehensions, `:=` and `/=`; the `replace`, `split` and `PureWindowsPath` fixes, literals, `Path` objects, parsed numbers and parameters passing; a clean reassignment, a nested function and test modules; and the reasoned marker.
 
