@@ -12,6 +12,8 @@ What this locks in:
     Errors, badges the trigger, and Clear goes back to Requests;
   * a row opens its request sheet with the caller and the error; the By model
     and Server log rows open their sheets;
+  * a quiet or outdated hub shows the empty Errors state, the startup update
+    toast and the new-version banner;
   * on a wide window the glance and Activity sit side by side.
 """
 
@@ -129,6 +131,42 @@ def test_hub_glance_activity_and_sheets(page, admin_url):
     page.click("#hubLogPauseBtn")
     assert "Resume" in page.inner_text("#hubLogPauseBtn")
     page.click('#logSheet [data-close-dialog]')
+
+
+def test_hub_empty_errors_and_update_prompts(page, admin_url):
+    """The three surfaces that only a quiet or outdated hub shows."""
+    _stub(page)
+    page.route("**/admin/api/hub/requests/stream*", lambda route: route.fulfill(
+        status=200, content_type="text/event-stream", body=f"data: {json.dumps(OK)}\n\n"))
+    page.route("**/admin/api/restart/startup-check", lambda route: route.fulfill(
+        status=200, content_type="application/json",
+        body=json.dumps({"state": "behind", "checked_at": "e2e"})))
+    page.route("**/admin/api/version", lambda route: route.fulfill(
+        status=200, content_type="application/json",
+        body=json.dumps({"git_sha": "e2e", "asset_hash": "e2e-newer-build"})))
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.goto(admin_url, wait_until="load")
+
+    startup = page.locator('[data-surface="app.startup-update"]')
+    startup.wait_for(state="visible", timeout=10000)
+    assert "Update available" in startup.inner_text()
+    surface(page, "app.startup-update")
+    startup.locator(".build-prompt-dismiss").click()
+
+    # The build watch reads on the return to the foreground, not at boot.
+    page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+    banner = page.locator('[data-surface="app.update-banner"]')
+    banner.wait_for(state="visible", timeout=10000)
+    assert "New version available" in banner.inner_text()
+    surface(page, "app.update-banner")
+    banner.locator(".build-prompt-dismiss").click()
+
+    page.click("#activityFilterBtn")
+    page.click('#activityScope [data-scope="errors"]')
+    page.click('#activityFilterSheet [data-track="hub-filters-done"]')
+    empty = page.locator('[data-surface="hub.errors-empty"]')
+    empty.wait_for(state="visible", timeout=3000)
+    surface(page, "hub.errors-empty")
 
 
 def test_hub_is_two_columns_on_a_wide_window(page, admin_url):

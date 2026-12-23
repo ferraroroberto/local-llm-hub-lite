@@ -413,11 +413,10 @@ h2 { display: flex; align-items: center; gap: 8px; }
   color: var(--muted);
 }
 .opt-stack > textarea,
-.opt-stack > input,
-.opt-stack > select {
+.opt-stack > input {
   background: var(--input-bg);
   color: var(--ink);
-  border: 1px solid var(--line);
+  border: 1px solid var(--control-border);
   border-radius: var(--radius-md);
   padding: 10px 12px;
   font: inherit;
@@ -468,7 +467,7 @@ h2 { display: flex; align-items: center; gap: 8px; }
   width: 90px;
   background: var(--input-bg);
   color: var(--ink);
-  border: 1px solid var(--line);
+  border: 1px solid var(--control-border);
   border-radius: var(--radius-md);
   padding: 8px 10px;
   font: inherit;
