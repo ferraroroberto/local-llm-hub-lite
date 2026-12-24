@@ -11,9 +11,9 @@
  * A failed read never shows the last answer as current: it reads "not confirmed".
  */
 
-import { els, state } from './state.js';
-import { jsonApi, escapeHtml, fmtClock, isAuthError } from './api.js';
-import { defineInfo, infoButton } from './rows.js';
+import { els, state } from '../shared/state.js';
+import { jsonApi, escapeHtml, fmtClock, isAuthError } from '../shared/api.js';
+import { defineInfo, infoButton } from '../shared/rows.js';
 
 export const HEALTH_POLL_MS = 30000;
 

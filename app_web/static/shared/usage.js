@@ -11,7 +11,7 @@
  * /admin path rather than the vendored default `/api/usage/events`, which would 404.
  */
 
-import { initUsageLog } from './_vendored/usage-log/usage-log.js';
+import { initUsageLog } from '../_vendored/usage-log/usage-log.js';
 import { readToken } from './api.js';
 
 // Start the logger once, before the tabs are wired, so the restored tab counts as the

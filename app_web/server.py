@@ -178,7 +178,7 @@ def _wire_js_bundle(app: FastAPI) -> None:
 def _include_shared_routers(app: FastAPI) -> None:
     """Mount the vendored fleet routers: usage log, data structure, password and restart."""
     # Local-only view/tap log. Behind the bearer-token middleware like every /api route;
-    # static/usage.js hands the vendored client the bearer header.
+    # static/shared/usage.js hands the vendored client the bearer header.
     app.include_router(usage_router(
         runtime_db_path("local-llm-hub-lite", "usage.sqlite3", create=True),
     ))

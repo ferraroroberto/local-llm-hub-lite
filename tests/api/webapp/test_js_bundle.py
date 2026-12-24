@@ -60,7 +60,7 @@ def test_unbundled_shell_preloads_the_source_graph_in_one_round_trip(tmp_path) -
     fleet = client.app.state.asset_fleet_hash
     links = _links(html)
     assert f"/admin/static/main.js?v={fleet}" in links
-    assert "/admin/static/hub.js?v=" + client.app.state.asset_hashes["hub.js"] in links
+    assert "/admin/static/hub/hub.js?v=" + client.app.state.asset_hashes["hub/hub.js"] in links
     assert len(links) > 2, links
     assert _entry_src(html) == f"/admin/static/main.js?v={fleet}"
     assert "@modulepreload" not in html

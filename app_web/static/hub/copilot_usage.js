@@ -3,7 +3,7 @@
  * could not establish arrives as null and reads "unknown", never 0.
  */
 
-import { jsonApi, escapeHtml } from './api.js';
+import { jsonApi, escapeHtml } from '../shared/api.js';
 
 const WINDOWS = ['7', '30'];
 

@@ -154,13 +154,13 @@ def test_real_rules_route_representative_paths() -> None:
     assert tier("app_web/static/_vendored/card/card.css") == "full"
     assert tier("app_web/static/_vendored/nav/nav-tabs.js") == "full"
     assert tier("app_web/routers/models.py") == "full"
-    assert tier("app_web/static/api.js") == "full"
+    assert tier("app_web/static/shared/api.js") == "full"
     assert tier("tray/tray_app.py") == "full"
     assert tier("tests/e2e/webapp/test_smoke.py") == "surface"
     assert tier("tests/e2e/conftest.py") == "full"
 
     # Inert static assets -> static.
-    assert tier("app_web/static/icon-192.png") == "static"
+    assert tier("app_web/static/icons/icon-192.png") == "static"
     assert tier("app_web/static/_vendored/nav/nav-tabs.html") == "static"
 
     # Backend / tooling / docs -> skip.
@@ -184,5 +184,5 @@ def test_real_rules_route_representative_paths() -> None:
     assert tier(".ratchets/conventions.json") == "skip"
 
     # Mixed real diff (static asset + backend) -> static; add a page -> full.
-    assert tier("app_web/static/icon-192.png", "src/x.py") == "static"
-    assert tier("app_web/static/icon-192.png", "app_web/routers/models.py") == "full"
+    assert tier("app_web/static/icons/icon-192.png", "src/x.py") == "static"
+    assert tier("app_web/static/icons/icon-192.png", "app_web/routers/models.py") == "full"

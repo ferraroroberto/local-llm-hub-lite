@@ -49,7 +49,7 @@ def test_identity_client_gets_the_plain_body() -> None:
 
 
 def test_large_static_script_is_gzipped() -> None:
-    r = TestClient(server_mod.app).get("/admin/static/models.js", headers=_GZIP)
+    r = TestClient(server_mod.app).get("/admin/static/models/models.js", headers=_GZIP)
     assert r.status_code == 200
     assert r.headers["content-encoding"] == "gzip"
 

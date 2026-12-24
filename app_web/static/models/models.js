@@ -17,18 +17,18 @@
  * (last_good.js), marked not confirmed until the live read lands.
  */
 
-import { els, state, MODELS_ACTIVE_ONLY_KEY } from './state.js';
-import { jsonApi, postJson, toast, escapeHtml, fmtGb, isAuthError } from './api.js';
-import { icon } from './_vendored/icons/icons.js';
-import { createRowMenu } from './_vendored/row-menu/row-menu.js';
-import { confirmDialog } from './confirm_dialog.js';
-import { row, chip, setHeadLine, defineInfo, isWide, onWideChange } from './rows.js';
+import { els, state, MODELS_ACTIVE_ONLY_KEY } from '../shared/state.js';
+import { jsonApi, postJson, toast, escapeHtml, fmtGb, isAuthError } from '../shared/api.js';
+import { icon } from '../_vendored/icons/icons.js';
+import { createRowMenu } from '../_vendored/row-menu/row-menu.js';
+import { confirmDialog } from '../shared/confirm_dialog.js';
+import { row, chip, setHeadLine, defineInfo, isWide, onWideChange } from '../shared/rows.js';
 import { roleLabel } from './roles_card.js';
 import {
   servingState, isServing, servingChip, canStart, canStop, canForceStop, onDemandWord,
 } from './serving_state.js';
 import { fetchMemory, renderMemory, hostBodyHtml, HOST_ID, HOST_LABEL } from './models_memory.js';
-import { LAST_GOOD_MODELS, saveLastGood, readLastGood } from './last_good.js';
+import { LAST_GOOD_MODELS, saveLastGood, readLastGood } from '../shared/last_good.js';
 
 defineInfo('models-about', 'Models and memory',
   '<p>One row per backend enabled in <code>config/models.yaml</code>. Each <code>llama-server</code> '

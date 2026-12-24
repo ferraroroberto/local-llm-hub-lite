@@ -107,7 +107,7 @@ def test_admin_api_reports_the_pool_a_request_used(monkeypatch):
 
 
 def test_admin_static_files_carry_no_server_timing():
-    resp = _loopback(server_mod.app).get("/admin/static/styles.css")
+    resp = _loopback(server_mod.app).get("/admin/static/styles/styles.css")
 
     assert resp.status_code == 200
     assert "server-timing" not in resp.headers
