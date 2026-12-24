@@ -11,12 +11,12 @@
 
 import { els, state } from '../shared/state.js';
 import { jsonApi, postJson, postStatus, toast, escapeHtml } from '../shared/api.js';
-import { icon } from '../_vendored/icons/icons.js';
-import { bindTextSize } from '../_vendored/text-size/text-size.js';
-import { fmtBuildTime } from '../_vendored/page-foot/page-foot.js';
-import { bindAutoUpdate } from '../_vendored/auto-update/auto-update.js';
-import { bindSecuritySettings } from '../_vendored/security-settings/security-settings.js';
-import { openRestartSheet } from '../_vendored/page-foot/restart-sheet.js';
+import { icon } from '../_vendored/shell/icons/icons.js';
+import { bindTextSize } from '../_vendored/shell/text-size/text-size.js';
+import { fmtBuildTime } from '../_vendored/shell/page-foot/page-foot.js';
+import { bindAutoUpdate } from '../_vendored/shell/auto-update/auto-update.js';
+import { bindSecuritySettings } from '../_vendored/access/security-settings/security-settings.js';
+import { openRestartSheet } from '../_vendored/shell/page-foot/restart-sheet.js';
 import { fetchWorkerPools } from './pools.js';
 import { fetchStartup } from './startup.js';
 import { renderHeadLine as renderHubHeadLine } from '../hub/hub.js';

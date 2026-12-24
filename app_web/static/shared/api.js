@@ -1,7 +1,7 @@
 /* HTTP + SSE helpers, bearer-token plumbing, sign-in, toast. */
 
 import { els, TOKEN_KEY } from './state.js';
-import { requestSignIn } from '../_vendored/sign-in/sign-in.js';
+import { requestSignIn } from '../_vendored/access/sign-in/sign-in.js';
 import { clearLastGood } from './last_good.js';
 
 // --------------------------------------------------------------- tokens
@@ -189,7 +189,7 @@ export function setSignInHandler(onLoginSuccess) {
 
 // --------------------------------------------------------------- toast
 // The fleet's vendored toast; only 'error' tints, every other kind renders neutral.
-export { showToast as toast } from '../_vendored/toast/toast.js';
+export { showToast as toast } from '../_vendored/surfaces/toast/toast.js';
 
 // --------------------------------------------------------------- fmt
 /* Shared across hub.js / models.js — one definition instead of copies

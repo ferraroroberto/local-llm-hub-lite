@@ -19,7 +19,7 @@
 
 /* The row's one trailing kebab (action-row: one accessory per row): an unpainted
  * icon-button at the 44px row box. Its menu is the vendored row-menu, mounted on
- * <body> (_vendored/row-menu); the open kebab takes the accent from that CSS. */
+ * <body> (_vendored/controls/row-menu); the open kebab takes the accent from that CSS. */
 .row-kebab { --icon-btn-box: var(--row-sm); flex: none; }
 
 /* A sheet's label over a block (a log tail, an editor). */
@@ -27,9 +27,9 @@
 .sheet-label-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm); }
 
 /* ---------- confirm dialog (confirm_dialog.js) ----------
- * Built on the vendored .detail-dialog/.detail-card shell (_vendored/modal);
+ * Built on the vendored .detail-dialog/.detail-card shell (_vendored/surfaces/modal);
  * this only adds the body copy spacing. The final action is the vendored
- * outlined `.button-tint.danger` (_vendored/button), never a tint or fill. */
+ * outlined `.button-tint.danger` (_vendored/controls/button), never a tint or fill. */
 .confirm-dialog-body {
   margin: 4px 0 14px;
   color: var(--ink);

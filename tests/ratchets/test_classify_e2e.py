@@ -111,10 +111,10 @@ def test_first_match_wins() -> None:
         Rule(tier=Category.STATIC, prefix="app_web/static/_vendored/", extensions=("html",)),
         Rule(tier=Category.FULL, prefix="app_web/static/"),
     )
-    assert classify(["app_web/static/_vendored/nav.html"], cfg).tier == "static"
+    assert classify(["app_web/static/_vendored/shell/nav.html"], cfg).tier == "static"
     # ...but a .css under the same vendored dir misses the html-only STATIC rule
     # and falls through to the FULL prefix rule.
-    assert classify(["app_web/static/_vendored/nav.css"], cfg).tier == "full"
+    assert classify(["app_web/static/_vendored/shell/nav.css"], cfg).tier == "full"
 
 
 def test_bare_rule_matches_nothing() -> None:
@@ -151,8 +151,8 @@ def test_real_rules_route_representative_paths() -> None:
         return classify(list(paths), cfg).tier
 
     # Real browser surface -> full.
-    assert tier("app_web/static/_vendored/card/card.css") == "full"
-    assert tier("app_web/static/_vendored/nav/nav-tabs.js") == "full"
+    assert tier("app_web/static/_vendored/surfaces/card/card.css") == "full"
+    assert tier("app_web/static/_vendored/shell/nav/nav-tabs.js") == "full"
     assert tier("app_web/routers/models.py") == "full"
     assert tier("app_web/static/shared/api.js") == "full"
     assert tier("tray/tray_app.py") == "full"
@@ -161,7 +161,7 @@ def test_real_rules_route_representative_paths() -> None:
 
     # Inert static assets -> static.
     assert tier("app_web/static/icons/icon-192.png") == "static"
-    assert tier("app_web/static/_vendored/nav/nav-tabs.html") == "static"
+    assert tier("app_web/static/_vendored/shell/nav/nav-tabs.html") == "static"
 
     # Backend / tooling / docs -> skip.
     assert tier("src/process/model_registry.py") == "skip"

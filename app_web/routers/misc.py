@@ -27,11 +27,11 @@ def _icon_sprite() -> str:
 
     The sprite must ship **in-document** (iOS Safari does not resolve external
     `<use href="file.svg#id">` references). We keep a single source — the
-    vendored ``_vendored/icons/icons-sprite.html`` partial — and inject it at
+    vendored ``_vendored/shell/icons/icons-sprite.html`` partial — and inject it at
     serve time rather than duplicating ~180 lines into ``index.html``. Cached
     once per process; a hub restart re-reads it.
     """
-    sprite_path = STATIC_DIR / "_vendored" / "icons" / "icons-sprite.html"
+    sprite_path = STATIC_DIR / "_vendored" / "shell" / "icons" / "icons-sprite.html"
     try:
         text = sprite_path.read_text(encoding="utf-8")
     except OSError:

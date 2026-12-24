@@ -1,4 +1,4 @@
-/* The shared confirm dialog — one vendored native <dialog> (_vendored/modal)
+/* The shared confirm dialog — one vendored native <dialog> (_vendored/surfaces/modal)
  * that every destructive action (Models: Force stop) awaits through
  * confirmDialog(), so no tab owns a listener on its buttons. It replaces
  * window.confirm, which a phone browser may suppress and which ignores the

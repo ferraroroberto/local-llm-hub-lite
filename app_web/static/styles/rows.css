@@ -1,5 +1,5 @@
 /* Shared parts — the app-side half of rows.js. The row itself is the
- * vendored action-row (_vendored/action-row/action-row.css). This file adds
+ * vendored action-row (_vendored/controls/action-row/action-row.css). This file adds
  * what the vendored row leaves to the app: the tone map and the status chip,
  * the selected row of a list-plus-detail split, the header line's tones, the
  * ⓘ button, the info sheet, the sheet's own rows and the two wide-window
@@ -14,7 +14,7 @@
  *   attention  needs the user soon
  *   danger     broken (down, failed, timed out)
  * A healthy state is never toned: no chip, no dot colour, no fill. `success`
- * appears only as the avatar's alive badge (_vendored/action-row). */
+ * appears only as the avatar's alive badge (_vendored/controls/action-row). */
 [data-tone="accent"]    { --tone: var(--accent);    --tone-text: var(--accent-text); }
 [data-tone="attention"] { --tone: var(--attention); --tone-text: var(--attention-text); }
 [data-tone="danger"]    { --tone: var(--danger);    --tone-text: var(--danger-text); }
