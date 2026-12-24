@@ -5,11 +5,11 @@
 
 import { state, els, STATUS_POLL_MS, MODELS_POLL_MS } from './shared/state.js';
 import { jsonApi, postStatus, tokenFromUrl, writeToken, setSignInHandler, toast } from './shared/api.js';
-import { initRestartSheet } from './_vendored/page-foot/restart-sheet.js';
-import { initStartupUpdate } from './_vendored/page-foot/startup-update.js';
-import { buildReadoutText } from './_vendored/page-foot/page-foot.js';
-import { initBuildWatch } from './_vendored/build-watch/build-watch.js';
-import { startPoll } from './_vendored/poll/poll.js';
+import { initRestartSheet } from './_vendored/shell/page-foot/restart-sheet.js';
+import { initStartupUpdate } from './_vendored/shell/page-foot/startup-update.js';
+import { buildReadoutText } from './_vendored/shell/page-foot/page-foot.js';
+import { initBuildWatch } from './_vendored/shell/build-watch/build-watch.js';
+import { startPoll } from './_vendored/data/poll/poll.js';
 import { wireTabs, onTabChange } from './tabs.js';
 import { wireInfoSheet } from './shared/rows.js';
 import { wireUsageLog } from './shared/usage.js';

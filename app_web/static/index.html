@@ -16,33 +16,33 @@
   <link rel="stylesheet" href="/admin/static/styles/hub.css">
   <link rel="stylesheet" href="/admin/static/styles/models.css">
   <link rel="stylesheet" href="/admin/static/styles/play.css">
-  <link rel="stylesheet" href="/admin/static/_vendored/select-native/select-native.css">
-  <link rel="stylesheet" href="/admin/static/_vendored/button/button.css">
-  <link rel="stylesheet" href="/admin/static/_vendored/card/card.css">
-  <link rel="stylesheet" href="/admin/static/_vendored/home-head/home-head.css">
-  <link rel="stylesheet" href="/admin/static/_vendored/disclosure/disclosure.css">
-  <link rel="stylesheet" href="/admin/static/_vendored/switch/switch.css">
-  <link rel="stylesheet" href="/admin/static/_vendored/auto-update/auto-update.css">
-  <link rel="stylesheet" href="/admin/static/_vendored/empty-state/empty-state.css">
-  <link rel="stylesheet" href="/admin/static/_vendored/nav/nav-tabs.css">
-  <link rel="stylesheet" href="/admin/static/_vendored/segmented/segmented.css">
-  <link rel="stylesheet" href="/admin/static/_vendored/modal/modal.css">
-  <link rel="stylesheet" href="/admin/static/_vendored/settings-group/settings-group.css">
-  <link rel="stylesheet" href="/admin/static/_vendored/security-settings/security-settings.css">
-  <link rel="stylesheet" href="/admin/static/_vendored/data-structure/data-structure.css">
-  <link rel="stylesheet" href="/admin/static/_vendored/sign-in/sign-in.css">
-  <link rel="stylesheet" href="/admin/static/_vendored/text-size/text-size.css">
-  <link rel="stylesheet" href="/admin/static/_vendored/page-foot/page-foot.css">
-  <link rel="stylesheet" href="/admin/static/_vendored/page-foot/restart-sheet.css">
-  <link rel="stylesheet" href="/admin/static/_vendored/icon-button/icon-button.css">
-  <link rel="stylesheet" href="/admin/static/_vendored/toast/toast.css">
-  <link rel="stylesheet" href="/admin/static/_vendored/build-watch/build-watch.css">
-  <link rel="stylesheet" href="/admin/static/_vendored/action-row/action-row.css">
-  <link rel="stylesheet" href="/admin/static/_vendored/row-menu/row-menu.css">
+  <link rel="stylesheet" href="/admin/static/_vendored/controls/select-native/select-native.css">
+  <link rel="stylesheet" href="/admin/static/_vendored/controls/button/button.css">
+  <link rel="stylesheet" href="/admin/static/_vendored/surfaces/card/card.css">
+  <link rel="stylesheet" href="/admin/static/_vendored/shell/home-head/home-head.css">
+  <link rel="stylesheet" href="/admin/static/_vendored/surfaces/disclosure/disclosure.css">
+  <link rel="stylesheet" href="/admin/static/_vendored/controls/switch/switch.css">
+  <link rel="stylesheet" href="/admin/static/_vendored/shell/auto-update/auto-update.css">
+  <link rel="stylesheet" href="/admin/static/_vendored/surfaces/empty-state/empty-state.css">
+  <link rel="stylesheet" href="/admin/static/_vendored/shell/nav/nav-tabs.css">
+  <link rel="stylesheet" href="/admin/static/_vendored/controls/segmented/segmented.css">
+  <link rel="stylesheet" href="/admin/static/_vendored/surfaces/modal/modal.css">
+  <link rel="stylesheet" href="/admin/static/_vendored/surfaces/settings-group/settings-group.css">
+  <link rel="stylesheet" href="/admin/static/_vendored/access/security-settings/security-settings.css">
+  <link rel="stylesheet" href="/admin/static/_vendored/data/data-structure/data-structure.css">
+  <link rel="stylesheet" href="/admin/static/_vendored/access/sign-in/sign-in.css">
+  <link rel="stylesheet" href="/admin/static/_vendored/shell/text-size/text-size.css">
+  <link rel="stylesheet" href="/admin/static/_vendored/shell/page-foot/page-foot.css">
+  <link rel="stylesheet" href="/admin/static/_vendored/shell/page-foot/restart-sheet.css">
+  <link rel="stylesheet" href="/admin/static/_vendored/controls/icon-button/icon-button.css">
+  <link rel="stylesheet" href="/admin/static/_vendored/surfaces/toast/toast.css">
+  <link rel="stylesheet" href="/admin/static/_vendored/shell/build-watch/build-watch.css">
+  <link rel="stylesheet" href="/admin/static/_vendored/controls/action-row/action-row.css">
+  <link rel="stylesheet" href="/admin/static/_vendored/controls/row-menu/row-menu.css">
   <link rel="stylesheet" href="/admin/static/styles/rows.css">
   <!-- @modulepreload main.js -->
   <title>Local LLM Hub</title>
-  <!-- Pre-paint boot: vendored _vendored/text-size/text-size-boot.html, which
+  <!-- Pre-paint boot: vendored _vendored/shell/text-size/text-size-boot.html, which
        stamps html[data-theme] and html[data-textsize] before first paint.
        Per-app edit: the localStorage prefix. -->
   <script>
@@ -63,9 +63,9 @@
   </script>
 </head>
 <body>
-  <!-- Primary nav — the vendored fleet component (_vendored/nav). Body-level
+  <!-- Primary nav — the vendored fleet component (_vendored/shell/nav). Body-level
        sibling of the scrolling <main class="app">: iOS captures position:fixed
-       descendants of scroll containers (see _vendored/nav/README.md). -->
+       descendants of scroll containers (see _vendored/shell/nav/README.md). -->
   <nav class="tabs" data-surface="chrome.nav" role="tablist" aria-label="Sections" data-active-tab="hub">
     <button id="tabHub" type="button" class="tab active" data-tab="hub" role="tab" aria-selected="true" aria-controls="paneHub">
       <svg class="icon tab-icon" aria-hidden="true"><use href="#i-house"></use></svg>
@@ -83,7 +83,7 @@
 
   <main class="app">
     <section id="paneHub" data-surface="hub.screen" class="pane" role="tabpanel" aria-labelledby="tabHub" data-wide="cols">
-      <!-- Page header: the vendored home-head (_vendored/home-head): title, the live
+      <!-- Page header: the vendored home-head (_vendored/shell/home-head): title, the live
            header line (what is wrong, else one plain fact), theme toggle and gear. -->
       <div class="card home-head" data-surface="chrome.header">
         <span class="home-title"><svg class="icon" aria-hidden="true"><use href="#i-house"></use></svg>Hub</span>
@@ -165,7 +165,7 @@
     </section>
 
     <section id="paneModels" data-surface="models.screen" class="pane" hidden role="tabpanel" data-wide="split">
-      <!-- Page header: the vendored home-head (_vendored/home-head): title, the live
+      <!-- Page header: the vendored home-head (_vendored/shell/home-head): title, the live
            header line (what is wrong, else one plain fact), theme toggle and gear. -->
       <div class="card home-head">
         <span class="home-title"><svg class="icon" aria-hidden="true"><use href="#i-boxes"></use></svg>Models</span>
@@ -227,7 +227,7 @@
     <aside id="modelsDetail" data-surface="models.detail-pane" class="card wide-detail" aria-label="Model detail"></aside>
 
     <section id="panePlayground" data-surface="playground.screen" class="pane" hidden role="tabpanel" data-wide="cols">
-      <!-- Page header: the vendored home-head (_vendored/home-head): title, the
+      <!-- Page header: the vendored home-head (_vendored/shell/home-head): title, the
            header line (rows.js setHeadLine: a mode with no model; else the mode
            in use and its model count), theme toggle and gear. -->
       <div class="card home-head">
@@ -341,7 +341,7 @@
 
   <!-- Settings: the vendored full page (settings-group), opened by the
        home-head gear on every pane. It holds the vendored text-size control
-       (_vendored/text-size) and the groups (Display, Performance, Health,
+       (_vendored/shell/text-size) and the groups (Display, Performance, Health,
        Data structure, About). A row with a body opens it as a fitted sheet. -->
   <dialog data-surface="settings.dialog" data-track-view="settings-dialog" class="settings-page" id="settingsDialog" aria-labelledby="settingsTitle">
     <header class="settings-page-head">

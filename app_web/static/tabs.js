@@ -1,6 +1,6 @@
 /* Three-tab switcher: Hub | Models | Playground.
  *
- * Thin adapter over the vendored fleet nav (_vendored/nav/nav-tabs.js).
+ * Thin adapter over the vendored fleet nav (_vendored/shell/nav/nav-tabs.js).
  * The vendored component owns tab discovery, ARIA +
  * roving tabindex, localStorage persistence, scroll reset, and the iOS
  * pin behaviour; this file only bridges it to the app's existing
@@ -8,7 +8,7 @@
  */
 
 import { state, TAB_KEY } from './shared/state.js';
-import { initNavTabs } from './_vendored/nav/nav-tabs.js';
+import { initNavTabs } from './_vendored/shell/nav/nav-tabs.js';
 
 const onTabChangeCallbacks = [];
 let nav = null;

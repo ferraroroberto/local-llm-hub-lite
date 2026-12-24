@@ -1,5 +1,5 @@
 /* Usage log wiring: which views and controls the owner uses, on which device class
- * (contract: _vendored/usage-log/README.md).
+ * (contract: _vendored/data/usage-log/README.md).
  *
  * The loopback PC bypasses the bearer token, a phone on the tunnel or tailnet does not,
  * so the client's one endpoint needs the token or the phone's events would 401 silently
@@ -11,7 +11,7 @@
  * /admin path rather than the vendored default `/api/usage/events`, which would 404.
  */
 
-import { initUsageLog } from '../_vendored/usage-log/usage-log.js';
+import { initUsageLog } from '../_vendored/data/usage-log/usage-log.js';
 import { readToken } from './api.js';
 
 // Start the logger once, before the tabs are wired, so the restored tab counts as the

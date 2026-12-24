@@ -19,8 +19,8 @@
 
 import { els, state, MODELS_ACTIVE_ONLY_KEY } from '../shared/state.js';
 import { jsonApi, postJson, toast, escapeHtml, fmtGb, isAuthError } from '../shared/api.js';
-import { icon } from '../_vendored/icons/icons.js';
-import { createRowMenu } from '../_vendored/row-menu/row-menu.js';
+import { icon } from '../_vendored/shell/icons/icons.js';
+import { createRowMenu } from '../_vendored/controls/row-menu/row-menu.js';
 import { confirmDialog } from '../shared/confirm_dialog.js';
 import { row, chip, setHeadLine, defineInfo, isWide, onWideChange } from '../shared/rows.js';
 import { roleLabel } from './roles_card.js';

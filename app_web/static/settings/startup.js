@@ -9,7 +9,7 @@
 
 import { els, state } from '../shared/state.js';
 import { jsonApi, toast } from '../shared/api.js';
-import { switchEl, setSwitch } from '../_vendored/switch/switch.js';
+import { switchEl, setSwitch } from '../_vendored/controls/switch/switch.js';
 
 function patchStartup(id, withHub) {
   return jsonApi('/admin/api/startup', {

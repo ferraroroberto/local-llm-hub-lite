@@ -1,7 +1,7 @@
 /* Models tab — "Model decisions" card.
  *
  * Folded by default, styled with the same vendored disclosure idiom as the
- * other collapsibles (_vendored/disclosure). Mirrors app-launcher's
+ * other collapsibles (_vendored/surfaces/disclosure). Mirrors app-launcher's
  * System Map lazy-load discipline: no polling while collapsed, the small
  * JSON payload (GET /admin/api/roles) is fetched only when the <details>
  * is expanded, and re-fetched on every subsequent open so a role change
