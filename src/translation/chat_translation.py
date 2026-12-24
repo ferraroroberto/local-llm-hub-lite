@@ -20,6 +20,7 @@ from fastapi import HTTPException
 from pydantic import BaseModel
 
 from src.process.model_registry import Model
+from src.safe_files.safe_redact import redact
 from src.translation.openai_upstream import (
     UpstreamError,
     anthropic_to_openai_messages,
@@ -150,4 +151,4 @@ def _run_openai_backend(model: Model, req: MessagesRequest) -> Dict[str, Any]:
             )
         return openai_to_anthropic_message(raw, req.model)
     except UpstreamError as e:
-        raise HTTPException(status_code=502, detail=str(e))
+        raise HTTPException(status_code=502, detail=redact(e))

@@ -136,6 +136,7 @@ app.add_middleware(StreamSafeGZipMiddleware, bypass_paths=())
 # route registration.
 from src.http.server_lifecycle import register as _register_lifecycle  # noqa: E402
 from src.http.server_lifecycle import start_mounted_app  # noqa: E402
+from src.safe_files.safe_redact import redact
 
 _register_lifecycle(app)
 
@@ -459,7 +460,7 @@ def chat_completions(req: ChatCompletionRequest, request: Request) -> Response:
                     extra=extra or None,
                 )
         except UpstreamError as e:
-            raise HTTPException(status_code=502, detail=str(e))
+            raise HTTPException(status_code=502, detail=redact(e))
         cleaned = clean_openai_response(raw)
         usage = cleaned.get("usage") or {}
         if ctx is not None:

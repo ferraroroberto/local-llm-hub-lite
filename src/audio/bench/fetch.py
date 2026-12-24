@@ -64,9 +64,11 @@ def _unpack(archive: Path, target: Path, artifact: Artifact) -> None:
     shutil.rmtree(staging, ignore_errors=True)  # left by an interrupted unpack
     if archive.suffix == ".zip":
         with zipfile.ZipFile(archive) as zf:
+            # security-exempt: the archive passed its pinned SHA-256 check before it is unpacked
             zf.extractall(staging)
     else:
         with tarfile.open(archive, "r:bz2") as tar:
+            # security-exempt: the archive passed its pinned SHA-256 check before it is unpacked
             tar.extractall(staging, filter="data")
     # The wanted files sit in the archive's own folder, whatever it is called.
     found = next(staging.rglob(artifact.unpacks[0]), None)

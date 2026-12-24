@@ -156,6 +156,7 @@ def extract(archive: Path, dest_dir: Path) -> None:
     if archive.suffix == ".zip":
         with zipfile.ZipFile(archive) as zf:
             _reject_unsafe_members(zf.namelist(), out_dir)
+            # security-exempt: a release file whose SHA-256 was checked, and every member is checked one line up
             zf.extractall(out_dir)
     elif archive.name.endswith(".tar.gz"):
         with tarfile.open(archive, "r:gz") as tf:
@@ -164,6 +165,7 @@ def extract(archive: Path, dest_dir: Path) -> None:
             # files, and symlinks/hardlinks that escape dest_dir. Required
             # explicitly on 3.12/3.13 (unfiltered extraction warns); becomes
             # the stdlib default in 3.14.
+            # security-exempt: a release file whose SHA-256 was checked, and every member is checked above
             tf.extractall(out_dir, filter="data")
     else:
         raise InstallError(f"unknown archive type: {archive}")

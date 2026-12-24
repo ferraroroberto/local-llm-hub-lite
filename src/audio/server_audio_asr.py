@@ -25,6 +25,7 @@ from src.http.request_pools import BACKEND_READY, run_in_pool
 from src.http.server_common import ensure_backend_ready_or_503
 from src.observability.hub_observability import stamp_ctx_failure
 from src.process.model_registry import Model
+from src.safe_files.safe_body import limited_body
 
 from .server_audio_common import (
     HEADER_REQUESTED_MODEL,
@@ -33,6 +34,9 @@ from .server_audio_common import (
     _audio_upstream_error,
     _header_safe,
 )
+
+#: The largest recording a caller uploads.
+MAX_AUDIO_BYTES = 512 * 1024 * 1024
 
 logger = logging.getLogger(__name__)
 
@@ -184,7 +188,7 @@ async def _proxy_audio(request: Request, *, ctx_path: str) -> Response:
     the hub is the observability ring. Who served is stamped on the request
     record and echoed in the response headers.
     """
-    body = await request.body()
+    body = await limited_body(request, MAX_AUDIO_BYTES)
 
     # Peek the ``model`` field out of the multipart body to choose a
     # backend. python-multipart parsing is overkill — the field shows

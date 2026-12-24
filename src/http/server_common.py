@@ -15,6 +15,7 @@ from fastapi import HTTPException
 
 from src.process.model_registry import Model, enabled_models
 from src.process.model_registry import resolve as resolve_model
+from src.safe_files.safe_redact import redact
 
 logger = logging.getLogger(__name__)
 
@@ -46,4 +47,4 @@ def ensure_backend_ready_or_503(model: Model) -> None:
     try:
         on_demand.ensure_ready(model)
     except on_demand.OnDemandNotReady as exc:
-        raise HTTPException(status_code=503, detail=str(exc))
+        raise HTTPException(status_code=503, detail=redact(exc))
