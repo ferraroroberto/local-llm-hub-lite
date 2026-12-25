@@ -15,7 +15,12 @@ import tomllib
 from pathlib import Path
 
 from src.no_window import NO_WINDOW
-from tests.ratchets.test_gate_result import REPO_ROOT, _gate_text, _run, windows_only
+from tests.unit.ratchets.test_gate_result import (
+    REPO_ROOT,
+    _gate_text,
+    _run,
+    windows_only,
+)
 
 REPORT = "data/logs/e2e-junit.xml"
 

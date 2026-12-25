@@ -236,20 +236,20 @@ Step "byte-compile" {
 
 Step "static ratchet" {
     # The wrapper maps the script's exit 3 to NOT CONFIRMED
-    # (tests/ratchets/test_static_ratchet_gate.py pins it); call it, never
+    # (tests/unit/ratchets/test_static_ratchet_gate.py pins it); call it, never
     # fleet_ratchets.static_ratchet directly.
     & $Python -m scripts.gates.static_ratchet_gate
 }
 
 Step "docs ratchet" {
     # Same wrapper shape as the static ratchet: exit 3 (a file could not be
-    # read) is NOT CONFIRMED and fails (tests/ratchets/test_docs_ratchet_gate.py pins it).
+    # read) is NOT CONFIRMED and fails (tests/unit/ratchets/test_docs_ratchet_gate.py pins it).
     & $Python -m scripts.gates.docs_ratchet_gate
 }
 
 Step "comment ratchet" {
     # Same wrapper shape as the static ratchet: exit 3 (a file could not be
-    # read) is NOT CONFIRMED and fails (tests/ratchets/test_comment_ratchet_gate.py pins it).
+    # read) is NOT CONFIRMED and fails (tests/unit/ratchets/test_comment_ratchet_gate.py pins it).
     & $Python -m scripts.gates.comment_ratchet_gate
 }
 
@@ -280,7 +280,7 @@ Step "dead code ratchet" {
 Step "conventions ratchet" {
     # Called directly, like the dead code ratchet: Step fails on any non-zero
     # exit, so exit 3 (not confirmed) stops the gate like a finding does
-    # (tests/ratchets/test_conventions_ratchet_stage.py pins it).
+    # (tests/unit/ratchets/test_conventions_ratchet_stage.py pins it).
     & $Python -m fleet_ratchets.conventions_ratchet
 }
 

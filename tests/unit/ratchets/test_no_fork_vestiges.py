@@ -12,7 +12,7 @@ import subprocess
 import tomllib
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parents[2]
+REPO = Path(__file__).resolve().parents[3]
 THIS_FILE = Path(__file__).resolve()
 
 # Phrases only the removed upstream features use. `cloudflared`-style header
