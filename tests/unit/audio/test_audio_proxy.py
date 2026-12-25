@@ -69,8 +69,8 @@ class _FakeReq:
         self.headers = headers or {"content-type": "multipart/form-data; boundary=x"}
         self.state = types.SimpleNamespace()
 
-    async def body(self):
-        return self._body
+    async def stream(self):
+        yield self._body
 
 
 def _proxy(req):
