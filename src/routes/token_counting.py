@@ -22,6 +22,7 @@ from fastapi import HTTPException
 from src.http.http_client import get_sync_client
 from src.process import on_demand as _on_demand
 from src.process.model_registry import Model
+from src.safe_files.safe_redact import redact
 from src.translation.chat_translation import MessagesRequest, prepare_openai_call
 
 logger = logging.getLogger(__name__)
@@ -53,7 +54,7 @@ def _post(url: str, payload: Dict[str, Any]) -> httpx.Response:
         ) from exc
     except httpx.HTTPError as exc:
         raise HTTPException(
-            status_code=502, detail=f"upstream {url} unreachable: {exc}"
+            status_code=502, detail=f"upstream {url} unreachable: {redact(exc)}"
         ) from exc
 
 

@@ -11,6 +11,11 @@ from src.host_profile import hub_port
 from src.http.http_client import client_id_headers, get_async_client
 from src.process.model_registry import enabled_models
 from src.process.model_registry import resolve as resolve_model
+from src.safe_files.safe_body import limited_upload
+from src.safe_files.safe_redact import redact
+
+#: The largest recording tried out in the playground.
+MAX_AUDIO_BYTES = 200 * 1024 * 1024
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
@@ -77,7 +82,7 @@ async def playground_send(
             timeout=120.0,
         )
     except httpx.HTTPError as exc:
-        raise HTTPException(status_code=502, detail=f"upstream error: {exc}")
+        raise HTTPException(status_code=502, detail=f"upstream error: {redact(exc)}")
     body: Dict[str, Any] = {}
     try:
         body = r.json()
@@ -123,7 +128,7 @@ async def playground_transcribe(
     """
     import httpx
 
-    raw = await file.read()
+    raw = await limited_upload(file, MAX_AUDIO_BYTES)
     if not raw:
         raise HTTPException(status_code=400, detail="file is empty")
     files = {
@@ -143,7 +148,7 @@ async def playground_transcribe(
             timeout=300.0,
         )
     except httpx.HTTPError as exc:
-        raise HTTPException(status_code=502, detail=f"upstream error: {exc}")
+        raise HTTPException(status_code=502, detail=f"upstream error: {redact(exc)}")
     body: Any = {}
     try:
         body = r.json()

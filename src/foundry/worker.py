@@ -165,6 +165,7 @@ def build_app(model: Model, variant: Any) -> FastAPI:
                 400, f"response_format {response_format!r} not supported; use one of {_RESPONSE_FORMATS}"
             )
         try:
+            # security-exempt: a loopback worker that gets its audio from the hub, which limits it
             wav = file.file.read()
             pcm, rate, channels = wav_to_pcm(wav)
         except ValueError as exc:

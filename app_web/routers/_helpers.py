@@ -9,10 +9,14 @@ import json
 from pathlib import Path
 from typing import Any, AsyncIterator, Callable, Dict, List, Optional, TypeVar
 
-from fastapi import Request
+from fastapi import HTTPException, Request
 from fastapi.responses import StreamingResponse
 
 from src.http.auth_middleware import resolve_client_address
+from src.safe_files.safe_body import limited_json
+
+#: The largest JSON body an admin page sends.
+MAX_JSON_BYTES = 8 * 1024 * 1024
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
 STATIC_DIR = Path(__file__).resolve().parent.parent / "static"
@@ -23,8 +27,10 @@ T = TypeVar("T")
 async def maybe_json(request: Request) -> Dict[str, Any]:
     if request.headers.get("content-type", "").startswith("application/json"):
         try:
-            data = await request.json()
+            data = await limited_json(request, MAX_JSON_BYTES)
             return data if isinstance(data, dict) else {}
+        except HTTPException:  # over the limit: tell the caller
+            raise
         except Exception:
             return {}
     return {}

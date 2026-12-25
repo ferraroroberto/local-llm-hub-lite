@@ -337,6 +337,7 @@ class ObservatoryMiddleware(BaseHTTPMiddleware):
         # Pull the model name out of the JSON body without consuming the
         # request — starlette caches the bytes on first read.
         try:
+            # security-exempt: the framework keeps these bytes for the route, which needs the whole prompt anyway
             body_bytes = await request.body()
             if body_bytes:
                 import json

@@ -75,6 +75,7 @@ def download(artifact: Artifact, dest: Path) -> None:
             resp.raise_for_status()
             with partial.open("wb") as fh:
                 for chunk in resp.iter_bytes(_CHUNK):
+                    # security-exempt: verify() below refuses a file whose SHA-256 differs, before it is used
                     fh.write(chunk)
     except httpx.ConnectError as exc:
         if "certificate" not in str(exc).lower():
