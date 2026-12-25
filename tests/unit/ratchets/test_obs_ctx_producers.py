@@ -11,7 +11,7 @@ from pathlib import Path
 
 from src.observability.hub_observability import ObservabilityCtx
 
-SRC = Path(__file__).resolve().parents[2] / "src"
+SRC = Path(__file__).resolve().parents[3] / "src"
 # ``start_ns`` is stamped by the context's own constructor, not by a route.
 SELF_STAMPED = {"start_ns"}
 
