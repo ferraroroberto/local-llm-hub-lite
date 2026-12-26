@@ -116,6 +116,14 @@ def _remove_dir(path: Path) -> None:
     logger.warning("⚠️  could not fully remove %s", path)
 
 
+def _hub_command(port: int) -> list[str]:
+    """The e2e hub's command line. A design-surface capture is compared between runs and
+    published, so its hub reads invented machine values."""
+    launcher = "scripts.synthetic_readings" if os.environ.get(CAPTURE_ENV) else "uvicorn"
+    return [sys.executable, "-m", launcher, "src.server:app",
+            "--host", "127.0.0.1", "--port", str(port), "--log-level", "warning"]
+
+
 @pytest.fixture(scope="session")
 def hub_url() -> Iterator[str]:
     port = _free_tcp_port()
@@ -131,17 +139,11 @@ def hub_url() -> Iterator[str]:
     creationflags = 0
     if sys.platform == "win32":
         creationflags = subprocess.CREATE_NO_WINDOW
-    # A design-surface capture is compared between runs and published, so its hub reads invented
-    # machine values.
-    launcher = "uvicorn"
-    if os.environ.get(CAPTURE_ENV):
-        launcher = "scripts.synthetic_readings"
     log_path = PROJECT_ROOT / "tests" / "e2e" / "autoboot-hub.log"
     log_path.parent.mkdir(parents=True, exist_ok=True)
     log_fp = log_path.open("w", encoding="utf-8")
     proc = subprocess.Popen(
-        [sys.executable, "-m", launcher, "src.server:app",
-         "--host", "127.0.0.1", "--port", str(port), "--log-level", "warning"],
+        _hub_command(port),
         cwd=str(PROJECT_ROOT),
         stdout=log_fp,
         stderr=subprocess.STDOUT,
