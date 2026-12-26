@@ -24,6 +24,7 @@ import json
 from PIL import Image
 from playwright.sync_api import expect
 
+from tests.e2e._settings_settled import wait_for_settings_rows
 from tests.e2e._surface import surface
 
 NOW = 1_797_096_100.0
@@ -172,6 +173,7 @@ def test_models_at_startup_saves_one_flip_and_reverts_a_refused_one(page, admin_
     page.goto(admin_url, wait_until="load")
     page.click("#paneHub .home-settings")
     expect(page.locator("#startupSummary")).to_have_text("2 of 2 start with the hub")
+    wait_for_settings_rows(page)
     surface(page, "settings.startup")
     page.click('[data-settings="startup"]')
     expect(page.locator("#settingsPage-startup")).to_be_visible()

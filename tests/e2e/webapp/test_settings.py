@@ -11,6 +11,7 @@ import json
 
 from playwright.sync_api import expect
 
+from tests.e2e._settings_settled import wait_for_settings_rows
 from tests.e2e._surface import surface
 
 POOLS = {"hot-poll": 8, "user-action": 4}
@@ -102,6 +103,7 @@ def test_health_names_the_failing_check_and_a_failed_repair(page, admin_url):
     page.click("#paneHub .home-settings")
     expect(page.locator("#installSummary")).to_have_text("1 check failing of 2")
     page.click('#settingsDialog .settings-link[data-settings="health"]')
+    wait_for_settings_rows(page)
     surface(page, "settings.health-page")
     page.click("#installFixAllBtn")
     expect(page.locator("#toast")).to_contain_text("llama_cpp (boom)")

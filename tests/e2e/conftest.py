@@ -29,7 +29,7 @@ from tests.e2e._port_pool import (  # noqa: F401 - port-pool report hooks
     pytest_runtest_makereport,
     pytest_terminal_summary,
 )
-from tests.e2e._surface import pytest_collection_modifyitems  # noqa: F401 - design-surface capture mode keeps only capturing tests
+from tests.e2e._surface import CAPTURE_ENV, pytest_collection_modifyitems  # noqa: F401 - design-surface capture mode keeps only capturing tests
 
 logger = logging.getLogger(__name__)
 
@@ -116,6 +116,14 @@ def _remove_dir(path: Path) -> None:
     logger.warning("⚠️  could not fully remove %s", path)
 
 
+def _hub_command(port: int) -> list[str]:
+    """The e2e hub's command line. A design-surface capture is compared between runs and
+    published, so its hub reads invented machine values."""
+    launcher = "scripts.synthetic_readings" if os.environ.get(CAPTURE_ENV) else "uvicorn"
+    return [sys.executable, "-m", launcher, "src.server:app",
+            "--host", "127.0.0.1", "--port", str(port), "--log-level", "warning"]
+
+
 @pytest.fixture(scope="session")
 def hub_url() -> Iterator[str]:
     port = _free_tcp_port()
@@ -135,8 +143,7 @@ def hub_url() -> Iterator[str]:
     log_path.parent.mkdir(parents=True, exist_ok=True)
     log_fp = log_path.open("w", encoding="utf-8")
     proc = subprocess.Popen(
-        [sys.executable, "-m", "uvicorn", "src.server:app",
-         "--host", "127.0.0.1", "--port", str(port), "--log-level", "warning"],
+        _hub_command(port),
         cwd=str(PROJECT_ROOT),
         stdout=log_fp,
         stderr=subprocess.STDOUT,
