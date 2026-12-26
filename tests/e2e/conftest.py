@@ -29,7 +29,7 @@ from tests.e2e._port_pool import (  # noqa: F401 - port-pool report hooks
     pytest_runtest_makereport,
     pytest_terminal_summary,
 )
-from tests.e2e._surface import pytest_collection_modifyitems  # noqa: F401 - design-surface capture mode keeps only capturing tests
+from tests.e2e._surface import CAPTURE_ENV, pytest_collection_modifyitems  # noqa: F401 - design-surface capture mode keeps only capturing tests
 
 logger = logging.getLogger(__name__)
 
@@ -131,11 +131,16 @@ def hub_url() -> Iterator[str]:
     creationflags = 0
     if sys.platform == "win32":
         creationflags = subprocess.CREATE_NO_WINDOW
+    # A design-surface capture is compared between runs and published, so its hub reads invented
+    # machine values.
+    launcher = "uvicorn"
+    if os.environ.get(CAPTURE_ENV):
+        launcher = "scripts.synthetic_readings"
     log_path = PROJECT_ROOT / "tests" / "e2e" / "autoboot-hub.log"
     log_path.parent.mkdir(parents=True, exist_ok=True)
     log_fp = log_path.open("w", encoding="utf-8")
     proc = subprocess.Popen(
-        [sys.executable, "-m", "uvicorn", "src.server:app",
+        [sys.executable, "-m", launcher, "src.server:app",
          "--host", "127.0.0.1", "--port", str(port), "--log-level", "warning"],
         cwd=str(PROJECT_ROOT),
         stdout=log_fp,

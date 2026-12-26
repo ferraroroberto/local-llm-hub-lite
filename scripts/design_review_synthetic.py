@@ -17,6 +17,8 @@ What makes it disposable:
   folder, so the live bearer token is never read and a Settings change writes there.
   The sign-in password file is there too, so setting a password never touches the live one.
 * **Invented data.** The runtime-data folder (the usage log) is the temp folder.
+* **Invented machine.** Health, load, drives, install checks and Copilot usage are
+  the fixed readings of ``scripts.synthetic_readings``.
 * **A free loopback port**, never the live hub's.
 
 Stdout carries only ``URL=``; logging goes to stderr and the hub logs to a file in
@@ -101,6 +103,7 @@ def serve(hub_port: int, data_dir: Path) -> int:
     scratch.write_text(
         yaml.safe_dump(_registry(hub_port, _free_port(), _free_port())), encoding="utf-8"
     )
+    from scripts import synthetic_readings
     from src import host_profile, password
     from src.http import webapp_config
 
@@ -108,6 +111,7 @@ def serve(hub_port: int, data_dir: Path) -> int:
     webapp_config.DEFAULT_CONFIG_PATH = data_dir / "webapp_config.json"
     # Settings can set the sign-in password: keep that write in the scratch folder too.
     os.environ[password.ENV_VAR] = str(data_dir / "app_password.json")
+    synthetic_readings.install()
     from src import server
 
     server.main()
