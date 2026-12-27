@@ -55,6 +55,8 @@ surfaces:
     area: chrome
     title: Nav
     root: data-surface
+    walk:
+      state: initial
     reach:
       - always on screen
     holds:
@@ -77,6 +79,8 @@ surfaces:
     area: chrome
     title: Tab header
     root: data-surface
+    walk:
+      state: initial
     reach:
       - the first card of every tab
     holds:
@@ -100,6 +104,10 @@ surfaces:
     area: chrome
     title: Toast
     root: data-surface
+    walk:
+      trigger:
+        - '#tabPlayground'
+        - '#playgroundSendBtn'
     reach:
       - opens by itself after Start, Stop, Force stop, Ping, Fix, Fix all, a signed-in retry, and every validation or request failure
     holds:
@@ -114,6 +122,10 @@ surfaces:
     area: chrome
     title: Confirm dialog
     root: data-surface
+    walk:
+      state: adopted-backend
+      from: models.row-menu
+      trigger: '[data-surface="models.row-menu"] [data-act="force-stop"]'
     reach:
       - Force stop in an adopted or mismatched backend's row menu, sheet or detail pane
     holds:
@@ -128,6 +140,8 @@ surfaces:
     area: chrome
     title: Info sheet
     root: data-surface
+    walk:
+      trigger: '#activityCard [data-info="hub-activity"]'
     reach:
       - an info button beside a value that needs an explanation, such as the one on the Hub's Activity card
     holds:
@@ -140,6 +154,8 @@ surfaces:
     area: chrome
     title: Build readout
     root: data-surface
+    walk:
+      state: initial
     reach:
       - the foot of every tab
     holds:
@@ -151,6 +167,8 @@ surfaces:
     area: chrome
     title: Update banner
     root: data-surface
+    walk:
+      state: newer-build
     reach:
       - appears over any tab when the server reports a newer build than the page booted with, checked every 5 min and when the tab becomes visible
     holds:
@@ -166,6 +184,8 @@ surfaces:
     area: chrome
     title: Startup update toast
     root: data-surface
+    walk:
+      state: checkout-behind
     reach:
       - appears over any tab once per hub start when the checkout is behind its remote, or when Update automatically is on and the check could not pull
     holds:
@@ -185,6 +205,8 @@ surfaces:
     area: chrome
     title: Sign-in sheet
     root: data-surface
+    walk:
+      state: signed-out
     reach:
       - opens by itself on any 401 from the admin API, which only a non-loopback caller without a valid bearer token gets
     holds:
@@ -206,6 +228,8 @@ surfaces:
     title: Token in the address
     root:
       none: "a query parameter read at boot, with nothing drawn"
+    walk:
+      none: the token is read from the address at boot and nothing is drawn
     reach:
       - opening /admin/#token=VALUE, the form the hub prints for a non-loopback client
     does:
@@ -215,6 +239,8 @@ surfaces:
     area: hub
     title: Hub tab
     root: data-surface
+    walk:
+      state: initial
     reach:
       - the Hub tab, the default on a first visit
     holds:
@@ -237,6 +263,8 @@ surfaces:
     area: hub
     title: Serving glance
     root: data-surface
+    walk:
+      state: initial
     reach:
       - the Hub tab's first card under the header
     holds:
@@ -257,6 +285,8 @@ surfaces:
     area: hub
     title: Activity
     root: data-surface
+    walk:
+      state: initial
     reach:
       - the Hub tab's feed card, right of the glance on a wide window, under it on a phone
     holds:
@@ -294,6 +324,8 @@ surfaces:
     area: hub
     title: No requests yet
     root: data-surface
+    walk:
+      state: empty-ring
     reach:
       - inside Activity, showing Requests, while the ring is empty
     holds:
@@ -306,6 +338,12 @@ surfaces:
     area: hub
     title: No errors
     root: data-surface
+    walk:
+      state: no-errors
+      trigger:
+        - '#activityFilterBtn'
+        - '#activityScope [data-scope="errors"]'
+        - '#activityFilterSheet .detail-actions [data-close-dialog]'
     reach:
       - inside Activity, showing Errors, while no failed request is in the ring
     holds:
@@ -318,6 +356,8 @@ surfaces:
     area: hub
     title: Activity filters
     root: data-surface
+    walk:
+      trigger: '#activityFilterBtn'
     reach:
       - the Filters & sort button in Activity
     holds:
@@ -330,6 +370,9 @@ surfaces:
     area: hub
     title: Request sheet
     root: data-surface
+    walk:
+      state: requests-in-ring
+      trigger: '#liveRequestsList [data-act="request"]'
     reach:
       - a row in Activity
     holds:
@@ -343,6 +386,8 @@ surfaces:
     area: hub
     title: By model sheet
     root: data-surface
+    walk:
+      trigger: '#byModelOpenBtn'
     reach:
       - the By model row at the foot of Activity
     holds:
@@ -358,6 +403,8 @@ surfaces:
     area: hub
     title: Server log sheet
     root: data-surface
+    walk:
+      trigger: '#logOpenBtn'
     reach:
       - the Server log row at the foot of Activity
     holds:
@@ -370,6 +417,8 @@ surfaces:
     area: hub
     title: Machine health row
     root: data-surface
+    walk:
+      state: initial
     reach:
       - the last row at the foot of Activity
     holds:
@@ -390,6 +439,8 @@ surfaces:
     area: hub
     title: Machine health sheet
     root: data-surface
+    walk:
+      trigger: '#healthOpenBtn'
     reach:
       - the Machine health row at the foot of Activity
     holds:
@@ -412,6 +463,8 @@ surfaces:
     area: hub
     title: Copilot usage
     root: data-surface
+    walk:
+      trigger: '#copilotUsageCard summary'
     reach:
       - the Hub tab's card under the glance, folded
     holds:
@@ -429,6 +482,8 @@ surfaces:
     area: settings
     title: Settings page
     root: data-surface
+    walk:
+      trigger: '#paneHub .home-settings'
     reach:
       - the gear in any tab's header
     holds:
@@ -451,6 +506,9 @@ surfaces:
     area: settings
     title: Display
     root: data-surface
+    walk:
+      state: initial
+      from: settings.dialog
     reach:
       - the Display group of Settings
     holds:
@@ -463,6 +521,9 @@ surfaces:
     area: settings
     title: Startup group
     root: data-surface
+    walk:
+      state: initial
+      from: settings.dialog
     reach:
       - the Startup group of Settings
     holds:
@@ -479,6 +540,9 @@ surfaces:
     area: settings
     title: Models at startup
     root: data-surface
+    walk:
+      from: settings.dialog
+      trigger: '[data-settings="startup"]'
     reach:
       - Models at startup in Settings
     holds:
@@ -493,6 +557,9 @@ surfaces:
     area: settings
     title: Performance group
     root: data-surface
+    walk:
+      state: initial
+      from: settings.dialog
     reach:
       - the Performance group of Settings
     holds:
@@ -509,6 +576,9 @@ surfaces:
     area: settings
     title: Worker pools
     root: data-surface
+    walk:
+      from: settings.dialog
+      trigger: '[data-settings="pools"]'
     reach:
       - Worker pools in Settings
     holds:
@@ -524,6 +594,9 @@ surfaces:
     area: settings
     title: Health group
     root: data-surface
+    walk:
+      state: initial
+      from: settings.dialog
     reach:
       - the Health group of Settings
     holds:
@@ -541,6 +614,9 @@ surfaces:
     area: settings
     title: Health and install
     root: data-surface
+    walk:
+      from: settings.dialog
+      trigger: '[data-settings="health"]'
     reach:
       - Health & install in Settings
     holds:
@@ -565,6 +641,9 @@ surfaces:
     area: settings
     title: Data structure group
     root: data-surface
+    walk:
+      state: initial
+      from: settings.dialog
     reach:
       - the Data structure group of Settings
     holds:
@@ -583,6 +662,9 @@ surfaces:
     area: settings
     title: Data structure sheet
     root: data-surface
+    walk:
+      from: settings.dialog
+      trigger: '#dataStructure .data-structure-row'
     reach:
       - Settings › Data structure › a database
     holds:
@@ -602,6 +684,9 @@ surfaces:
     area: settings
     title: Security group
     root: data-surface
+    walk:
+      state: initial
+      from: settings.dialog
     reach:
       - the Security group of Settings
     holds:
@@ -619,6 +704,9 @@ surfaces:
     area: settings
     title: Set password sheet
     root: data-surface
+    walk:
+      from: settings.dialog
+      trigger: '#securityPasswordRow'
     reach:
       - Password in Settings
     holds:
@@ -642,6 +730,9 @@ surfaces:
     area: settings
     title: About
     root: data-surface
+    walk:
+      state: initial
+      from: settings.dialog
     reach:
       - the About group of Settings
     holds:
@@ -658,6 +749,8 @@ surfaces:
     area: models
     title: Models tab
     root: data-surface
+    walk:
+      trigger: '#tabModels'
     reach:
       - the Models tab
     holds:
@@ -678,6 +771,9 @@ surfaces:
     area: models
     title: Memory card
     root: data-surface
+    walk:
+      state: initial
+      from: models.screen
     reach:
       - the Models tab's first card under the header
     holds:
@@ -702,6 +798,9 @@ surfaces:
     area: models
     title: This computer
     root: data-surface
+    walk:
+      from: models.screen
+      trigger: '#modelsMemoryList [data-track="models-memory-row"]'
     reach:
       - a row in the Memory card, as a sheet on a phone or in the detail pane on a wide window
     holds:
@@ -717,6 +816,9 @@ surfaces:
     area: models
     title: Models list
     root: data-surface
+    walk:
+      from: models.screen
+      trigger: '#modelsScope [data-scope="all"]'
     reach:
       - the Models tab, under the Active · All scope
     holds:
@@ -736,6 +838,9 @@ surfaces:
     area: models
     title: Model row
     root: data-surface
+    walk:
+      state: initial
+      from: models.list
     reach:
       - one per backend inside the Models list
     holds:
@@ -763,6 +868,9 @@ surfaces:
     area: models
     title: Model row menu
     root: data-surface
+    walk:
+      from: models.list
+      trigger: '#modelsList .row-kebab'
     reach:
       - the menu button on a model row
     holds:
@@ -784,6 +892,9 @@ surfaces:
     area: models
     title: Model sheet
     root: data-surface
+    walk:
+      from: models.list
+      trigger: '#modelsList [data-track="model-open"]'
     reach:
       - a model row on a phone
     holds:
@@ -803,6 +914,9 @@ surfaces:
     area: models
     title: Model detail pane
     root: data-surface
+    walk:
+      state: wide-window
+      from: models.screen
     reach:
       - the Models tab on a window 1100 px wide or more with a fine pointer
     holds:
@@ -820,6 +934,9 @@ surfaces:
     area: models
     title: Model log
     root: data-surface
+    walk:
+      from: models.model-sheet
+      trigger: '#modelSheet [data-act="log"]'
     reach:
       - Model log in a model's menu, sheet or detail pane
     holds:
@@ -832,6 +949,9 @@ surfaces:
     area: models
     title: No models
     root: data-surface
+    walk:
+      state: no-running-models
+      from: models.screen
     reach:
       - inside the Models list when no row is visible
     holds:
@@ -844,6 +964,9 @@ surfaces:
     area: models
     title: Model decisions
     root: data-surface
+    walk:
+      from: models.screen
+      trigger: '#rolesCard summary'
     reach:
       - the Models tab's second card, folded
     holds:
@@ -859,6 +982,8 @@ surfaces:
     area: playground
     title: Play tab
     root: data-surface
+    walk:
+      trigger: '#tabPlayground'
     reach:
       - the Play tab
     holds:
@@ -871,6 +996,9 @@ surfaces:
     area: playground
     title: Mode switch
     root: data-surface
+    walk:
+      state: initial
+      from: playground.screen
     reach:
       - the top of the Play tab
     holds:
@@ -889,6 +1017,9 @@ surfaces:
     area: playground
     title: Chat
     root: data-surface
+    walk:
+      from: playground.screen
+      trigger: '#playMode [data-mode="chat"]'
     reach:
       - the Chat mode's composer
     holds:
@@ -913,6 +1044,9 @@ surfaces:
     area: playground
     title: Chat result
     root: data-surface
+    walk:
+      state: initial
+      from: playground.chat
     reach:
       - beside the Chat composer on a wide window, under it on a phone
     holds:
@@ -925,6 +1059,9 @@ surfaces:
     area: playground
     title: More options
     root: data-surface
+    walk:
+      from: playground.chat
+      trigger: '#playgroundMore summary'
     reach:
       - the folded More options row inside the Chat composer
     holds:
@@ -937,6 +1074,9 @@ surfaces:
     area: playground
     title: Transcribe
     root: data-surface
+    walk:
+      from: playground.screen
+      trigger: '#playMode [data-mode="transcribe"]'
     reach:
       - the Transcribe mode's composer
     holds:
@@ -956,6 +1096,9 @@ surfaces:
     area: playground
     title: No transcription model
     root: data-surface
+    walk:
+      state: no-transcription-model
+      from: playground.transcribe
     reach:
       - the Transcribe composer when no whisper model is enabled
     holds:
@@ -965,6 +1108,9 @@ surfaces:
     area: playground
     title: Transcribe result
     root: data-surface
+    walk:
+      state: initial
+      from: playground.transcribe
     reach:
       - beside the Transcribe composer on a wide window, under it on a phone
     holds:
@@ -978,6 +1124,8 @@ surfaces:
     title: File picker
     root:
       none: "the browser's own file chooser, which has no element"
+    walk:
+      none: the browser draws its own file chooser, which has no element
     reach:
       - Choose file in Transcribe
     does:
@@ -988,6 +1136,8 @@ surfaces:
     title: Nav keys
     root:
       none: "key handling on the nav, with nothing drawn"
+    walk:
+      none: key handling on the nav draws nothing of its own
     reach:
       - focus on a tab, then an arrow key, Home or End
     does:
