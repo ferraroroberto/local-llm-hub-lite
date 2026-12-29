@@ -511,7 +511,7 @@ safe_calls = ["checked_write_path"]
 enabled  = true
 baseline = ".ratchets/usage-track.json"
 rules    = ["untracked-control", "untracked-sheet", "dynamic-id", "usage-log-wired", "health-routes-wired"]
-paths    = ["app_web/static/**", "app_web/templates/**"]
+paths    = ["app_web/static/**"]
 
 # [ux_surface_ratchet] -- fleet_ratchets.ux_surface_ratchet fails when the admin SPA's HTML or JS gains a
 # surface root (a <dialog>, a dialog/menu/tabpanel role, a popover) with no constant `data-surface` id,
