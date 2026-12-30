@@ -84,6 +84,9 @@ def test_a_password_set_in_settings_signs_in(page: Page, admin_url: str) -> None
     assert password_file.resolve() != app_password.DEFAULT_PATH.resolve()
     new_password = "e2e-new-password"
 
+    # Never answered: the install checks take seconds on a busy machine, and nothing here may wait on them.
+    page.add_init_script("""const live = window.fetch;
+        window.fetch = (url, opts) => String(url).includes('/api/install/status') ? new Promise(() => {}) : live(url, opts);""")
     page.goto(admin_url)
     page.click("#paneHub .home-settings")
     row = page.locator("#securityPasswordRow")
