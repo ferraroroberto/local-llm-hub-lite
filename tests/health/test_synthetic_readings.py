@@ -11,9 +11,10 @@ from src.usage import copilot_usage
 
 
 def _volatile_free(payload):
-    """A health payload without its sample times."""
-    ports = {k: v for k, v in payload["ports"].items() if k != "sampled_at"}
-    return {**{k: v for k, v in payload.items() if k != "sampled_at"}, "ports": ports}
+    """A health payload without its sample times and what each sample cost."""
+    volatile = {"sampled_at", "sample_ms", "cpu_ms"}
+    ports = {k: v for k, v in payload["ports"].items() if k not in volatile}
+    return {**{k: v for k, v in payload.items() if k not in volatile}, "ports": ports}
 
 
 def test_every_machine_reading_is_the_invented_one(monkeypatch):
