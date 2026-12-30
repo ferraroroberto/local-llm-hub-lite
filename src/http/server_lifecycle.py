@@ -85,6 +85,9 @@ async def wire_observatory_loop() -> None:
     # Machine health: one cheap tick every 30 s behind /admin/api/machines/health.
     from src.health import watch as health_watch
     _BACKGROUND_TASKS.append(loop.create_task(health_watch.run_loop()))
+    # Per-lane CPU and memory: one process-table read every 5 s behind /admin/api/machines/lanes.
+    from src.health import lanes as lane_load
+    _BACKGROUND_TASKS.append(loop.create_task(lane_load.run_loop()))
 
     # Inherit any backend process left running on one of our ports by a
     # previous hub instance. Without this, every hub restart shows the

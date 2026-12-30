@@ -132,6 +132,30 @@ def foundry_cpu_threads() -> Optional[int]:
     return value
 
 
+@dataclass(frozen=True)
+class LaneLoadLimits:
+    """When a lane counts as heavy: above ``heavy_percent`` of the machine's CPU
+    for ``heavy_sustain_s`` without a break."""
+
+    heavy_percent: float = 25.0
+    # Long enough that a short compile or test collection does not flag its lane.
+    heavy_sustain_s: float = 30.0
+
+
+def lane_load_limits() -> LaneLoadLimits:
+    """The optional ``lane_load:`` block; a missing key keeps its default."""
+    block = _load_config().get("lane_load") or {}
+    defaults = LaneLoadLimits()
+    values: Dict[str, float] = {}
+    for key, ceiling in (("heavy_percent", 100.0), ("heavy_sustain_s", 3600.0)):
+        value = block.get(key, getattr(defaults, key))
+        # ``bool`` is an ``int`` subclass: ``heavy_percent: true`` must not mean 1%.
+        if type(value) not in (int, float) or not 0 < value <= ceiling:
+            raise ValueError(f"`lane_load.{key}` must be a number above 0 and up to {ceiling:g}, got {value!r}")
+        values[key] = float(value)
+    return LaneLoadLimits(**values)
+
+
 if __name__ == "__main__":
     # The .bat launchers ask for the port here, so no script repeats the number.
     sys.stdout.write(f"{hub_port()}\n")

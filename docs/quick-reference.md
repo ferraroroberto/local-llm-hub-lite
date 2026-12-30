@@ -36,6 +36,7 @@ Each model's port is the `port` of its row in `config/models.yaml`. The hub owns
 | `GET /v1/audio/health` | the transcription backend, its `engine` and `model` included: 200 `ok` when reachable, 503 `degraded` / `none` / `refused` when it is down, disabled or refused by the registry, so a caller can branch on the status code before sending a clip |
 | `GET /v1/models` | every enabled model id and alias |
 | `GET /admin/api/machines/health` | this PC's own health verdict ([machine-health.md](machine-health.md)) |
+| `GET /admin/api/machines/lanes` | CPU and memory per agent lane ([lane-load.md](lane-load.md)) |
 
 ## Where state lives
 
@@ -82,6 +83,7 @@ Before calling a change live, compare `git_sha` from `GET /admin/api/version` wi
 - [install.md](install.md): install, update, migrate, uninstall.
 - [serving-state.md](serving-state.md): model states, adoption and the `mismatched` check.
 - [machine-health.md](machine-health.md): what the health verdict measures.
+- [lane-load.md](lane-load.md): what each agent lane uses of this PC.
 - [foundry-local.md](foundry-local.md): the optional Nemotron and Parakeet models.
 - [asr-benchmark.md](asr-benchmark.md): comparing speech-to-text engines on this PC.
 - [copilot.md](copilot.md): GitHub Copilot CLI against the hub, and the usage card.

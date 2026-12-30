@@ -178,13 +178,12 @@ class DiskProbe:
 ProcessTable = Callable[[], Iterable[Tuple[int, str, int]]]
 
 
-def _windows_process_table() -> List[Tuple[int, str, int]]:
-    """Every process as ``(pid, name, private bytes)``, from one kernel call.
+def process_information() -> Any:
+    """The kernel's process table: one buffer of SYSTEM_PROCESS_INFORMATION records.
 
-    psutil reads private bytes by opening one process at a time, which takes
-    seconds on a busy desktop and is refused for another user's processes."""
+    The image names are pointers into the buffer, so keep it alive while reading them."""
     if ctypes.sizeof(ctypes.c_void_p) != 8:
-        raise Unsupported("private bytes are read from the 64-bit process table; this Python is 32-bit")
+        raise Unsupported("processes are read from the 64-bit process table; this Python is 32-bit")
     query = ctypes.WinDLL("ntdll").NtQuerySystemInformation
     needed = ctypes.c_ulong(0)
     # About 1.6 MB at 1,000 processes: starting above that avoids a second call.
@@ -197,7 +196,15 @@ def _windows_process_table() -> List[Tuple[int, str, int]]:
         buf = ctypes.create_string_buffer(needed.value + (1 << 16))
     if status:
         raise OSError(f"NtQuerySystemInformation failed: 0x{status:08X}")
-    view = memoryview(buf)
+    return buf
+
+
+def _windows_process_table() -> List[Tuple[int, str, int]]:
+    """Every process as ``(pid, name, private bytes)``, from one kernel call.
+
+    psutil reads private bytes by opening one process at a time, which takes
+    seconds on a busy desktop and is refused for another user's processes."""
+    view = memoryview(process_information())
     rows: List[Tuple[int, str, int]] = []
     offset = 0
     while True:

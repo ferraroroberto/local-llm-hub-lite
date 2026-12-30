@@ -595,6 +595,7 @@ probes    = [
   "src/process/backend_process.py",
   "src/process/server_process.py",
   "src/health/probes.py",
+  "src/health/process_table.py",
 ]
 
 # [port_host_ratchet] -- fleet_ratchets.port_host_ratchet fails when a tracked script or code file

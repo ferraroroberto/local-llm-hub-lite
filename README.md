@@ -76,6 +76,8 @@ GitHub Copilot CLI can use the hub as its model provider: setup and limits in [d
 
 `GET /admin/api/machines/health` is this machine's health verdict (`ok` / `watch` / `act` / `unknown`) with rows for ports in use, commit charge, per-disk load and the processes holding the most memory, in the same shape as local-llm-hub's endpoint; a cheap 30 s in-process tick fills it and the endpoint answers from memory. `GET /admin/api/machines/health/detail` adds free space per fixed drive and the port-exhaustion events Windows logged in the last hour, and a move into `act` is sent as one Telegram message per condition every 6 hours. What it measures, the alert rules and how an unmeasured reading shows: [docs/machine-health.md](docs/machine-health.md).
 
+`GET /admin/api/machines/lanes` is the CPU (share of the whole machine), memory and process count of each running agent lane, with a flag on one that stays heavy: [docs/lane-load.md](docs/lane-load.md).
+
 Tool calling works on both chat shapes, through llama.cpp's `--jinja`. On `/v1/messages`, `tools` reach the model, its calls come back as `tool_use` blocks with `stop_reason: tool_use`, and `tool_result` blocks go back to it. When streaming, `tool_use` blocks arrive after the text, once the model has finished. What cannot be honored is a 400, never dropped: `tool_choice` of type `any` or `tool` (`llama-server` does not force a call), a built-in tool with no `input_schema`, and a `tool_result` holding anything but text. A call the backend returns with unreadable arguments (cut off by `max_tokens`, say) is an error: a 502, or an `error` event on a stream.
 
 **Limitations (by design of the lite fork):** local backends are text-only — image/document content blocks are rejected with a 400.

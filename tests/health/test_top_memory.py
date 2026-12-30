@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import ctypes
 import os
 from types import SimpleNamespace
 
@@ -68,6 +69,15 @@ def test_windows_ranks_the_kernel_table(monkeypatch):
     monkeypatch.setattr(probes, "_windows_process_table", lambda: [(4, "System", MB), (4242, "a.exe", 3 * MB)])
 
     assert [(r["pid"], r["value"]) for r in probes.top_memory()] == [(4242, 3.0), (4, 1.0)]
+
+
+def test_windows_reads_private_bytes_from_the_kernel_buffer(monkeypatch):
+    text = ctypes.create_unicode_buffer("a.exe")
+    table = (probes._PROCESS_RECORD.pack(256, 0, 0, 0, 5 * MB).ljust(256, b"\0")
+             + probes._PROCESS_RECORD.pack(0, 10, ctypes.addressof(text), 4242, 3 * MB))
+    monkeypatch.setattr(probes, "process_information", lambda: ctypes.create_string_buffer(table))
+
+    assert probes._windows_process_table() == [(0, "System Idle Process", 5 * MB), (4242, "a.exe", 3 * MB)]
 
 
 @pytest.mark.parametrize("platform", ["linux", "darwin"])
