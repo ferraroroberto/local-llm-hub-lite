@@ -17,7 +17,7 @@ One tick every 30 s (`src/health/watch.py`), on its own `health` thread pool, re
 | `space` | `psutil.disk_usage` per fixed drive (removable and optical drives left out) | `drives[]` in the detail; `system.disk_free_*` for the drive with the least free share |
 | `port_events` | the System log through the Windows Event Log API (`EvtQuery` via ctypes) | `port_events[]` in the detail: Tcpip events 4227, 4231 and 4266 of the last hour, newest first |
 
-`offenders.memory_mb` rows are `{name, pid, value, rate_per_hour}`, largest first, the shape local-llm-hub serves. `value` is in MB: private bytes on Windows (the process's share of commit charge), resident memory elsewhere, where a process this user may not read is left out. `rate_per_hour` is always `null` (no history is kept), and the rows carry no app label because this hub labels no processes. The list ranks only; it adds no finding of its own.
+`offenders.memory_mb` rows are `{name, pid, value, rate_per_hour}`, largest first, the shape local-llm-hub serves. `value` is in MB: private bytes on Windows (the process's share of commit charge), resident memory elsewhere, where a process this user may not read is left out. `rate_per_hour` is always `null` (no history is kept), and the rows carry no app label. Which agent lane a process belongs to is a separate reading: [lane-load.md](lane-load.md). The list ranks only; it adds no finding of its own.
 
 No probe spawns a process: no PowerShell, WMI, `netstat`, `netsh` or `wevtutil`. The computer this runs on is slow, so a timer-driven spawn is the cost this design avoids. One consequence: the dynamic port range is taken as Windows' default 49152-65535 (`ports.tcp.range`) because reading a changed range needs `netsh`.
 
