@@ -21,6 +21,7 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(PROJECT_ROOT))
 
 from src import install as install_checks  # noqa: E402
+from src.health import lanes as lane_load  # noqa: E402
 from src.health import watch as health_watch  # noqa: E402
 from src.observability import system_stats  # noqa: E402
 from src.process import server_process  # noqa: E402
@@ -51,6 +52,13 @@ def _health_watch() -> health_watch.HealthWatch:
     # Filled now, so the first page load already has the verdict the later ticks repeat.
     watch.tick()
     return watch
+
+
+class _NoLanes(lane_load.LaneWatch):
+    """No process of this machine: every tick keeps the first-sample state."""
+
+    def tick(self) -> Dict[str, Any]:
+        return self.current()
 
 
 def _ram() -> Dict[str, float]:
@@ -98,6 +106,7 @@ def install(patch: Callable[[Any, str, Any], None] = setattr) -> None:
     """Swap every live machine reading for its invented one; ``patch`` is
     ``setattr`` or a test's ``monkeypatch.setattr``. Call before the hub boots."""
     patch(health_watch, "WATCH", _health_watch())
+    patch(lane_load, "WATCH", _NoLanes())
     patch(system_stats, "ram_stats", _ram)
     patch(system_stats, "cpu_stats", _cpu)
     patch(system_stats, "gpu_stats", _gpus)

@@ -48,6 +48,11 @@
 #   foundry.cpu_threads  native CPU threads (1-64) for Foundry workers only;
 #                  unset = the inherited environment (docs/foundry-local.md)
 #
+# Field reference (lane_load block, optional; set it in models.local.yaml):
+#   lane_load.heavy_percent    share of this machine's CPU above which a lane
+#                  is flagged heavy; default 25 (docs/lane-load.md)
+#   lane_load.heavy_sustain_s  seconds it must stay above it; default 30
+#
 # Field reference (hosts row):
 #   enabled        registry keys this host serves (autostarted/offered)
 #   vram_mb        discrete-GPU VRAM ceiling in MB; optional — unset disables
