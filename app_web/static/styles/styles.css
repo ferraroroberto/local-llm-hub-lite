@@ -35,24 +35,24 @@
   --attention: #9a6700;
   --attention-text: #7d4e00; /* attention text on a card or its tint */
   /* derived surface roles (mapped onto the neutral tokens above) */
-  --toggle-knob: #ffffff;       /* vendored switch: thumb */
+  --toggle-knob: var(--accent-fg);       /* vendored switch: thumb */
   --input-bg: var(--card-off);
   /* status-alpha composites — derived, so they re-theme for free */
   --accent-soft: color-mix(in srgb, var(--accent) 16%, transparent);
   --accent-border-soft: color-mix(in srgb, var(--accent) 24%, transparent);
   --accent-border-strong: color-mix(in srgb, var(--accent) 28%, transparent);
-  --danger-soft: color-mix(in srgb, var(--danger) 12%, transparent);
+  --danger-soft: color-mix(in srgb, var(--danger) 16%, transparent);
   /* vendored button.css `.button-tint.danger` and nav-tabs.css's danger-tone
      badge read the spec's --deficit name; this app's status hue is
      --danger, so alias it. */
   --deficit: var(--danger);
-  --danger-strong: color-mix(in srgb, var(--danger) 18%, transparent);
-  --danger-border: color-mix(in srgb, var(--danger) 45%, transparent);
-  --success-border: color-mix(in srgb, var(--on) 45%, transparent);
+  --danger-strong: var(--danger-soft);
+  --danger-border: color-mix(in srgb, var(--danger) 28%, transparent);
+  --success-border: color-mix(in srgb, var(--on) 28%, transparent);
   /* vendored action-row.css paints the avatar's alive badge with the spec's
      --success name; this app's healthy hue is --on. */
   --success: var(--on);
-  --attention-border: color-mix(in srgb, var(--attention) 45%, transparent);
+  --attention-border: color-mix(in srgb, var(--attention) 28%, transparent);
   /* chip / filter-pill fill (design.md neutral-soft) — the vendored
      _vendored/controls/segmented/segmented.css track reads this too. */
   --neutral-soft: color-mix(in srgb, var(--muted) 16%, transparent);
@@ -155,7 +155,7 @@
   --tabbar-bg: rgba(42, 45, 52, 0.55);
   --tabbar-border: rgba(255, 255, 255, 0.14);
   --tabbar-pill: rgba(255, 255, 255, 0.14);
-  --tabbar-shadow: 0 10px 30px -6px rgba(0, 0, 0, 0.6);
+  --tabbar-shadow: 0 10px 30px -6px rgba(1, 4, 9, 0.6);
 }
 
 /* P3 wide-gamut twins — on a wide-gamut display the saturated tokens render
