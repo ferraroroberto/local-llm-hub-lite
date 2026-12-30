@@ -75,6 +75,13 @@ async function boot() {
     else if (state.tab === 'hub') startHubStreams();
   });
 
+  // Before the first reads, which can take seconds: until it is wired, a tap on Restart now is lost.
+  initRestartSheet({
+    fetchJson: jsonApi, postJson: postStatus,
+    endpoint: '/admin/api/restart', versionEndpoint: '/admin/api/version',
+    checkEndpoint: '/admin/api/restart/check', pullEndpoint: '/admin/api/restart/pull',
+  });
+
   await Promise.allSettled([
     fetchVersion(),
     fetchHubStatus(),
@@ -83,11 +90,6 @@ async function boot() {
     fetchPlaygroundModels(),
     refreshHealth(),
   ]);
-  initRestartSheet({
-    fetchJson: jsonApi, postJson: postStatus,
-    endpoint: '/admin/api/restart', versionEndpoint: '/admin/api/version',
-    checkEndpoint: '/admin/api/restart/check', pullEndpoint: '/admin/api/restart/pull',
-  });
   // Once per process start: "Update available · Pull and restart" when the checkout is behind.
   initStartupUpdate({
     fetchJson: jsonApi, postJson: postStatus,
