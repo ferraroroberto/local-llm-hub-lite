@@ -68,9 +68,9 @@ def test_a_worker_pool_size_is_saved_and_refused_with_its_reason(page, admin_url
             return _json(route, _body(POOLS))
         sizes = json.loads(route.request.post_data)["sizes"]
         puts.append(sizes)
-        if sizes["user-action"] > 64:
-            return _json(route, {"detail": "user-action: size must be from 1 to 64, got 65"}, status=400)
-        return _json(route, _body(sizes))
+        if sizes["user-action"] == 13:
+            return _json(route, {"detail": "user-action: size cannot be saved"}, status=400)
+        return _json(route, _body({**POOLS, **sizes}))
 
     page.route("**/admin/api/worker-pools", _pools)
     page.goto(admin_url, wait_until="load")
@@ -80,16 +80,25 @@ def test_a_worker_pool_size_is_saved_and_refused_with_its_reason(page, admin_url
     expect(page.locator("#poolsPending")).to_be_hidden()
     surface(page, "settings.pools-page")
 
-    page.fill("#poolSize-user-action", "65")
-    page.click("#poolsSaveBtn")
-    expect(page.locator("#toast")).to_contain_text("size must be from 1 to 64")
+    # Out of range is refused under the row, and nothing is sent.
+    field = page.locator("#poolSize-user-action")
+    field.fill("65")
+    field.press("Enter")
+    expect(page.locator("#poolSize-user-action-error")).to_have_text("Enter a whole number from 1 to 64")
+    assert puts == []
+
+    # A save the hub refuses puts the stored size back and says why.
+    field.fill("13")
+    field.press("Enter")
+    expect(page.locator("#toast")).to_contain_text("size cannot be saved")
+    expect(field).not_to_have_value("13")
     expect(page.locator("#poolsSummary")).to_have_text("Defaults")
 
-    page.fill("#poolSize-user-action", "20")
-    page.click("#poolsSaveBtn")
+    field.fill("20")
+    field.press("Enter")
     expect(page.locator("#poolsSummary")).to_have_text("1 changed")
     expect(page.locator("#poolsPending")).to_be_visible()
-    assert puts[-1] == {**POOLS, "user-action": 20}
+    assert puts[-1] == {"user-action": 20}
 
 
 def test_health_names_the_failing_check_and_a_failed_repair(page, admin_url):

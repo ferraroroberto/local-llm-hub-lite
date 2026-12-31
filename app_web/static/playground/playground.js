@@ -1,6 +1,6 @@
 /* Playground tab — one composer with Chat and Transcribe: stacked
  * label/input pairs, rare parameters under More options, segmented max-tokens
- * with a numeric override, full-width Send. Each mode owns its composer card
+ * with a number row, full-width Send. Each mode owns its composer card
  * and its result card; the switch only shows and hides them, so a request in
  * flight keeps running and every mode keeps its last result.
  */
@@ -8,6 +8,7 @@
 import { els, PLAYGROUND_MODE_KEY } from '../shared/state.js';
 import { api, jsonApi, toast } from '../shared/api.js';
 import { setHeadLine } from '../shared/rows.js';
+import { bindNumberRow, readNumberRow, showNumberRow } from '../_vendored/controls/row-control/number-row.js';
 
 const PLAY_MODES = ['chat', 'transcribe'];
 const MODE_LABEL = { chat: 'Chat', transcribe: 'Transcribe' };
@@ -117,7 +118,7 @@ export async function fetchPlaygroundModels() {
       models.forEach(function (m) {
         const opt = document.createElement('option');
         opt.value = m.id;
-        opt.textContent = m.display_name + ' (' + m.backend + ')';
+        opt.textContent = m.display_name;
         opt.dataset.backend = m.backend;
         els.playgroundModel.appendChild(opt);
       });
@@ -165,10 +166,12 @@ export function wirePlayground() {
       els.playgroundMaxTokensSeg.querySelectorAll('.segmented-item').forEach(function (b) {
         b.setAttribute('aria-pressed', String(b === btn));
       });
-      if (els.playgroundMaxTokens) els.playgroundMaxTokens.value = String(val);
+      if (els.playgroundMaxTokens) showNumberRow(els.playgroundMaxTokens, val);
     });
   }
   if (els.playgroundMaxTokens) {
+    // Nothing to save: the value is read when Send is pressed.
+    bindNumberRow(els.playgroundMaxTokens, function () {});
     els.playgroundMaxTokens.addEventListener('input', function () {
       if (!els.playgroundMaxTokensSeg) return;
       const current = String(parseInt(els.playgroundMaxTokens.value, 10) || 0);
@@ -190,6 +193,11 @@ async function sendPrompt() {
     toast('Prompt is empty.', 'error');
     return;
   }
+  const maxTokens = readNumberRow(els.playgroundMaxTokens);
+  if (maxTokens === undefined) {
+    els.playgroundMore.open = true;
+    return;
+  }
   els.playgroundSendBtn.disabled = true;
   els.playgroundReply.textContent = '…';
   els.playgroundUsage.innerHTML = '';
@@ -198,7 +206,7 @@ async function sendPrompt() {
   const fd = new FormData();
   fd.append('model', modelSel.value);
   fd.append('prompt', prompt);
-  fd.append('max_tokens', String(parseInt(els.playgroundMaxTokens.value, 10) || 512));
+  fd.append('max_tokens', String(maxTokens));
   const system = (els.playgroundSystem.value || '').trim();
   if (system) fd.append('system', system);
   const t0 = performance.now();

@@ -37,14 +37,14 @@ button       = { src = "app/webapp/static/_vendored/controls/button", sha = "48b
 card         = { src = "app/webapp/static/_vendored/surfaces/card", sha = "f6ffc0d8d840ca89022d25caaac45503a7fd80f5", dest = "app_web/static/_vendored/surfaces/card" }
 disclosure   = { src = "app/webapp/static/_vendored/surfaces/disclosure", sha = "f6ffc0d8d840ca89022d25caaac45503a7fd80f5", dest = "app_web/static/_vendored/surfaces/disclosure" }
 empty-state  = { src = "app/webapp/static/_vendored/surfaces/empty-state", sha = "f6ffc0d8d840ca89022d25caaac45503a7fd80f5", dest = "app_web/static/_vendored/surfaces/empty-state" }
-modal        = { src = "app/webapp/static/_vendored/surfaces/modal", sha = "48b1b06f32df629857132b4ef51f2e48d342c001", dest = "app_web/static/_vendored/surfaces/modal" }
+modal        = { src = "app/webapp/static/_vendored/surfaces/modal", sha = "a62dd98398640913326b17ecaf95624cf537a243", dest = "app_web/static/_vendored/surfaces/modal" }
 nav          = { src = "app/webapp/static/_vendored/shell/nav", sha = "48b1b06f32df629857132b4ef51f2e48d342c001", dest = "app_web/static/_vendored/shell/nav" }
 segmented    = { src = "app/webapp/static/_vendored/controls/segmented", sha = "48b1b06f32df629857132b4ef51f2e48d342c001", dest = "app_web/static/_vendored/controls/segmented" }
 switch       = { src = "app/webapp/static/_vendored/controls/switch", sha = "48b1b06f32df629857132b4ef51f2e48d342c001", dest = "app_web/static/_vendored/controls/switch" }
 text-size    = { src = "app/webapp/static/_vendored/shell/text-size", sha = "f6ffc0d8d840ca89022d25caaac45503a7fd80f5", dest = "app_web/static/_vendored/shell/text-size" }
-page-foot = { src = "app/webapp/static/_vendored/shell/page-foot", sha = "787b06d2f76f03fad7849815cba83bfaf839a75b", dest = "app_web/static/_vendored/shell/page-foot" }
+page-foot = { src = "app/webapp/static/_vendored/shell/page-foot", sha = "a62dd98398640913326b17ecaf95624cf537a243", dest = "app_web/static/_vendored/shell/page-foot" }
 auto-update = { src = "app/webapp/static/_vendored/shell/auto-update", sha = "f6ffc0d8d840ca89022d25caaac45503a7fd80f5", dest = "app_web/static/_vendored/shell/auto-update" }
-select-native = { src = "app/webapp/static/_vendored/controls/select-native", sha = "f6ffc0d8d840ca89022d25caaac45503a7fd80f5", dest = "app_web/static/_vendored/controls/select-native" }
+select-native = { src = "app/webapp/static/_vendored/controls/select-native", sha = "a62dd98398640913326b17ecaf95624cf537a243", dest = "app_web/static/_vendored/controls/select-native" }
 sign-in     = { src = "app/webapp/static/_vendored/access/sign-in", sha = "48b1b06f32df629857132b4ef51f2e48d342c001", dest = "app_web/static/_vendored/access/sign-in" }
 toast = { src = "app/webapp/static/_vendored/surfaces/toast", sha = "787b06d2f76f03fad7849815cba83bfaf839a75b", dest = "app_web/static/_vendored/surfaces/toast" }
 build-watch = { src = "app/webapp/static/_vendored/shell/build-watch", sha = "48b1b06f32df629857132b4ef51f2e48d342c001", dest = "app_web/static/_vendored/shell/build-watch" }
@@ -60,9 +60,10 @@ installer_migrate = { src = "src/installer_migrate.py", sha = "895aa122f45cb7655
 installer_declaration = { src = "src/installer_declaration.py", sha = "48169b83d116d89d467338b6a70e048f0fe01ea9", dest = "src/installer_declaration.py" }
 installer_inplace = { src = "src/installer_inplace.py", sha = "5657233088ce6edb07ba4f2e13440f7b40092a03", dest = "src/installer_inplace.py", requires = ["installer_migrate"] }
 setup_bat = { src = "scripts/templates/setup.bat", sha = "a9eb7670170105521070877f3b18c5f60a0dce66", dest = "setup.bat" }
-settings-group = { src = "app/webapp/static/_vendored/surfaces/settings-group", sha = "48b1b06f32df629857132b4ef51f2e48d342c001", dest = "app_web/static/_vendored/surfaces/settings-group" }
+settings-group = { src = "app/webapp/static/_vendored/surfaces/settings-group", sha = "a62dd98398640913326b17ecaf95624cf537a243", dest = "app_web/static/_vendored/surfaces/settings-group" }
+row-control = { src = "app/webapp/static/_vendored/controls/row-control", sha = "a62dd98398640913326b17ecaf95624cf537a243", dest = "app_web/static/_vendored/controls/row-control" }
 data-structure = { src = "app/webapp/static/_vendored/data/data-structure", sha = "f6ffc0d8d840ca89022d25caaac45503a7fd80f5", dest = "app_web/static/_vendored/data/data-structure" }
-security-settings = { src = "app/webapp/static/_vendored/access/security-settings", sha = "48b1b06f32df629857132b4ef51f2e48d342c001", dest = "app_web/static/_vendored/access/security-settings" }
+security-settings = { src = "app/webapp/static/_vendored/access/security-settings", sha = "a62dd98398640913326b17ecaf95624cf537a243", dest = "app_web/static/_vendored/access/security-settings" }
 
 # [static_ratchet] -- the scaffold's baseline-and-ratchet static analysis. The gate
 # (scripts/verify-before-ship.ps1) runs fleet_ratchets.static_ratchet, which fails on a
@@ -646,6 +647,12 @@ reason       = "Icons and manifest are byte-identical copies of upstream local-l
 record       = "https://github.com/ferraroroberto/local-llm-hub-lite/issues/23"
 identical_to = "../local-llm-hub"
 paths        = ["app_web/static/icons/icon-180.png", "app_web/static/icons/icon-192.png", "app_web/static/icons/icon-512.png", "app_web/static/icons/icon-512-maskable.png", "app_web/static/icons/favicon.ico", "app_web/static/manifest.webmanifest"]
+
+[[design.accepted]]
+check  = "token-values"
+detail = "1 design token(s) off the spec (design.md Colors): --muted (dark) is var(--row-muted-hover), colors.fg-muted is #7d8590"
+reason = "The linter reads a row-scoped dark rule of the vendored settings-group.css as the dark theme's --muted token; the app's own dark --muted carries the spec value."
+record = "https://github.com/ferraroroberto/local-llm-hub-lite/issues/479"
 
 # Repo-level finding with no evidence file, so no target/detail (fleet-config#1322).
 [[design.accepted]]

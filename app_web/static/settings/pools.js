@@ -9,6 +9,8 @@
 
 import { els, state } from '../shared/state.js';
 import { jsonApi, putJson, toast } from '../shared/api.js';
+import { bindNumberRow, showNumberRow } from '../_vendored/controls/row-control/number-row.js';
+import { icon } from '../_vendored/shell/icons/icons.js';
 
 export async function fetchWorkerPools() {
   try {
@@ -34,53 +36,59 @@ function renderStatus() {
   if (els.poolsPending) els.poolsPending.hidden = !data.restart_pending;
 }
 
-function buildRow(p, data) {
-  const li = document.createElement('li');
-  li.className = 'startup-row pool-row';
-  li.dataset.poolId = p.id;
+function span(className, text) {
+  const el = document.createElement('span');
+  el.className = className;
+  el.textContent = text || '';
+  return el;
+}
 
-  const label = document.createElement('label');
-  label.className = 'startup-row-label pool-row-label';
-  const name = document.createElement('span');
-  name.textContent = p.label;
-  const hint = document.createElement('span');
-  hint.className = 'muted small';
-  hint.textContent = p.description + ' Default ' + p.default + '.';
-  label.append(name, hint);
+/* One row-control number row (controls/row-control), saved when it is left. */
+function buildRow(p, data) {
+  const row = document.createElement('label');
+  row.className = 'settings-row row-control pool-row';
+
+  const text = span('settings-row-text');
+  text.append(
+    span('settings-row-label', p.label),
+    span('settings-row-hint', p.description + ' Default ' + p.default + '.'),
+  );
 
   const input = document.createElement('input');
-  input.type = 'number';
-  input.className = 'pool-input';
-  input.min = data.min;
-  input.max = data.max;
-  input.step = 1;
-  input.value = p.size;
-  input.dataset.poolId = p.id;
+  input.type = 'text';
+  input.inputMode = 'numeric';
+  input.pattern = '[0-9]*';
+  input.className = 'settings-row-input';
+  input.id = 'poolSize-' + p.id;
+  input.dataset.min = data.min;
+  input.dataset.max = data.max;
   input.dataset.track = 'pool-size';
-  label.htmlFor = input.id = 'poolSize-' + p.id;
+  const error = span('row-control-error');
+  error.id = input.id + '-error';
+  error.setAttribute('role', 'alert');
+  error.hidden = true;
+  input.setAttribute('aria-describedby', error.id);
+  input.value = p.size;
+  bindNumberRow(input, function (size) { save(p.id, size, input); });
 
-  li.append(label, input);
-  return li;
+  const number = span('settings-row-number');
+  number.append(input);
+  row.append(text, number);
+  row.insertAdjacentHTML('beforeend', icon('pencil', 'settings-row-chevron'));
+  row.append(error);
+  return row;
 }
 
-async function save() {
-  const sizes = {};
-  els.poolsList.querySelectorAll('input[data-pool-id]').forEach(function (input) {
-    // An emptied field is sent as null so the server refuses it by name.
-    sizes[input.dataset.poolId] = input.value === '' ? null : Number(input.value);
-  });
-  els.poolsSaveBtn.disabled = true;
+// Only the summary and the pending note are redrawn: rebuilding the rows would
+// drop the focus of the field the person has moved on to.
+async function save(id, size, input) {
+  const before = state.workerPools.pools.find(function (p) { return p.id === id; }).size;
   try {
-    state.workerPools = await putJson('/admin/api/worker-pools', { sizes: sizes });
-    renderPools();
+    state.workerPools = await putJson('/admin/api/worker-pools', { sizes: { [id]: size } });
+    renderStatus();
     toast('Saved. Pool sizes apply at the next hub restart.', 'success');
   } catch (exc) {
+    showNumberRow(input, before);
     toast(String(exc.message || exc), 'error');
-  } finally {
-    els.poolsSaveBtn.disabled = false;
   }
-}
-
-export function wireWorkerPools() {
-  if (els.poolsSaveBtn) els.poolsSaveBtn.addEventListener('click', save);
 }

@@ -18,7 +18,6 @@ import { wireHealth, fetchHealth, HEALTH_POLL_MS } from './hub/health.js';
 import { wireModels, fetchModels, onModelsTabOpen, paintLastGoodModels } from './models/models.js';
 import { wireRolesCard } from './models/roles_card.js';
 import { wireTheme } from './shared/theme.js';
-import { wireWorkerPools } from './settings/pools.js';
 import { wireSettings, fetchInstallStatus } from './settings/settings.js';
 import { wireCopilotUsage } from './hub/copilot_usage.js';
 import { wirePlayground, fetchPlaygroundModels } from './playground/playground.js';
@@ -46,7 +45,6 @@ async function boot() {
   wireRolesCard();
   wireCopilotUsage();
   wirePlayground();
-  wireWorkerPools();
   wireSettings();
 
   // Paint the last good models list now; the live read below replaces it.

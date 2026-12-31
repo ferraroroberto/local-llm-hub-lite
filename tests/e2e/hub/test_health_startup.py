@@ -172,7 +172,7 @@ def test_models_at_startup_saves_one_flip_and_reverts_a_refused_one(page, admin_
     page.set_viewport_size({"width": 390, "height": 844})
     page.goto(admin_url, wait_until="load")
     page.click("#paneHub .home-settings")
-    expect(page.locator("#startupSummary")).to_have_text("2 of 2 start with the hub")
+    expect(page.locator("#startupSummary")).to_have_text("2 of 2")
     wait_for_settings_rows(page)
     surface(page, "settings.startup")
     page.click('[data-settings="startup"]')
@@ -183,7 +183,7 @@ def test_models_at_startup_saves_one_flip_and_reverts_a_refused_one(page, admin_
     expect(qwen).to_have_attribute("aria-checked", "true")
     qwen.click()
     expect(qwen).to_have_attribute("aria-checked", "false")
-    expect(page.locator("#startupSummary")).to_have_text("1 of 2 start with the hub")
+    expect(page.locator("#startupSummary")).to_have_text("1 of 2")
     assert patches == [{"id": "qwen", "with_hub": False}]
 
     whisp = page.locator('[data-startup-id="whisp"] [role="switch"]')
