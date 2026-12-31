@@ -136,6 +136,7 @@ function wireInstall() {
         toast(String(exc.message || exc), 'error');
       } finally {
         els.installFixAllBtn.disabled = false;
+        // security-exempt: restores this button's own static markup, read before the request; no outside text.
         els.installFixAllBtn.innerHTML = original;
       }
     });
