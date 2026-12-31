@@ -487,7 +487,7 @@ surfaces:
     reach:
       - the gear in any tab's header
     holds:
-      - Display, Startup, Performance, Health, Data structure, Security and About groups
+      - Display, Startup, Performance, Health, Data structure, Security and Info groups
       - a close button
     does:
       - the gear opens it as the full Settings page; a row with a body opens it as a sheet
@@ -528,10 +528,14 @@ surfaces:
       - the Startup group of Settings
     holds:
       - Models at startup, with how many of the models this computer launches start with the hub
+      - Update automatically, a switch, off by default, with the hint "Pulls when the app starts"
     does:
       - opens the Models at startup sheet
+      - the switch saves on the hub, and with it on the hub pulls a checkout that is only behind when it starts, then the startup toast offers Restart
     states:
       - not confirmed in the group's value when the read failed
+      - the Update automatically row stays hidden when the hub cannot be asked
+      - a refused save leaves the switch where it was and the hint says why
     links:
       - to: settings.startup-page
         via: Models at startup
@@ -583,10 +587,10 @@ surfaces:
       - Worker pools in Settings
     holds:
       - a note that sizes save to `config/worker_pools.json` and apply at the next hub restart
-      - one number field per pool (hot poll, heavy read, user action, backend lifecycle, backend ready), each with what it runs and its default
-      - Save, the sheet's one primary; the close button leaves without saving
+      - one number row per pool (hot poll, heavy read, user action, backend lifecycle, backend ready), each with what it runs and its default
+      - Done, the sheet's one primary
     does:
-      - Save writes every field at once; a size that is not a whole number from 1 to 64 is refused with the server's reason in a toast and nothing is written
+      - leaving a row (or Enter) saves that size; one that is not a whole number from 1 to 64 stays in the field with the reason under the row, unsaved; a save the hub refuses puts the stored size back and toasts why; Escape puts the stored size back
       - a line says a restart is pending while a saved size differs from the one running
     why: the pools are built when the hub starts, so a saved size cannot take effect sooner
 
@@ -728,22 +732,16 @@ surfaces:
 
   - id: settings.about
     area: settings
-    title: About
+    title: Info
     root: data-surface
     walk:
       state: initial
       from: settings.dialog
     reach:
-      - the About group of Settings
+      - the Info group, last in Settings
     holds:
       - Build, the short git sha and the build time
       - Process, the hub's process id
-      - Update automatically, a switch, off by default, with the hint "Pulls when the app starts"
-    does:
-      - the switch saves on the hub, and with it on the hub pulls a checkout that is only behind when it starts, then the startup toast offers Restart
-    states:
-      - the row stays hidden when the hub cannot be asked
-      - a refused save leaves the switch where it was and the hint says why
 
   - id: models.screen
     area: models
@@ -1066,7 +1064,7 @@ surfaces:
       - the folded More options row inside the Chat composer
     holds:
       - a System field
-      - the Max tokens presets 256, 512, 2048 and 8192, and a number field
+      - the Max tokens presets 256, 512, 2048 and 8192, and a number row
     does:
       - a preset fills the number field, and typing in the field presses the matching preset, or none
 

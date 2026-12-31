@@ -123,7 +123,8 @@ Every tab opens with the same header: the tab's title, one live line that names 
 - **Health & install:** the install checks with their Fix buttons; the last report is served for up to 5 min and re-run in the background, Re-check re-runs it now.
 - **Data structure:** how the app's own SQLite database (the usage log) is built, its tables as a list or a diagram of their links, with **Copy Mermaid**. It is read when Settings opens (`GET /admin/api/schema`), read-only: structure only, never a row, and nothing written beside the file. This is the vendored `data-structure` component; a new database is one more `SchemaDatabase` row in `app_web/server.py`.
 - **Security:** the **Password** row reads Set or Not set and opens a sheet that sets the admin sign-in password (`GET`/`POST /admin/api/security/password`, the vendored `security-settings` component and `src/security_routes.py`). It is stored as the same hash `python -m src.password set` writes, applies from the next sign-in with no restart, and a save on a config with no `auth_token` creates one. Who may call it: this PC, an allowlisted address or a caller with the token.
-- **About:** the running build, the hub's process id and **Update automatically**, a switch kept by the hub and off by default (`GET`/`POST /admin/api/restart/auto-update`). With it on, the hub pulls a checkout that is only behind when it starts. It never restarts by itself.
+- **Info:** the running build and the hub's process id.
+- **Update automatically** (in Startup): a switch kept by the hub and off by default (`GET`/`POST /admin/api/restart/auto-update`). With it on, the hub pulls a checkout that is only behind when it starts. It never restarts by itself.
 
 ## Configuration reference
 

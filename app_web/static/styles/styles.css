@@ -455,26 +455,8 @@ h2 { display: flex; align-items: center; gap: 8px; }
   margin: 14px 0 6px;
   font-weight: 500;
 }
-.maxtokens-row {
-  display: flex;
-  gap: 8px;
-  /* Centre, never stretch: the vendored track keeps its own height and the
-     number input is sized to match it. */
-  align-items: center;
-}
-.maxtokens-row .segmented { flex: 1; }
-.maxtokens-row input[type="number"] {
-  width: 90px;
-  background: var(--input-bg);
-  color: var(--ink);
-  border: 1px solid var(--control-border);
-  border-radius: var(--radius-md);
-  padding: 8px 10px;
-  font: inherit;
-  font-size: var(--font-label);
-  height: var(--control-h);
-  box-sizing: border-box;
-}
+.maxtokens-presets { display: flex; margin-top: var(--space-sm); }
+.maxtokens-presets .segmented-item { flex: 1; }
 .playground-send-row {
   display: flex;
   gap: 8px;
@@ -562,21 +544,8 @@ h2 { display: flex; align-items: center; gap: 8px; }
  * value would cap it at 55% of the row and cut the time with an ellipsis. */
 .settings-row-value.settings-row-value-whole { flex: none; max-width: none; }
 .settings-note { margin: 0 0 10px; font-size: var(--font-body-sm); }
-/* Settings › Worker pools: the pool's name over what it runs, a size field beside it. */
-.pool-row-label { flex-direction: column; align-items: flex-start; gap: 2px; }
-.pool-input {
-  flex-shrink: 0;
-  width: 72px;
-  background: var(--input-bg);
-  color: var(--ink);
-  border: 1px solid var(--control-border);
-  border-radius: var(--radius-md);
-  padding: 8px 10px;
-  font: inherit;
-  font-size: var(--font-label);
-  height: var(--control-h);
-  box-sizing: border-box;
-}
+/* Settings › Worker pools: the line under a pool's name says what it runs, so it wraps. */
+.pool-row .settings-row-hint { white-space: normal; }
 .pool-pending { color: var(--attention-text); }
 
 /* ---------- empty state ----------

@@ -28,6 +28,7 @@
   <link rel="stylesheet" href="/admin/static/_vendored/controls/segmented/segmented.css">
   <link rel="stylesheet" href="/admin/static/_vendored/surfaces/modal/modal.css">
   <link rel="stylesheet" href="/admin/static/_vendored/surfaces/settings-group/settings-group.css">
+  <link rel="stylesheet" href="/admin/static/_vendored/controls/row-control/row-control.css">
   <link rel="stylesheet" href="/admin/static/_vendored/access/security-settings/security-settings.css">
   <link rel="stylesheet" href="/admin/static/_vendored/data/data-structure/data-structure.css">
   <link rel="stylesheet" href="/admin/static/_vendored/access/sign-in/sign-in.css">
@@ -251,9 +252,12 @@
         <div class="play-col">
           <section class="card play-composer" id="chatCard" data-surface="playground.chat" data-mode="chat" aria-label="Chat">
             <div class="card-header"><h2><svg class="icon" aria-hidden="true"><use href="#i-flask-conical"></use></svg>Chat</h2></div>
-            <div class="opt-stack">
-              <label for="playgroundModel">Model</label>
-              <select class="select-native" data-track="playground-model" id="playgroundModel" aria-label="Model"></select>
+            <div class="row-control-group" data-row-surface="edit">
+              <label class="settings-row row-control">
+                <span class="settings-row-label">Model</span>
+                <select class="settings-row-select" data-track="playground-model" id="playgroundModel"></select>
+                <svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-down"></use></svg>
+              </label>
             </div>
 
             <div class="opt-stack">
@@ -270,15 +274,20 @@
               </div>
 
               <div class="opt-stack">
-                <label>Max tokens</label>
-                <div class="maxtokens-row">
-                  <div id="playgroundMaxTokensSeg" class="segmented" role="group" aria-label="Max tokens preset">
-                    <button type="button" class="segmented-item" aria-pressed="false" data-value="256" data-track="playground-max-256">256</button>
-                    <button type="button" class="segmented-item" aria-pressed="true" data-value="512" data-track="playground-max-512">512</button>
-                    <button type="button" class="segmented-item" aria-pressed="false" data-value="2048" data-track="playground-max-2048">2048</button>
-                    <button type="button" class="segmented-item" aria-pressed="false" data-value="8192" data-track="playground-max-8192">8192</button>
-                  </div>
-                  <input id="playgroundMaxTokens" type="number" min="1" max="32000" value="512" aria-label="Max tokens override">
+                <div class="row-control-group" data-row-surface="edit">
+                  <label class="settings-row row-control">
+                    <span class="settings-row-label">Max tokens</span>
+                    <span class="settings-row-number">
+                      <input class="settings-row-input" id="playgroundMaxTokens" type="text" inputmode="numeric" pattern="[0-9]*" data-min="1" data-max="32000" data-track="playground-max-override" value="512" aria-describedby="playgroundMaxTokensError">
+                    </span>
+                    <span class="row-control-error" id="playgroundMaxTokensError" role="alert" hidden></span>
+                  </label>
+                </div>
+                <div id="playgroundMaxTokensSeg" class="segmented maxtokens-presets" role="group" aria-label="Max tokens preset">
+                  <button type="button" class="segmented-item" aria-pressed="false" data-value="256" data-track="playground-max-256">256</button>
+                  <button type="button" class="segmented-item" aria-pressed="true" data-value="512" data-track="playground-max-512">512</button>
+                  <button type="button" class="segmented-item" aria-pressed="false" data-value="2048" data-track="playground-max-2048">2048</button>
+                  <button type="button" class="segmented-item" aria-pressed="false" data-value="8192" data-track="playground-max-8192">8192</button>
                 </div>
               </div>
             </details>
@@ -342,7 +351,7 @@
   <!-- Settings: the vendored full page (settings-group), opened by the
        home-head gear on every pane. It holds the vendored text-size control
        (_vendored/shell/text-size) and the groups (Display, Performance, Health,
-       Data structure, About). A row with a body opens it as a fitted sheet. -->
+       Data structure, Security, Info). A row with a body opens it as a fitted sheet. -->
   <dialog data-surface="settings.dialog" data-track-view="settings-dialog" class="settings-page" id="settingsDialog" aria-labelledby="settingsTitle">
     <header class="settings-page-head">
       <h2 class="settings-page-title" id="settingsTitle">Settings</h2>
@@ -375,6 +384,16 @@
       <h3 class="settings-group-label" id="settingsGroupStartup">Startup</h3>
       <section class="card settings-group" data-surface="settings.startup" aria-labelledby="settingsGroupStartup">
         <button type="button" class="settings-row settings-link" data-settings="startup" aria-haspopup="dialog" data-track="settings-startup"><svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-power"></use></svg><span class="settings-row-label">Models at startup</span><span class="settings-row-value" id="startupSummary">—</span><svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-right"></use></svg></button>
+        <label class="settings-row auto-update-row" id="autoUpdateRow" hidden>
+          <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-refresh-cw"></use></svg>
+          <span class="settings-row-text">
+            <span class="settings-row-label">Update automatically</span>
+            <span class="settings-row-hint" aria-live="polite" data-auto-update-hint>Pulls when the app starts</span>
+          </span>
+          <button type="button" class="toggle" role="switch" aria-checked="false" aria-label="Update automatically" data-auto-update-toggle data-track="settings.auto-update">
+            <span class="knob"></span><span class="toggle-label">OFF</span>
+          </button>
+        </label>
       </section>
       <h3 class="settings-group-label" id="settingsGroupPerformance">Performance</h3>
       <section class="card settings-group" data-surface="settings.performance" aria-labelledby="settingsGroupPerformance">
@@ -395,20 +414,10 @@
           <svg class="icon settings-row-chevron" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
         </button>
       </section>
-      <h3 class="settings-group-label" id="settingsGroupAbout">About</h3>
+      <h3 class="settings-group-label" id="settingsGroupAbout">Info</h3>
       <section class="card settings-group" data-surface="settings.about" aria-labelledby="settingsGroupAbout">
         <div class="settings-row"><svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-tag"></use></svg><span class="settings-row-label">Build</span><span class="settings-row-value settings-row-value-whole" id="aboutBuild">—</span></div>
         <div class="settings-row"><svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-cpu"></use></svg><span class="settings-row-label">Process</span><span class="settings-row-value" id="aboutPid">—</span></div>
-        <label class="settings-row auto-update-row" id="autoUpdateRow" hidden>
-          <svg class="icon settings-row-icon" aria-hidden="true"><use href="#i-refresh-cw"></use></svg>
-          <span class="settings-row-text">
-            <span class="settings-row-label">Update automatically</span>
-            <span class="settings-row-hint" aria-live="polite" data-auto-update-hint>Pulls when the app starts</span>
-          </span>
-          <button type="button" class="toggle" role="switch" aria-checked="false" aria-label="Update automatically" data-auto-update-toggle data-track="settings.auto-update">
-            <span class="knob"></span><span class="toggle-label">OFF</span>
-          </button>
-        </label>
       </section>
     </div>
   </dialog>
@@ -441,10 +450,10 @@
       <div class="settings-sheet-body">
         <p class="settings-note muted">How many threads each kind of blocking work may use at once. A size is a ceiling, not a reservation. Sizes are saved to <code>config/worker_pools.json</code> and apply at the next hub restart.</p>
         <p class="settings-note pool-pending" id="poolsPending" hidden>A saved size differs from the one running now; restart the hub to apply it.</p>
-        <ul id="poolsList" class="startup-list"></ul>
+        <div id="poolsList" class="row-control-group" data-row-surface="settings"></div>
       </div>
       <div class="detail-actions">
-        <button data-track="settings-pools-save" id="poolsSaveBtn" type="button" class="button-primary detail-save-btn">Save</button>
+        <button data-track="settings-pools-done" type="button" class="button-primary detail-save-btn" data-sheet-close>Done</button>
       </div>
     </div>
   </dialog>
