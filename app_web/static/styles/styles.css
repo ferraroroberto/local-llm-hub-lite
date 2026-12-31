@@ -80,6 +80,8 @@
   --row-sm: 44px;
   --row-md: 52px;
   --row-lg: 60px;
+  /* between two icon buttons, read by the vendored row-control */
+  --icon-btn-gap: 16px;
   /* the pressed row of the vendored settings-group: the control fill, never the
      dark theme's true-black well */
   --card-2: var(--input-bg);

@@ -648,6 +648,12 @@ record       = "https://github.com/ferraroroberto/local-llm-hub-lite/issues/23"
 identical_to = "../local-llm-hub"
 paths        = ["app_web/static/icons/icon-180.png", "app_web/static/icons/icon-192.png", "app_web/static/icons/icon-512.png", "app_web/static/icons/icon-512-maskable.png", "app_web/static/icons/favicon.ico", "app_web/static/manifest.webmanifest"]
 
+[[design.accepted]]
+check  = "token-values"
+detail = "1 design token(s) off the spec (design.md Colors): --muted (dark) is var(--row-muted-hover), colors.fg-muted is #7d8590"
+reason = "The linter reads a row-scoped dark rule of the vendored settings-group.css as the dark theme's --muted token; the app's own dark --muted carries the spec value."
+record = "https://github.com/ferraroroberto/local-llm-hub-lite/issues/479"
+
 # Repo-level finding with no evidence file, so no target/detail (fleet-config#1322).
 [[design.accepted]]
 check  = "rendered-leg"
