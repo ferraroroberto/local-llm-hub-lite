@@ -12,8 +12,6 @@ description  = "Single-machine lite fork of local-llm-hub: local models and whis
 # config/, launchers/ and assets/, so no extra_roots are needed. docs/layout.md gives
 # each folder a line.
 shape        = "service"
-# setup.bat is the one-shot installer launcher (docs/install.md); the service shape does not list it.
-extra_root_files = ["setup.bat"]
 
 # Diff-proportionate e2e routing (project-scaffolding#180). scripts/verify-
 # before-ship.ps1's browser phase classifies the branch's changed files
