@@ -40,7 +40,7 @@ function renderStartup() {
 function renderSummary() {
   if (!els.startupSummary || !state.startup) return;
   const on = state.startup.filter(function (m) { return m.with_hub; }).length;
-  els.startupSummary.textContent = on + ' of ' + state.startup.length + ' start with the hub';
+  els.startupSummary.textContent = on + ' of ' + state.startup.length;
 }
 
 function buildRow(m) {

@@ -118,7 +118,7 @@ export async function fetchPlaygroundModels() {
       models.forEach(function (m) {
         const opt = document.createElement('option');
         opt.value = m.id;
-        opt.textContent = m.display_name + ' (' + m.backend + ')';
+        opt.textContent = m.display_name;
         opt.dataset.backend = m.backend;
         els.playgroundModel.appendChild(opt);
       });
