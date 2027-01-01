@@ -31,6 +31,7 @@ _SESSION_IN_COMMAND = re.compile(rf"\b{SESSION_VAR}=([\w-]+)")
 # InheritedFromUniqueProcessId @88. Times are in 100 ns units.
 _RECORD = struct.Struct("<I4xQ16xQQQH6xQ8xQQ")
 _TICKS_PER_S = 10_000_000
+_JOB_EXECUTOR = re.compile(r"launcher\.py run-job(?:\s|$)")
 # 1601-01-01 (the FILETIME epoch) to 1970-01-01, in seconds.
 _FILETIME_EPOCH_S = 11_644_473_600
 
@@ -110,6 +111,23 @@ class ProcessFacts:
         if not row.name.lower().startswith("python"):
             return False
         return bool(self._once("command", row, lambda proc: "session-host" in proc.cmdline()))
+
+    def is_job_executor(self, row: ProcessRow) -> bool:
+        """Whether this is the launcher's process that runs one Job."""
+        if not row.name.lower().startswith("python"):
+            return False
+        return bool(self._once("executor", row,
+                               lambda proc: bool(_JOB_EXECUTOR.search(" ".join(proc.cmdline())))))
+
+    def in_checkout(self, row: ProcessRow) -> Optional[bool]:
+        """Whether the process runs in a git checkout or a folder below one;
+        ``None`` when its folder was refused."""
+
+        def read(proc: psutil.Process) -> bool:
+            folder = Path(proc.cwd())
+            return any((at / ".git").exists() for at in (folder, *folder.parents))
+
+        return self._once("inside", row, read)
 
     def stamped_session(self, row: ProcessRow) -> Optional[str]:
         """The session id in the process's environment; only that one variable is kept."""

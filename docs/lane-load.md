@@ -1,6 +1,6 @@
 # Load per lane
 
-`GET /admin/api/machines/lanes` says which agent lane is using this computer: CPU, memory and process count for each running session. app-launcher-lite reads it for the CPU ring in its session list. It is read-only: nothing here stops, restarts or signals a process.
+`GET /admin/api/machines/lanes` says which agent lane is using this computer: CPU, memory and process count for each running session, and the whole machine's CPU split by owner. app-launcher-lite reads it for the CPU ring in its session list and the CPU section below it. It is read-only: nothing here stops, restarts or signals a process.
 
 ## The answer
 
@@ -13,6 +13,8 @@
 | `heavy_percent`, `heavy_sustain_s` | the limits in force |
 | `sample_ms`, `cpu_ms` | what the sample itself cost |
 | `lanes[]` | one row per session, heaviest first |
+| `machine` | the whole machine: `cpu_percent`, `cores_used`, `cores`; `null` unless `reading` is `ok` |
+| `owners` | the same reading for each owner, in local-llm-hub's kinds (below); `null` unless `reading` is `ok` |
 | `others[]` | the 10 heaviest apps outside every lane, by process name (`unknown` when it has none), with the same load fields |
 
 A lane row:
@@ -31,6 +33,22 @@ A lane row:
 
 A value that could not be read is `null`, never 0.
 
+## The split by owner
+
+The entries of `owners` add up to every core for the whole window.
+
+| Owner | What it holds |
+| --- | --- |
+| `lane` | the processes of every lane |
+| `job` | the tree under each running Job that the launcher lists in `GET /api/jobs/running` |
+| `app` | processes outside lanes and Jobs that run in a git checkout, or under a process that does |
+| `other` | the rest |
+| `unknown` | a folder on the way up was refused, or a Job executor's tree while the Jobs list is incomplete |
+| `unseen` | what the machine used beyond the processes that were read, mostly ones shorter than a sample |
+| `idle` | what nothing used |
+
+An owner that could not be measured is `null`, never 0: one of its processes had no CPU reading (then `unseen` is `null` too), or `job` while a Job's processes are counted as `unknown`. A Job's processes are left out of `lanes[]`.
+
 ## Whose process it is
 
 A lane's root is the process a launcher's session host started for the session, or the console of a detached session. Everything below it in the parent chain is the lane's, so a scanner or browser that a gate started counts for that lane. A session started inside another lane's tree, such as a test's, counts for the outer lane.
@@ -43,8 +61,8 @@ Each sample compares every process's CPU time with the previous one. A process t
 
 ## Settings
 
-Nothing needs configuring. `lane_load.heavy_percent` (25) and `lane_load.heavy_sustain_s` (30) can be set in `config/models.local.yaml` and apply at the next hub start.
+Nothing needs configuring. `lane_load.heavy_percent` (25) and `lane_load.heavy_sustain_s` (30) can be set in `config/models.local.yaml` and apply at the next hub start. `lane_load.launcher_url` is the launcher asked for its running Jobs (default: app-launcher-lite on loopback); empty means there is none. A certificate is not checked on loopback.
 
 ## Cost
 
-On Windows the process table is one kernel call, and a process's command line, environment or folder is opened only to find a lane's root, once per process. At about 700 processes and 16 lanes the sampler uses 0.35% of one core, 0.02% of a 16-core machine.
+On Windows the process table is one kernel call. A process's command line, environment or folder is opened once per process, to find lane roots and what an app is. The running Jobs are one loopback read per sample, asked again after 15 s when it fails. At about 700 processes and 14 lanes the sampler uses about 0.5% of one core, 0.03% of a 16-core machine.

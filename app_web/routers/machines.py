@@ -9,7 +9,8 @@ rows, for the Hub tab's Health sheet: free space per fixed drive and the
 port-exhaustion events of the last hour.
 
 ``GET /admin/api/machines/lanes`` — CPU, memory and process count per agent
-lane (``src/health/lanes.py``), for app-launcher-lite's per-lane CPU ring.
+lane and the machine's CPU split by owner (``src/health/lanes.py``), for
+app-launcher-lite's per-lane CPU ring and CPU section.
 
 All three answer from their tick's memory, so they are cheap to poll and never
 wait on a probe.

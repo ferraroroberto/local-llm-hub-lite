@@ -4,10 +4,12 @@ from __future__ import annotations
 
 from typing import Dict, List, Optional
 
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 
 from src.health import lanes
+from src.health.jobs import OK, UNKNOWN, JobsReader, RunningJobs
 from src.health.lane_labels import GateMarker
 from src.health.process_table import ProcessRow
 from src.host_profile import LaneLoadLimits
@@ -36,6 +38,12 @@ class FakeFacts:
 
     def checkout(self, row: ProcessRow) -> Optional[str]:
         return self.checkouts.get(row.pid)
+
+    def in_checkout(self, row: ProcessRow) -> Optional[bool]:
+        return self.checkouts.get(row.pid) is not None
+
+    def is_job_executor(self, row: ProcessRow) -> bool:
+        return row.name == "executor"
 
     def forget_ended(self, rows) -> None:
         pass
@@ -70,8 +78,11 @@ class Rig:
         self.clock = FakeClock()
         self.rows: List[ProcessRow] = []
         self.error: Optional[Exception] = None
+        self.jobs = RunningJobs(OK)
+        self.busy_s = 0.0
         self.watch = lanes.LaneWatch(self._table, facts or FakeFacts({ROOT: "s1"}), labels or FakeLabels(gates=[]),
-                                     LaneLoadLimits(), cores=16, clock=self.clock)
+                                     LaneLoadLimits(), cores=16, clock=self.clock,
+                                     jobs=lambda: self.jobs, busy_s=lambda: self.busy_s)
 
     def _table(self) -> List[ProcessRow]:
         if self.error:
@@ -251,3 +262,62 @@ def test_the_endpoint_serves_the_latest_reading(monkeypatch):
     assert body["reading"] == "ok"
     assert (body["heavy_percent"], body["heavy_sustain_s"], body["interval_s"]) == (25.0, 30.0, 5.0)
     assert (body["lanes"][0]["session_id"], body["lanes"][0]["cpu_percent"]) == ("s1", 25.0)
+
+
+def _machine_rows(agent: float, job: float, app: float, other: float) -> List[ProcessRow]:
+    return [*tree(agent), proc(80, 999, "executor", 100), proc(81, 80, "job.exe", 101, job),
+            proc(90, 999, "server.exe", 100, app), proc(91, 999, "tool.exe", 100, other)]
+
+
+def _owner_percents(jobs: RunningJobs, rows: Optional[List[ProcessRow]] = None) -> dict:
+    """One 5 s window of 16 cores: 20 busy seconds of the 80, of which 4+8+2+1 were read."""
+    rig = Rig(FakeFacts({ROOT: "s1"}, checkouts={90: "app"}))
+    rig.jobs = jobs
+    rig.sample(_machine_rows(0, 0, 0, 0))
+    rig.busy_s = 20.0
+    body = rig.sample(rows or _machine_rows(4, 8, 2, 1))
+    assert body["machine"] == {"cpu_percent": 25.0, "cores_used": 4.0, "cores": 16}
+    return {kind: reading["cpu_percent"] for kind, reading in body["owners"].items()}
+
+
+def test_the_machine_is_split_by_owner():
+    assert _owner_percents(RunningJobs(OK, {81: 101})) == {
+        "lane": 5.0, "job": 10.0, "app": 2.5, "other": 1.2, "unknown": 0.0, "unseen": 6.2, "idle": 75.0}
+
+
+def test_a_job_the_launcher_could_not_list_is_unknown_never_zero():
+    owners = _owner_percents(RunningJobs(UNKNOWN))
+
+    assert (owners["job"], owners["unknown"]) == (None, 10.0)
+
+
+def test_an_unread_process_leaves_its_owner_and_the_unseen_share_unknown():
+    rows = [row._replace(cpu_s=None) if row.pid == 90 else row for row in _machine_rows(4, 8, 2, 1)]
+    owners = _owner_percents(RunningJobs(OK, {81: 101}), rows)
+
+    assert (owners["app"], owners["unseen"], owners["lane"], owners["idle"]) == (None, None, 5.0, 75.0)
+
+
+@pytest.mark.parametrize("seconds", [pytest.param(5.0, id="warming"), pytest.param(60.0, id="stale")])
+def test_no_totals_without_a_usable_sample(seconds):
+    rig = Rig()
+    rig.sample(tree())
+    if seconds > 5:
+        rig.sample(tree())
+        rig.clock.advance(seconds)
+    body = rig.watch.current()
+
+    assert (body["machine"], body["owners"]) == (None, None)
+
+
+def test_the_running_jobs_are_read_from_the_launcher_and_a_failure_is_unknown():
+    answers = [httpx.Response(200, json={"jobs": [{"pid": 81, "pid_create_time": 101.5}], "unconfirmed": 0}),
+               httpx.Response(500)]
+    clock = FakeClock()
+    reader = JobsReader("https://launcher.test", transport=httpx.MockTransport(lambda _: answers.pop(0)),
+                        steady=clock)
+
+    assert reader.read() == RunningJobs(OK, {81: 101.5})
+    assert reader.read() == RunningJobs(UNKNOWN, {81: 101.5})
+    clock.advance(5)
+    assert reader.read().state == UNKNOWN and not answers, "not asked again before the retry time"
