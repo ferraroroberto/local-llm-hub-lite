@@ -33,7 +33,7 @@ ports_scan = { src = "src/ports_scan.py", sha = "3edf826135cbc9e5fbf37ca25dc97fe
 single_instance = { src = "app/tray/single_instance.py", sha = "f911e1c5adc679fee1522e748d9f4fc4c140561d", dest = "tray/single_instance.py" }
 # Admin-SPA components, byte-identical to project-scaffolding at the recorded sha. icons/ is not
 # listed: its sprite is trimmed to the glyphs this app uses, so it is not a verbatim copy.
-button       = { src = "app/webapp/static/_vendored/controls/button", sha = "48b1b06f32df629857132b4ef51f2e48d342c001", dest = "app_web/static/_vendored/controls/button" }
+button       = { src = "app/webapp/static/_vendored/controls/button", sha = "c30f4fc902bce4f2f882abdd1a0412338d2f2a14", dest = "app_web/static/_vendored/controls/button" }
 card         = { src = "app/webapp/static/_vendored/surfaces/card", sha = "f6ffc0d8d840ca89022d25caaac45503a7fd80f5", dest = "app_web/static/_vendored/surfaces/card" }
 disclosure   = { src = "app/webapp/static/_vendored/surfaces/disclosure", sha = "f6ffc0d8d840ca89022d25caaac45503a7fd80f5", dest = "app_web/static/_vendored/surfaces/disclosure" }
 empty-state  = { src = "app/webapp/static/_vendored/surfaces/empty-state", sha = "f6ffc0d8d840ca89022d25caaac45503a7fd80f5", dest = "app_web/static/_vendored/surfaces/empty-state" }
