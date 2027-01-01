@@ -36,7 +36,7 @@ Each model's port is the `port` of its row in `config/models.yaml`. The hub owns
 | `GET /v1/audio/health` | the transcription backend, its `engine` and `model` included: 200 `ok` when reachable, 503 `degraded` / `none` / `refused` when it is down, disabled or refused by the registry, so a caller can branch on the status code before sending a clip |
 | `GET /v1/models` | every enabled model id and alias |
 | `GET /admin/api/machines/health` | this PC's own health verdict ([machine-health.md](machine-health.md)) |
-| `GET /admin/api/machines/lanes` | CPU and memory per agent lane ([lane-load.md](lane-load.md)) |
+| `GET /admin/api/machines/lanes` | CPU and memory per agent lane, and the machine's CPU by owner ([lane-load.md](lane-load.md)) |
 
 ## Where state lives
 

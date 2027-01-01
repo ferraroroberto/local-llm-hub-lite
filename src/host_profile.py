@@ -156,6 +156,19 @@ def lane_load_limits() -> LaneLoadLimits:
     return LaneLoadLimits(**values)
 
 
+# app-launcher-lite on the same machine.
+DEFAULT_LAUNCHER_URL = "https://127.0.0.1:8465"  # port-host-exempt: the default behind lane_load.launcher_url
+
+
+def launcher_url() -> str:
+    """Where the lane load asks for the launcher's running Jobs
+    (``lane_load.launcher_url``); empty means this machine has no launcher."""
+    value = (_load_config().get("lane_load") or {}).get("launcher_url", DEFAULT_LAUNCHER_URL)
+    if not isinstance(value, str):
+        raise ValueError(f"`lane_load.launcher_url` must be text, got {value!r}")
+    return value.strip().rstrip("/")
+
+
 if __name__ == "__main__":
     # The .bat launchers ask for the port here, so no script repeats the number.
     sys.stdout.write(f"{hub_port()}\n")

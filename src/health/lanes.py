@@ -24,7 +24,9 @@ import psutil
 
 from src.host_profile import LaneLoadLimits, lane_load_limits
 
+from .jobs import JobsReader, RunningJobs
 from .lane_labels import GateMarker, LaneLabels, from_checkout
+from .owners import JOB, OwnerBook, busy_seconds, parent_of, split
 from .process_table import ProcessFacts, ProcessRow, read_table
 
 logger = logging.getLogger(__name__)
@@ -45,14 +47,6 @@ class Lane:
 
     root: ProcessRow
     rows: List[ProcessRow] = field(default_factory=list)
-
-
-def _parent(row: ProcessRow, by_pid: Dict[int, ProcessRow]) -> Optional[ProcessRow]:
-    parent = by_pid.get(row.ppid)
-    # Windows reuses pids: a "parent" younger than its child is another process.
-    if parent is None or parent.pid == row.pid or parent.created > row.created:
-        return None
-    return parent
 
 
 def _session_started_at(row: ProcessRow, parent: Optional[ProcessRow], facts: ProcessFacts) -> Optional[str]:
@@ -76,11 +70,11 @@ def group_by_lane(rows: List[ProcessRow], facts: ProcessFacts) -> Tuple[Dict[str
         while at is not None and at.pid not in session_of and at.pid not in visiting:
             chain.append(at)
             visiting.add(at.pid)
-            at = _parent(at, by_pid)
+            at = parent_of(at, by_pid)
         session = session_of.get(at.pid) if at is not None else None
         for link in reversed(chain):
             if session is None:
-                session = _session_started_at(link, _parent(link, by_pid), facts)
+                session = _session_started_at(link, parent_of(link, by_pid), facts)
                 if session is not None:
                     lanes.setdefault(session, Lane(root=link))
             session_of[link.pid] = session
@@ -114,21 +108,28 @@ class LaneWatch:
 
     def __init__(self, table: Callable[[], List[ProcessRow]] = read_table, facts: Optional[ProcessFacts] = None,
                  labels: Optional[LaneLabels] = None, limits: Optional[LaneLoadLimits] = None,
-                 cores: Optional[int] = None, clock: Callable[[], float] = time.time) -> None:
+                 cores: Optional[int] = None, clock: Callable[[], float] = time.time,
+                 jobs: Optional[Callable[[], RunningJobs]] = None,
+                 busy_s: Callable[[], float] = busy_seconds) -> None:
         self._table = table
         self._facts = facts or ProcessFacts()
         self._labels = labels or LaneLabels()
         self._limits = limits
         self._cores = cores
         self._clock = clock
+        self._jobs = jobs or JobsReader().read
+        self._busy = busy_s
+        self._owners = OwnerBook(self._facts)
         self._lock = threading.Lock()
-        # When the previous sample was taken, and each process's CPU seconds then.
-        self._previous: Optional[Tuple[float, Dict[Tuple[int, float], Optional[float]]]] = None
+        # When the previous sample was taken, and each process's CPU seconds and
+        # the machine's busy seconds then.
+        self._previous: Optional[Tuple[float, Dict[Tuple[int, float], Optional[float]], float]] = None
         self._above_since: Dict[str, float] = {}
         # Lanes with an unread sample since they were last known to be below the limit.
         self._gap: Set[str] = set()
         self._latest: Dict[str, Any] = {"reading": "warming", "reason": "the first sample is not in yet",
-                                        "ts": None, "lanes": [], "others": []}
+                                        "ts": None, "lanes": [], "others": [],
+                                        "machine": None, "owners": None}
 
     def _settings(self) -> LaneLoadLimits:
         if self._limits is None:
@@ -143,7 +144,7 @@ class LaneWatch:
         """CPU seconds since the previous sample; ``None`` when that is not known."""
         if self._previous is None or row.cpu_s is None:
             return None
-        then, seen = self._previous
+        then, seen, _ = self._previous
         before = seen.get(row.key)
         if before is not None:
             return max(0.0, row.cpu_s - before)
@@ -190,26 +191,38 @@ class LaneWatch:
         try:
             if self._cores is None:
                 self._cores = psutil.cpu_count(logical=True)
-            body = self._sample(self._table(), now)
+            busy = self._busy()
+            body = self._sample(self._table(), now, busy)
         except Exception as exc:  # noqa: BLE001 — any failed read is an unknown reading, never a crash
             logger.info("ℹ️ lane load: reading failed: %r", exc)
             self._previous = None
             self._gap.update(self._above_since)
             self._above_since.clear()
-            body = {"reading": "failed", "reason": str(exc) or type(exc).__name__, "lanes": [], "others": []}
+            body = {"reading": "failed", "reason": str(exc) or type(exc).__name__, "lanes": [], "others": [],
+                    "machine": None, "owners": None}
         body.update(ts=now, sample_ms=round((time.perf_counter() - started) * 1000.0, 1),
                     cpu_ms=round((time.thread_time() - cpu_started) * 1000.0, 1))
         with self._lock:
             self._latest = body
         return body
 
-    def _sample(self, rows: List[ProcessRow], now: float) -> Dict[str, Any]:
+    def _sample(self, rows: List[ProcessRow], now: float, busy: float) -> Dict[str, Any]:
         elapsed = now - self._previous[0] if self._previous else None
         if elapsed is not None and elapsed <= 0:
             # The wall clock was set back: no window to divide by.
             self._previous, elapsed = None, None
         found, outside = group_by_lane(rows, self._facts)
         issues, markers = self._labels.issues(), self._labels.gates()
+        kinds, hidden_job = self._owners.kinds(
+            rows, {row.pid for lane in found.values() for row in lane.rows}, self._jobs())
+        # A Job's processes are the Job's, even inside a session's tree.
+        for lane in found.values():
+            lane.rows = [row for row in lane.rows if kinds[row.pid] != JOB]
+        found = {session: lane for session, lane in found.items() if lane.rows}
+        totals: Dict[str, Any] = {"machine": None, "owners": None}
+        if self._previous and elapsed and self._cores:
+            used = {row.pid: self._used(row) for row in rows}
+            totals = split(used, kinds, hidden_job, busy - self._previous[2], elapsed, self._cores)
         lanes = []
         for session, lane in found.items():
             repo, issue = issues.get(session) or from_checkout(self._facts.checkout(lane.root))
@@ -220,8 +233,8 @@ class LaneWatch:
         self._gap &= set(found)
         body = {"reading": "ok" if elapsed else "warming",
                 "reason": None if elapsed else "CPU needs a second sample",
-                "lanes": sorted(lanes, key=_by_load), "others": self._others(outside, elapsed)}
-        self._previous = (now, {row.key: row.cpu_s for row in rows})
+                "lanes": sorted(lanes, key=_by_load), "others": self._others(outside, elapsed), **totals}
+        self._previous = (now, {row.key: row.cpu_s for row in rows}, busy)
         self._facts.forget_ended(rows)
         return body
 
@@ -238,7 +251,8 @@ class LaneWatch:
             body = dict(self._latest)
         age = None if body["ts"] is None else self._clock() - body["ts"]
         if age is not None and age > STALE_AFTER_S:
-            body.update(reading="stale", reason=f"the last sample is {age:.0f} s old", lanes=[], others=[])
+            body.update(reading="stale", reason=f"the last sample is {age:.0f} s old", lanes=[], others=[],
+                        machine=None, owners=None)
         limits = self._settings()
         return {**body, "interval_s": INTERVAL_S, "core_count": self._cores,
                 "heavy_percent": limits.heavy_percent, "heavy_sustain_s": limits.heavy_sustain_s}
