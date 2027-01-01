@@ -80,7 +80,7 @@ class JobsReader:
 
     def _get(self) -> Any:
         if self._client is None:
-            # The launcher's certificate names another host, or is self-signed; only loopback goes unverified.
+            # The launcher's certificate does not name loopback, or is self-signed, so loopback goes unverified.
             verify = httpx.URL(self._base).host not in _LOOPBACK
             self._client = httpx.Client(verify=verify, timeout=_TIMEOUT_S, trust_env=False, transport=self._transport)
         # security-exempt: the address is the owner's own setting or the loopback default; no request reaches it
