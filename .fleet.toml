@@ -40,6 +40,7 @@ empty-state  = { src = "app/webapp/static/_vendored/surfaces/empty-state", sha =
 modal        = { src = "app/webapp/static/_vendored/surfaces/modal", sha = "a62dd98398640913326b17ecaf95624cf537a243", dest = "app_web/static/_vendored/surfaces/modal" }
 nav          = { src = "app/webapp/static/_vendored/shell/nav", sha = "48b1b06f32df629857132b4ef51f2e48d342c001", dest = "app_web/static/_vendored/shell/nav" }
 tokens = { src = "app/webapp/static/_vendored/shell/tokens", sha = "c30f4fc902bce4f2f882abdd1a0412338d2f2a14", dest = "app_web/static/_vendored/shell/tokens" }
+scrollbar = { src = "app/webapp/static/_vendored/shell/scrollbar", sha = "c7f3b791ab3832ca1273c1387d7bf6f1b5005bba", dest = "app_web/static/_vendored/shell/scrollbar" }
 segmented    = { src = "app/webapp/static/_vendored/controls/segmented", sha = "c30f4fc902bce4f2f882abdd1a0412338d2f2a14", dest = "app_web/static/_vendored/controls/segmented" }
 switch       = { src = "app/webapp/static/_vendored/controls/switch", sha = "48b1b06f32df629857132b4ef51f2e48d342c001", dest = "app_web/static/_vendored/controls/switch" }
 text-size    = { src = "app/webapp/static/_vendored/shell/text-size", sha = "f6ffc0d8d840ca89022d25caaac45503a7fd80f5", dest = "app_web/static/_vendored/shell/text-size" }
